@@ -1,0 +1,1868 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#090a14">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="McNamara Arcade — 31 playable standalone games, 3D sports, family adventures, and creative sandboxes. Touch, keyboard, and gamepad ready.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Arcade">
+  <title>McNamara Arcade</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icon-512.png">
+  <link rel="apple-touch-icon" href="./icon-192.png">
+  <style>
+    :root {
+      --bg-0: #070812;
+      --bg-1: #0c0e1d;
+      --surface: #13172c;
+      --surface-hover: #191f3b;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.16);
+      --text-0: #f4f7ff;
+      --text-1: #a7b1d1;
+      --text-2: #7580a6;
+      --cyan: #00f0ff;
+      --magenta: #ff2e93;
+      --gold: #ffd166;
+      --emerald: #38ef7d;
+      --violet: #9b5de5;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-pill: 999px;
+      --focus-ring: 0 0 0 3px #ffffff, 0 0 0 6px var(--cyan), 0 0 28px rgba(0, 240, 255, 0.65), 0 18px 38px rgba(0, 0, 0, 0.6);
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--bg-0);
+      color: var(--text-0);
+      font-family: var(--font-sans);
+      -webkit-text-size-adjust: 100%;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(ellipse 80% 50% at 15% -5%, rgba(0, 240, 255, 0.14), transparent 60%),
+        radial-gradient(ellipse 70% 45% at 88% 0%, rgba(255, 46, 147, 0.13), transparent 58%),
+        radial-gradient(ellipse 60% 45% at 50% 105%, rgba(155, 93, 229, 0.12), transparent 65%),
+        var(--bg-0);
+      background-attachment: fixed;
+      color: var(--text-0);
+      line-height: 1.45;
+      overflow-x: hidden;
+      padding-bottom: env(safe-area-inset-bottom, 24px);
+    }
+
+    /* Subtle arcade grid overlay */
+    body::before {
+      content: "";
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.1));
+      z-index: 0;
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: max(18px, env(safe-area-inset-top)) clamp(14px, 3vw, 36px) 56px;
+    }
+
+    /* Top Arcade Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 18px 22px;
+      margin-bottom: 20px;
+      background: rgba(16, 20, 40, 0.78);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-lg);
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.42);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    .brand-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      border: 1px solid rgba(0, 240, 255, 0.45);
+      box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .brand-text h1 {
+      margin: 0;
+      font-size: clamp(1.3rem, 2.5vw, 1.85rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(100deg, #ffffff 15%, var(--cyan) 60%, var(--magenta) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      margin: 2px 0 0;
+      font-size: 0.85rem;
+      color: var(--text-1);
+    }
+
+    .status-cluster {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 13px;
+      min-height: 38px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-1);
+      white-space: nowrap;
+    }
+
+    .status-pill.gamepad-active {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: rgba(0, 240, 255, 0.55);
+      color: #d9fcff;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.22);
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: var(--text-2);
+      flex-shrink: 0;
+    }
+
+    .status-pill.gamepad-active .status-dot {
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+    }
+
+    .status-pill.offline-ready .status-dot {
+      background: var(--cyan);
+      box-shadow: 0 0 8px var(--cyan);
+    }
+
+    .cache-btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-0);
+      font: inherit;
+      font-size: 0.8rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      min-height: 38px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      touch-action: manipulation;
+      transition: background 0.16s ease, border-color 0.16s ease, transform 0.14s ease;
+    }
+
+    .cache-btn:hover {
+      background: rgba(0, 240, 255, 0.14);
+      border-color: rgba(0, 240, 255, 0.45);
+    }
+
+    .cache-btn:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .cache-btn:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+
+    /* Controls Bar: Category Filter Pills + Search */
+    .controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 26px;
+    }
+
+    .filter-nav {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .filter-pill {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: rgba(19, 23, 44, 0.85);
+      color: var(--text-1);
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 650;
+      padding: 10px 16px;
+      min-height: 44px;
+      border-radius: var(--radius-pill);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition: transform 0.14s ease, background 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+    }
+
+    .filter-pill:hover {
+      background: var(--surface-hover);
+      color: var(--text-0);
+      border-color: var(--border-strong);
+    }
+
+    .filter-pill[aria-pressed="true"] {
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(255, 46, 147, 0.18));
+      border-color: rgba(0, 240, 255, 0.65);
+      color: #ffffff;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.2);
+    }
+
+    .filter-pill:focus-visible {
+      outline: none;
+      box-shadow: var(--focus-ring);
+    }
+
+    .pill-count {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      padding: 2px 7px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-1);
+    }
+
+    .filter-pill[aria-pressed="true"] .pill-count {
+      background: rgba(0, 240, 255, 0.24);
+      color: #ffffff;
+    }
+
+    .search-wrap {
+      position: relative;
+      flex: 1 1 220px;
+      max-width: 320px;
+    }
+
+    .search-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 10px 38px 10px 16px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border-strong);
+      background: rgba(14, 18, 36, 0.9);
+      color: var(--text-0);
+      font: inherit;
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--text-2);
+    }
+
+    .search-input:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.28);
+    }
+
+    .search-clear {
+      position: absolute;
+      right: 6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text-1);
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: none;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .search-clear.visible {
+      display: inline-flex;
+    }
+
+    /* Section Layout */
+    .game-section {
+      margin-bottom: 38px;
+    }
+
+    .game-section[hidden] {
+      display: none;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-title-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .section-accent {
+      width: 5px;
+      height: 26px;
+      border-radius: 4px;
+      flex-shrink: 0;
+    }
+
+    .sec-sports .section-accent { background: linear-gradient(180deg, #00f0ff, #3a86ff); box-shadow: 0 0 12px rgba(0, 240, 255, 0.55); }
+    .sec-action .section-accent { background: linear-gradient(180deg, #ff2e93, #ff7b00); box-shadow: 0 0 12px rgba(255, 46, 147, 0.55); }
+    .sec-kids .section-accent { background: linear-gradient(180deg, #ffd166, #38ef7d); box-shadow: 0 0 12px rgba(255, 209, 102, 0.55); }
+    .sec-music .section-accent { background: linear-gradient(180deg, #b5179e, #00f0ff); box-shadow: 0 0 12px rgba(181, 23, 158, 0.55); }
+
+    .section-header h2 {
+      margin: 0;
+      font-size: clamp(1.15rem, 2vw, 1.4rem);
+      font-weight: 800;
+      letter-spacing: -0.01em;
+    }
+
+    .section-meta {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--text-2);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+
+    /* Responsive Card Grid */
+    .card-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+      gap: 18px;
+    }
+
+    /* Game Card */
+    .game-card {
+      --card-accent: #00f0ff;
+      --card-accent-2: #3a86ff;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      text-decoration: none;
+      color: inherit;
+      background: linear-gradient(165deg, rgba(25, 31, 58, 0.94), rgba(14, 17, 34, 0.98));
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      overflow: hidden;
+      min-height: 210px;
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+        border-color 0.18s ease,
+        box-shadow 0.18s ease,
+        background 0.18s ease;
+    }
+
+    .game-card[hidden] {
+      display: none;
+    }
+
+    .game-card:hover {
+      transform: translateY(-4px);
+      border-color: rgba(255, 255, 255, 0.24);
+      box-shadow: 0 16px 34px rgba(0, 0, 0, 0.48), 0 0 24px color-mix(in srgb, var(--card-accent) 22%, transparent);
+    }
+
+    .game-card:active {
+      transform: scale(0.98);
+    }
+
+    .game-card:focus,
+    .game-card:focus-visible,
+    .game-card.is-focused {
+      outline: none;
+      transform: translateY(-6px) scale(1.022);
+      border-color: #ffffff;
+      box-shadow: var(--focus-ring);
+      z-index: 3;
+    }
+
+    .card-art {
+      position: relative;
+      height: 92px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      background:
+        radial-gradient(circle at 82% 20%, color-mix(in srgb, var(--card-accent) 36%, transparent), transparent 62%),
+        linear-gradient(135deg, color-mix(in srgb, var(--card-accent) 24%, #10142a), color-mix(in srgb, var(--card-accent-2) 22%, #0d1022));
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+      overflow: hidden;
+    }
+
+    .card-art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.025) 0 2px,
+        transparent 2px 10px
+      );
+      pointer-events: none;
+    }
+
+    .card-emblem {
+      position: relative;
+      z-index: 1;
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      font-size: 1.75rem;
+      background: rgba(9, 11, 24, 0.72);
+      border: 1px solid color-mix(in srgb, var(--card-accent) 55%, rgba(255, 255, 255, 0.2));
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35), inset 0 0 14px color-mix(in srgb, var(--card-accent) 18%, transparent);
+    }
+
+    .card-badges {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 6px;
+    }
+
+    .card-tag {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      padding: 4px 9px;
+      border-radius: var(--radius-pill);
+      background: rgba(8, 10, 22, 0.74);
+      border: 1px solid color-mix(in srgb, var(--card-accent) 45%, rgba(255, 255, 255, 0.14));
+      color: #edf3ff;
+    }
+
+    .played-badge {
+      display: none;
+      font-family: var(--font-mono);
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(56, 239, 125, 0.2);
+      border: 1px solid rgba(56, 239, 125, 0.55);
+      color: #baffd1;
+    }
+
+    .game-card.was-played .played-badge {
+      display: inline-block;
+    }
+
+    .card-body {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      padding: 15px 17px 16px;
+      gap: 6px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 1.07rem;
+      font-weight: 750;
+      color: var(--text-0);
+      letter-spacing: -0.01em;
+      line-height: 1.25;
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 0.855rem;
+      color: var(--text-1);
+      line-height: 1.42;
+      flex: 1;
+    }
+
+    .card-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-2);
+    }
+
+    .play-cta {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--card-accent);
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+
+    .focus-hint {
+      opacity: 0;
+      transform: translateX(4px);
+      transition: opacity 0.16s ease, transform 0.16s ease;
+      font-family: var(--font-mono);
+      font-size: 0.69rem;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(0, 240, 255, 0.2);
+      border: 1px solid rgba(0, 240, 255, 0.55);
+      color: #ffffff;
+    }
+
+    .game-card:focus .focus-hint,
+    .game-card:focus-visible .focus-hint,
+    .game-card.is-focused .focus-hint,
+    .game-card:hover .focus-hint {
+      opacity: 1;
+      transform: translateX(0);
+    }
+
+    /* Empty search state */
+    .empty-state {
+      display: none;
+      text-align: center;
+      padding: 48px 20px;
+      background: rgba(18, 22, 44, 0.65);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      color: var(--text-1);
+      margin-bottom: 32px;
+    }
+
+    .empty-state.visible {
+      display: block;
+    }
+
+    /* Footer Controls Legend */
+    .legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 20px;
+      padding: 14px 18px;
+      border-radius: var(--radius-md);
+      background: rgba(14, 18, 36, 0.8);
+      border: 1px solid var(--border);
+      font-size: 0.8rem;
+      color: var(--text-1);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    .kbd {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #ffffff;
+    }
+
+    .kbd-a {
+      background: rgba(56, 239, 125, 0.22);
+      border-color: rgba(56, 239, 125, 0.6);
+      color: #baffd1;
+    }
+
+    @media (max-width: 640px) {
+      .topbar {
+        padding: 14px 16px;
+      }
+      .card-grid {
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 12px;
+      }
+      .game-card {
+        min-height: 192px;
+      }
+      .card-art {
+        height: 76px;
+        padding: 11px 12px;
+      }
+      .card-emblem {
+        width: 44px;
+        height: 44px;
+        font-size: 1.45rem;
+      }
+      .card-body {
+        padding: 12px 13px 13px;
+      }
+      .card-title {
+        font-size: 0.96rem;
+      }
+      .card-desc {
+        font-size: 0.79rem;
+      }
+      .search-wrap {
+        max-width: none;
+        flex-basis: 100%;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      .game-card, .filter-pill, .focus-hint { transition: none; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <img class="brand-icon" src="./icon-192.png" alt="McNamara Arcade" width="52" height="52">
+        <div class="brand-text">
+          <h1>McNamara Arcade</h1>
+          <p class="brand-sub">31 Standalone Worlds · Fullscreen PWA · Gamepad &amp; Touch Ready</p>
+        </div>
+      </div>
+
+      <div class="status-cluster">
+        <div class="status-pill" id="gamepadStatus" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="gamepadText">Gamepad / Keys Ready</span>
+        </div>
+        <div class="status-pill" id="offlineStatus" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="offlineText">Offline Sync</span>
+        </div>
+        <button type="button" class="cache-btn" id="cacheAllBtn" title="Pre-cache all 31 games for offline play">
+          Cache Offline
+        </button>
+      </div>
+    </header>
+
+    <div class="controls-bar" role="region" aria-label="Filter and search games">
+      <nav class="filter-nav" aria-label="Game categories">
+        <button type="button" class="filter-pill" data-filter="all" aria-pressed="true">
+          All Games <span class="pill-count">31</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="sports" aria-pressed="false">
+          3D &amp; Sports <span class="pill-count">8</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="action" aria-pressed="false">
+          Action &amp; Adventure <span class="pill-count">8</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="kids" aria-pressed="false">
+          Kids &amp; Family <span class="pill-count">7</span>
+        </button>
+        <button type="button" class="filter-pill" data-filter="music" aria-pressed="false">
+          Music &amp; Sandbox <span class="pill-count">8</span>
+        </button>
+      </nav>
+
+      <div class="search-wrap">
+        <input
+          type="search"
+          id="searchInput"
+          class="search-input"
+          placeholder="Search 31 games… (press /)"
+          aria-label="Search games"
+          autocomplete="off"
+        >
+        <button type="button" id="searchClear" class="search-clear" aria-label="Clear search">&times;</button>
+      </div>
+    </div>
+
+    <main id="arcadeMain">
+      <!-- Section 1: 3D & Sports (8) -->
+      <section class="game-section sec-sports" data-section="sports" aria-labelledby="heading-sports">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-accent" aria-hidden="true"></span>
+            <h2 id="heading-sports">3D &amp; Sports</h2>
+          </div>
+          <span class="section-meta">8 Games</span>
+        </div>
+
+        <div class="card-grid">
+          <a class="game-card" href="./whistler/index.html" data-slug="whistler" data-section="sports" style="--card-accent:#38d9ff;--card-accent-2:#1d4ed8;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#9975;&#65039;</div>
+              <div class="card-badges">
+                <span class="card-tag">3D · Winter</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Whistler Winter Games</h3>
+              <p class="card-desc">3D winter sports showdown: bobsled, luge, skeleton, ski jump &amp; biathlon.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./roof-club/index.html" data-slug="roof-club" data-section="sports" style="--card-accent:#00f0ff;--card-accent-2:#0d9488;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127955;</div>
+              <div class="card-badges">
+                <span class="card-tag">3D · Pickleball</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Brewery Roof Club</h3>
+              <p class="card-desc">3D rooftop pickleball high above the Brewery Arts Complex skyline.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./roof-run/index.html" data-slug="roof-run" data-section="sports" style="--card-accent:#ff8c42;--card-accent-2:#e63946;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127939;</div>
+              <div class="card-badges">
+                <span class="card-tag">3D · Parkour</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Brewery Roof Run</h3>
+              <p class="card-desc">High-flying 3D rooftop parkour race all the way to the smokestack.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./teed-off/index.html" data-slug="teed-off" data-section="sports" style="--card-accent:#38ef7d;--card-accent-2:#15803d;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#9971;</div>
+              <div class="card-badges">
+                <span class="card-tag">3D · Golf</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Tee&#8217;d Off</h3>
+              <p class="card-desc">Dial in your swing and chase eagles in this 3D arcade golf challenge.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./fat-chance/index.html" data-slug="fat-chance" data-section="sports" style="--card-accent:#ff5ca8;--card-accent-2:#f59e0b;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127849;</div>
+              <div class="card-badges">
+                <span class="card-tag">3D · Racer</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Fat Chance</h3>
+              <p class="card-desc">3D game-show dessert obstacle lane race — dodge, dash &amp; grab the crown.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./canyon-ball/index.html" data-slug="canyon-ball" data-section="sports" style="--card-accent:#fbbf24;--card-accent-2:#b45309;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#9918;</div>
+              <div class="card-badges">
+                <span class="card-tag">Baseball · NELA</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Canyon Ball · NELA</h3>
+              <p class="card-desc">Golden-hour Bishop Canyon 6-batter neighborhood baseball rally.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./canyon-ball-claude/index.html" data-slug="canyon-ball-claude" data-section="sports" style="--card-accent:#f97316;--card-accent-2:#7c2d12;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127967;&#65039;</div>
+              <div class="card-badges">
+                <span class="card-tag">Baseball · Alt</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Canyon Ball (Claude Edition)</h3>
+              <p class="card-desc">Fast tap-to-swing neighborhood sandlot baseball — alternate Claude build.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./corked-screw/index.html" data-slug="corked-screw" data-section="sports" style="--card-accent:#22d3ee;--card-accent-2:#0284c7;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127754;</div>
+              <div class="card-badges">
+                <span class="card-tag">Waterslide</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Corked Screw</h3>
+              <p class="card-desc">Aquatic Nonsense — high-speed, deeply irresponsible waterslide obstacle racer.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Section 2: Action & Adventure (8) -->
+      <section class="game-section sec-action" data-section="action" aria-labelledby="heading-action">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-accent" aria-hidden="true"></span>
+            <h2 id="heading-action">Action &amp; Adventure</h2>
+          </div>
+          <span class="section-meta">8 Games</span>
+        </div>
+
+        <div class="card-grid">
+          <a class="game-card" href="./dragons-lair-26/index.html" data-slug="dragons-lair-26" data-section="action" style="--card-accent:#ff4d4d;--card-accent-2:#991b1b;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#128009;</div>
+              <div class="card-badges">
+                <span class="card-tag">Cinematic</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Dragon&#8217;s Lair &#8217;26</h3>
+              <p class="card-desc">The Last Ember — split-second cinematic arcade action adventure.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./hollow-reach/index.html" data-slug="hollow-reach" data-section="action" style="--card-accent:#c084fc;--card-accent-2:#4c1d95;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#128642;</div>
+              <div class="card-badges">
+                <span class="card-tag">Mystery</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Hollow Reach</h3>
+              <p class="card-desc">The town beneath — freely explorable frontier mystery &amp; ghost train world.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./tunnel-to-china/index.html" data-slug="tunnel-to-china" data-section="action" style="--card-accent:#f59e0b;--card-accent-2:#b45309;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#9935;&#65039;</div>
+              <div class="card-badges">
+                <span class="card-tag">Adventure</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Tunnel to China</h3>
+              <p class="card-desc">A beach-day digging &amp; underground discovery adventure.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./griffith-canopy/index.html" data-slug="griffith-canopy" data-section="action" style="--card-accent:#4ade80;--card-accent-2:#166534;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127795;</div>
+              <div class="card-badges">
+                <span class="card-tag">Explorer</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Griffith Canopy</h3>
+              <p class="card-desc">A little wild, way up high — interactive LA Zoo treetop canopy park explorer.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./liegenkrieg/index.html" data-slug="liegenkrieg" data-section="action" style="--card-accent:#fb7185;--card-accent-2:#ea580c;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127958;&#65039;</div>
+              <div class="card-badges">
+                <span class="card-tag">Arcade Comedy</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">LIEGENKRIEG</h3>
+              <p class="card-desc">All Inclusive, Keine Grenzen — chaotic dawn resort sunbed-raid brawl.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./wheres-my-gate/index.html" data-slug="wheres-my-gate" data-section="action" style="--card-accent:#60a5fa;--card-accent-2:#1e40af;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#9992;&#65039;</div>
+              <div class="card-badges">
+                <span class="card-tag">Gamepad · Comedy</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Where&#8217;s My Gate?</h3>
+              <p class="card-desc">YVR &#8594; LAX — playable airport taxiing comedy with gamepad &amp; touch controls.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./palm-springs/index.html" data-slug="palm-springs" data-section="action" style="--card-accent:#ff6b9d;--card-accent-2:#0ea5e9;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127796;</div>
+              <div class="card-badges">
+                <span class="card-tag">Showdown</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Palm Springs</h3>
+              <p class="card-desc">Nice Lines, Big Egos — desert-modern architecture exploration &amp; rivalry.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./brainiac/index.html" data-slug="brainiac" data-section="action" style="--card-accent:#a855f7;--card-accent-2:#ec4899;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#9889;</div>
+              <div class="card-badges">
+                <span class="card-tag">Plasma Duel</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Brainiac</h3>
+              <p class="card-desc">The Plasma Showdown — Jax &amp; Quinn charge, release &amp; shield duel.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Section 3: Kids & Family (7) -->
+      <section class="game-section sec-kids" data-section="kids" aria-labelledby="heading-kids">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-accent" aria-hidden="true"></span>
+            <h2 id="heading-kids">Kids &amp; Family</h2>
+          </div>
+          <span class="section-meta">7 Games</span>
+        </div>
+
+        <div class="card-grid">
+          <a class="game-card" href="./quinns-arcade/index.html" data-slug="quinns-arcade" data-section="kids" style="--card-accent:#00f0ff;--card-accent-2:#7c3aed;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#129302;</div>
+              <div class="card-badges">
+                <span class="card-tag">Space · Robots</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Quinn&#8217;s Arcade</h3>
+              <p class="card-desc">Robot missions, glowing circuits &amp; kid-built space adventures.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./one-more-ride/index.html" data-slug="one-more-ride" data-section="kids" style="--card-accent:#ffd166;--card-accent-2:#ec4899;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127906;</div>
+              <div class="card-badges">
+                <span class="card-tag">Family Strategy</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">One More Ride</h3>
+              <p class="card-desc">The McNamara Family Adventure — strategic theme-park queue dash.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./mario-forgiveness/index.html" data-slug="mario-forgiveness" data-section="kids" style="--card-accent:#f43f5e;--card-accent-2:#eab308;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#11088;</div>
+              <div class="card-badges">
+                <span class="card-tag">Storybook</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Mario &amp; the Kingdom of Forgiveness</h3>
+              <p class="card-desc">Animated Mushroom Kingdom family storybook all about forgiveness.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./color-cruise/index.html" data-slug="color-cruise" data-section="kids" style="--card-accent:#34d399;--card-accent-2:#3b82f6;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#128663;</div>
+              <div class="card-badges">
+                <span class="card-tag">Turn-Based</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Color Cruise</h3>
+              <p class="card-desc">Playful turn-based family color-spotting road trip game.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./treadmill-cake/index.html" data-slug="treadmill-cake" data-section="kids" style="--card-accent:#fbbf24;--card-accent-2:#f97316;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#129374;</div>
+              <div class="card-badges">
+                <span class="card-tag">Paper Arcade</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Treadmill Cake</h3>
+              <p class="card-desc">Pop-up paper breakfast bar: catch flying treadmill pancakes in midair.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./el-pescador-beach-dig/index.html" data-slug="el-pescador-beach-dig" data-section="kids" style="--card-accent:#38bdf8;--card-accent-2:#f59e0b;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127984;</div>
+              <div class="card-badges">
+                <span class="card-tag">Cozy Beach</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">El Pescador Beach Dig</h3>
+              <p class="card-desc">Cozy Malibu cove sandbox: scoop sand, fill buckets &amp; sculpt castles.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./unfold-and-play/index.html" data-slug="unfold-and-play" data-section="kids" style="--card-accent:#a3e635;--card-accent-2:#0d9488;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#128506;&#65039;</div>
+              <div class="card-badges">
+                <span class="card-tag">Pop-Up World</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Unfold &amp; Play</h3>
+              <p class="card-desc">Interactive origami &amp; pop-up paper storybook map launcher.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <!-- Section 4: Music & Sandbox (8) -->
+      <section class="game-section sec-music" data-section="music" aria-labelledby="heading-music">
+        <div class="section-header">
+          <div class="section-title-group">
+            <span class="section-accent" aria-hidden="true"></span>
+            <h2 id="heading-music">Music &amp; Sandbox</h2>
+          </div>
+          <span class="section-meta">8 Games</span>
+        </div>
+
+        <div class="card-grid">
+          <a class="game-card" href="./side-door-1990/index.html" data-slug="side-door-1990" data-section="music" style="--card-accent:#ff2e93;--card-accent-2:#6366f1;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127911;</div>
+              <div class="card-badges">
+                <span class="card-tag">1990 Rhythm</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">SIDE DOOR &#8217;90</h3>
+              <p class="card-desc">The night is yours — original 1990 hip-hop groove &amp; block-party rhythm.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./square-wave/index.html" data-slug="square-wave" data-section="music" style="--card-accent:#00f0ff;--card-accent-2:#d946ef;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127929;</div>
+              <div class="card-badges">
+                <span class="card-tag">Synth · Surf</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Square Wave</h3>
+              <p class="card-desc">Crayon surfer synth &amp; chiptune wave arcade built by Quinn.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./beans-musical-fruit/index.html" data-slug="beans-musical-fruit" data-section="music" style="--card-accent:#84cc16;--card-accent-2:#eab308;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127930;</div>
+              <div class="card-badges">
+                <span class="card-tag">Musical Arcade</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">BEANS! The Musical Fruit</h3>
+              <p class="card-desc">Eat beans, toot to fly — musical cartoon brass-band arcade escape.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./tagesgaehn/index.html" data-slug="tagesgaehn" data-section="music" style="--card-accent:#38bdf8;--card-accent-2:#1d4ed8;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#128250;</div>
+              <div class="card-badges">
+                <span class="card-tag">Rhythm Comedy</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Tagesg&#228;hn</h3>
+              <p class="card-desc">German 20:00 evening-news stay-awake rhythm comedy broadcast.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./cozy-hut/index.html" data-slug="cozy-hut" data-section="music" style="--card-accent:#fb923c;--card-accent-2:#0ea5e9;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#127966;&#65039;</div>
+              <div class="card-badges">
+                <span class="card-tag">3D · Diorama</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Cozy Hut #1</h3>
+              <p class="card-desc">Hand-drawn 3D paper alpine hut &amp; snowy mountain diorama sandbox.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./map-room/index.html" data-slug="map-room" data-section="music" style="--card-accent:#facc15;--card-accent-2:#92400e;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#129517;</div>
+              <div class="card-badges">
+                <span class="card-tag">3D · Ship Sandbox</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">All Hands</h3>
+              <p class="card-desc">3D ship map-room exploration &amp; lantern-lighting nautical sandbox.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./opening-day/index.html" data-slug="opening-day" data-section="music" style="--card-accent:#94a3b8;--card-accent-2:#2563eb;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#128678;</div>
+              <div class="card-badges">
+                <span class="card-tag">Traffic Sim</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Opening Day</h3>
+              <p class="card-desc">The Chavez Ravine Traffic Desk — aerial stadium lot &amp; freeway ramp sandbox.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+
+          <a class="game-card" href="./sugarfin/index.html" data-slug="sugarfin" data-section="music" style="--card-accent:#2dd4bf;--card-accent-2:#ec4899;">
+            <div class="card-art">
+              <div class="card-emblem" aria-hidden="true">&#128032;</div>
+              <div class="card-badges">
+                <span class="card-tag">Kitchen Sandbox</span>
+                <span class="played-badge">Played</span>
+              </div>
+            </div>
+            <div class="card-body">
+              <h3 class="card-title">Sugarfin</h3>
+              <p class="card-desc">Fish. Cook. Mutate. Weird-fish catching &amp; DNA-mutating kitchen sandbox.</p>
+              <div class="card-footer">
+                <span class="play-cta">&#9654; Play</span>
+                <span class="focus-hint">A / Enter</span>
+              </div>
+            </div>
+          </a>
+        </div>
+      </section>
+
+      <div class="empty-state" id="emptyState" role="status">
+        No games match your search. Press <strong>B</strong> or <strong>Esc</strong> to show all 31 games.
+      </div>
+    </main>
+
+    <footer class="legend-bar" aria-label="Control hints">
+      <span class="legend-item"><span class="kbd">D-Pad / Stick</span> or <span class="kbd">&#8592;&#8593;&#8595;&#8594;</span> Move</span>
+      <span class="legend-item"><span class="kbd kbd-a">A</span> or <span class="kbd">Enter</span> Launch Game</span>
+      <span class="legend-item"><span class="kbd">LB / RB</span> Switch Category</span>
+      <span class="legend-item"><span class="kbd">B</span> or <span class="kbd">Esc</span> Show All</span>
+      <span class="legend-item"><span class="kbd">/</span> Search</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const cards = Array.from(document.querySelectorAll('.game-card'));
+      const sections = Array.from(document.querySelectorAll('.game-section'));
+      const filterPills = Array.from(document.querySelectorAll('.filter-pill'));
+      const searchInput = document.getElementById('searchInput');
+      const searchClear = document.getElementById('searchClear');
+      const emptyState = document.getElementById('emptyState');
+      const gamepadStatus = document.getElementById('gamepadStatus');
+      const gamepadText = document.getElementById('gamepadText');
+      const offlineStatus = document.getElementById('offlineStatus');
+      const offlineText = document.getElementById('offlineText');
+      const cacheAllBtn = document.getElementById('cacheAllBtn');
+
+      const PLAYED_KEY = 'mcnamara_arcade_played_v1';
+      const LAST_SLUG_KEY = 'mcnamara_arcade_last_slug';
+
+      let activeFilter = 'all';
+      let currentFocusCard = null;
+
+      /* ---------- Recently Played Persistence ---------- */
+      function loadPlayedSet() {
+        try {
+          const raw = localStorage.getItem(PLAYED_KEY);
+          return new Set(raw ? JSON.parse(raw) : []);
+        } catch (_) {
+          return new Set();
+        }
+      }
+
+      function markPlayed(slug) {
+        try {
+          const played = loadPlayedSet();
+          played.add(slug);
+          localStorage.setItem(PLAYED_KEY, JSON.stringify(Array.from(played)));
+          sessionStorage.setItem(LAST_SLUG_KEY, slug);
+        } catch (_) {
+          // Ignore storage quota / privacy mode errors
+        }
+      }
+
+      function hydratePlayedBadges() {
+        const played = loadPlayedSet();
+        for (const card of cards) {
+          if (played.has(card.dataset.slug)) {
+            card.classList.add('was-played');
+          }
+          card.addEventListener('click', () => {
+            markPlayed(card.dataset.slug);
+          });
+          card.addEventListener('focus', () => {
+            setFocusedCard(card, false);
+          });
+        }
+      }
+
+      /* ---------- Filtering & Search ---------- */
+      function getVisibleCards() {
+        return cards.filter((c) => !c.hidden && !c.closest('.game-section').hidden);
+      }
+
+      function applyFilters() {
+        const query = searchInput.value.trim().toLowerCase();
+        searchClear.classList.toggle('visible', query.length > 0);
+
+        let totalVisible = 0;
+
+        for (const section of sections) {
+          const secKey = section.dataset.section;
+          const matchesSection = activeFilter === 'all' || activeFilter === secKey;
+          const secCards = Array.from(section.querySelectorAll('.game-card'));
+          let secVisible = 0;
+
+          for (const card of secCards) {
+            const text = (card.textContent + ' ' + card.dataset.slug).toLowerCase();
+            const show = matchesSection && (!query || text.includes(query));
+            card.hidden = !show;
+            if (show) secVisible++;
+          }
+
+          section.hidden = secVisible === 0;
+          totalVisible += secVisible;
+        }
+
+        emptyState.classList.toggle('visible', totalVisible === 0);
+
+        const visible = getVisibleCards();
+        if (visible.length > 0 && (!currentFocusCard || !visible.includes(currentFocusCard))) {
+          setFocusedCard(visible[0], false);
+        }
+      }
+
+      function setFilter(nextFilter, focusFirst) {
+        activeFilter = nextFilter;
+        for (const pill of filterPills) {
+          pill.setAttribute('aria-pressed', String(pill.dataset.filter === nextFilter));
+        }
+        applyFilters();
+        if (focusFirst) {
+          const visible = getVisibleCards();
+          if (visible.length > 0) {
+            setFocusedCard(visible[0], true);
+          }
+        }
+      }
+
+      function cycleFilter(delta) {
+        const order = filterPills.map((p) => p.dataset.filter);
+        const idx = order.indexOf(activeFilter);
+        const nextIdx = (idx + delta + order.length) % order.length;
+        setFilter(order[nextIdx], true);
+      }
+
+      for (const pill of filterPills) {
+        pill.addEventListener('click', () => {
+          setFilter(pill.dataset.filter, false);
+        });
+      }
+
+      searchInput.addEventListener('input', applyFilters);
+      searchClear.addEventListener('click', () => {
+        searchInput.value = '';
+        applyFilters();
+        const visible = getVisibleCards();
+        if (visible.length) setFocusedCard(visible[0], true);
+      });
+
+      /* ---------- Focus & 2D Spatial Navigation ---------- */
+      function setFocusedCard(card, shouldScroll) {
+        if (!card) return;
+        if (currentFocusCard && currentFocusCard !== card) {
+          currentFocusCard.classList.remove('is-focused');
+        }
+        currentFocusCard = card;
+        card.classList.add('is-focused');
+
+        if (document.activeElement !== card) {
+          card.focus({ preventScroll: true });
+        }
+
+        if (shouldScroll) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'nearest' });
+        }
+      }
+
+      function getRectCenter(el) {
+        const r = el.getBoundingClientRect();
+        return {
+          x: r.left + r.width / 2,
+          y: r.top + r.height / 2,
+          top: r.top,
+          bottom: r.bottom,
+          left: r.left,
+          right: r.right
+        };
+      }
+
+      function moveFocus(direction) {
+        const visible = getVisibleCards();
+        if (visible.length === 0) return;
+
+        if (!currentFocusCard || !visible.includes(currentFocusCard)) {
+          setFocusedCard(visible[0], true);
+          return;
+        }
+
+        const currentIndex = visible.indexOf(currentFocusCard);
+
+        // Left / Right navigate cleanly through grid order (wrapping ends)
+        if (direction === 'left') {
+          const next = visible[(currentIndex - 1 + visible.length) % visible.length];
+          setFocusedCard(next, true);
+          return;
+        }
+        if (direction === 'right') {
+          const next = visible[(currentIndex + 1) % visible.length];
+          setFocusedCard(next, true);
+          return;
+        }
+
+        // Up / Down: 2D spatial lookup across rows and section boundaries
+        const cur = getRectCenter(currentFocusCard);
+        const rowThreshold = 24;
+        const candidates = [];
+
+        for (const card of visible) {
+          if (card === currentFocusCard) continue;
+          const pt = getRectCenter(card);
+          const dy = pt.y - cur.y;
+          if (direction === 'down' && dy > rowThreshold) {
+            candidates.push({ card, pt, dy: Math.abs(dy), dx: Math.abs(pt.x - cur.x) });
+          } else if (direction === 'up' && dy < -rowThreshold) {
+            candidates.push({ card, pt, dy: Math.abs(dy), dx: Math.abs(pt.x - cur.x) });
+          }
+        }
+
+        if (candidates.length === 0) {
+          // Wrap cleanly from bottom to top or top to bottom
+          const wrapTarget = direction === 'down' ? visible[0] : visible[visible.length - 1];
+          setFocusedCard(wrapTarget, true);
+          return;
+        }
+
+        // First find the closest row band vertically, then pick horizontally closest card in that row
+        candidates.sort((a, b) => a.dy - b.dy);
+        const nearestRowY = candidates[0].pt.y;
+        const sameRowBand = candidates.filter((c) => Math.abs(c.pt.y - nearestRowY) < 40);
+        sameRowBand.sort((a, b) => a.dx - b.dx);
+
+        setFocusedCard(sameRowBand[0].card, true);
+      }
+
+      function launchFocusedCard() {
+        const visible = getVisibleCards();
+        if (visible.length === 0) return;
+        const target = (currentFocusCard && visible.includes(currentFocusCard))
+          ? currentFocusCard
+          : visible[0];
+        markPlayed(target.dataset.slug);
+        window.location.href = target.getAttribute('href');
+      }
+
+      /* ---------- Keyboard Controls ---------- */
+      document.addEventListener('keydown', (e) => {
+        const inSearch = document.activeElement === searchInput;
+
+        if (e.key === '/' && !inSearch) {
+          e.preventDefault();
+          searchInput.focus();
+          return;
+        }
+
+        if (e.key === 'Escape') {
+          if (searchInput.value) {
+            searchInput.value = '';
+          }
+          if (inSearch) {
+            searchInput.blur();
+          }
+          setFilter('all', true);
+          return;
+        }
+
+        if (inSearch) {
+          if (e.key === 'ArrowDown' || e.key === 'Enter') {
+            const visible = getVisibleCards();
+            if (visible.length) {
+              e.preventDefault();
+              searchInput.blur();
+              setFocusedCard(visible[0], true);
+            }
+          }
+          return;
+        }
+
+        switch (e.key) {
+          case 'ArrowUp':
+            e.preventDefault();
+            moveFocus('up');
+            break;
+          case 'ArrowDown':
+            e.preventDefault();
+            moveFocus('down');
+            break;
+          case 'ArrowLeft':
+            e.preventDefault();
+            moveFocus('left');
+            break;
+          case 'ArrowRight':
+            e.preventDefault();
+            moveFocus('right');
+            break;
+          case 'Enter':
+          case ' ':
+            if (document.activeElement && document.activeElement.classList.contains('game-card')) {
+              e.preventDefault();
+              launchFocusedCard();
+            } else if (document.activeElement === document.body) {
+              e.preventDefault();
+              launchFocusedCard();
+            }
+            break;
+          case '1':
+            setFilter('all', true);
+            break;
+          case '2':
+            setFilter('sports', true);
+            break;
+          case '3':
+            setFilter('action', true);
+            break;
+          case '4':
+            setFilter('kids', true);
+            break;
+          case '5':
+            setFilter('music', true);
+            break;
+          default:
+            break;
+        }
+      });
+
+      /* ---------- Full Gamepad API Engine ---------- */
+      const DEADZONE = 0.38;
+      const INITIAL_REPEAT_MS = 340;
+      const REPEAT_INTERVAL_MS = 135;
+
+      let heldDirection = null;
+      let nextRepeatAt = 0;
+      let prevButtons = { a: false, b: false, lb: false, rb: false, start: false };
+      let connectedGamepadCount = 0;
+
+      function updateGamepadStatusUI() {
+        const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+        connectedGamepadCount = pads.length;
+        if (connectedGamepadCount > 0) {
+          const label = pads[0].id ? pads[0].id.split('(')[0].trim().slice(0, 26) : 'Gamepad';
+          gamepadStatus.classList.add('gamepad-active');
+          gamepadText.textContent = label + ' · Active';
+        } else {
+          gamepadStatus.classList.remove('gamepad-active');
+          gamepadText.textContent = 'Gamepad / Keys Ready';
+        }
+      }
+
+      window.addEventListener('gamepadconnected', () => {
+        updateGamepadStatusUI();
+        if (!currentFocusCard) {
+          const visible = getVisibleCards();
+          if (visible.length) setFocusedCard(visible[0], false);
+        }
+      });
+
+      window.addEventListener('gamepaddisconnected', updateGamepadStatusUI);
+
+      function buttonPressed(pad, index) {
+        return Boolean(pad.buttons && pad.buttons[index] && pad.buttons[index].pressed);
+      }
+
+      function readGamepadDirection(pad) {
+        // D-pad (Standard Gamepad buttons 12=Up, 13=Down, 14=Left, 15=Right)
+        if (buttonPressed(pad, 12)) return 'up';
+        if (buttonPressed(pad, 13)) return 'down';
+        if (buttonPressed(pad, 14)) return 'left';
+        if (buttonPressed(pad, 15)) return 'right';
+
+        // Left analog stick (axes 0=X, 1=Y) with deadzone
+        const axX = (pad.axes && pad.axes.length > 0) ? pad.axes[0] : 0;
+        const axY = (pad.axes && pad.axes.length > 1) ? pad.axes[1] : 0;
+        const absX = Math.abs(axX);
+        const absY = Math.abs(axY);
+
+        if (absX > DEADZONE || absY > DEADZONE) {
+          if (absY >= absX) {
+            return axY < -DEADZONE ? 'up' : 'down';
+          }
+          return axX < -DEADZONE ? 'left' : 'right';
+        }
+        return null;
+      }
+
+      function pollGamepads(now) {
+        const pads = navigator.getGamepads ? Array.from(navigator.getGamepads()).filter(Boolean) : [];
+
+        if (pads.length !== connectedGamepadCount) {
+          updateGamepadStatusUI();
+        }
+
+        if (pads.length > 0) {
+          let dir = null;
+          let aDown = false;
+          let bDown = false;
+          let lbDown = false;
+          let rbDown = false;
+          let startDown = false;
+
+          for (const pad of pads) {
+            if (!dir) dir = readGamepadDirection(pad);
+            if (buttonPressed(pad, 0)) aDown = true;
+            if (buttonPressed(pad, 1)) bDown = true;
+            if (buttonPressed(pad, 4)) lbDown = true;
+            if (buttonPressed(pad, 5)) rbDown = true;
+            if (buttonPressed(pad, 9)) startDown = true;
+          }
+
+          // Directional navigation with initial delay + repeat throttling
+          if (dir) {
+            if (document.activeElement === searchInput) {
+              searchInput.blur();
+            }
+            if (dir !== heldDirection) {
+              heldDirection = dir;
+              moveFocus(dir);
+              nextRepeatAt = now + INITIAL_REPEAT_MS;
+            } else if (now >= nextRepeatAt) {
+              moveFocus(dir);
+              nextRepeatAt = now + REPEAT_INTERVAL_MS;
+            }
+          } else {
+            heldDirection = null;
+          }
+
+          // Rising-edge button actions
+          if ((aDown && !prevButtons.a) || (startDown && !prevButtons.start)) {
+            launchFocusedCard();
+          }
+          if (bDown && !prevButtons.b) {
+            if (searchInput.value) searchInput.value = '';
+            setFilter('all', true);
+          }
+          if (lbDown && !prevButtons.lb) {
+            cycleFilter(-1);
+          }
+          if (rbDown && !prevButtons.rb) {
+            cycleFilter(1);
+          }
+
+          prevButtons = { a: aDown, b: bDown, lb: lbDown, rb: rbDown, start: startDown };
+        }
+
+        requestAnimationFrame(pollGamepads);
+      }
+
+      /* ---------- Service Worker Registration & Offline Caching ---------- */
+      function registerServiceWorker() {
+        if (!('serviceWorker' in navigator)) {
+          offlineText.textContent = 'Browser Online Only';
+          cacheAllBtn.hidden = true;
+          return;
+        }
+
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('./sw.js', { scope: './' })
+            .then((reg) => {
+              offlineStatus.classList.add('offline-ready');
+              offlineText.textContent = navigator.onLine ? 'Offline Ready' : 'Offline Mode';
+
+              cacheAllBtn.addEventListener('click', () => {
+                const target = navigator.serviceWorker.controller || reg.active || reg.waiting;
+                if (!target) {
+                  offlineText.textContent = 'Activating…';
+                  return;
+                }
+                cacheAllBtn.disabled = true;
+                cacheAllBtn.textContent = 'Caching 31…';
+                target.postMessage({ type: 'CACHE_ALL_GAMES' });
+              });
+            })
+            .catch(() => {
+              offlineText.textContent = 'SW Unavailable';
+            });
+
+          navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'CACHE_ALL_GAMES_DONE') {
+              cacheAllBtn.disabled = false;
+              cacheAllBtn.textContent = 'Cached ' + event.data.cached + '/' + event.data.total;
+              offlineStatus.classList.add('offline-ready');
+              offlineText.textContent = 'Offline Ready';
+            }
+          });
+        });
+
+        window.addEventListener('online', () => {
+          offlineText.textContent = 'Offline Ready';
+        });
+        window.addEventListener('offline', () => {
+          offlineText.textContent = 'Playing Offline';
+        });
+      }
+
+      /* ---------- Init ---------- */
+      hydratePlayedBadges();
+      updateGamepadStatusUI();
+      registerServiceWorker();
+
+      // Restore focus to last launched game when returning from a game
+      let initialSlug = null;
+      try {
+        initialSlug = sessionStorage.getItem(LAST_SLUG_KEY);
+      } catch (_) {
+        initialSlug = null;
+      }
+      const restoredCard = initialSlug
+        ? cards.find((c) => c.dataset.slug === initialSlug)
+        : null;
+      if (restoredCard) {
+        setFocusedCard(restoredCard, false);
+      } else if (cards.length > 0) {
+        currentFocusCard = cards[0];
+      }
+
+      requestAnimationFrame(pollGamepads);
+    })();
+  </script>
+</body>
+</html>

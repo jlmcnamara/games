@@ -1,0 +1,1613 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<meta name="theme-color" content="#17323a">
+<title>Treadmill Cake</title>
+<style>
+/* Treadmill Cake: one visual world, a pop-up breakfast bar cut from paper, lit like a morning. The whole page is a canvas;
+   these tokens are the papers it is cut from, and the script reads them from here.
+   Layout idea: a card stood up on a dark table, seen from the front and a little above; the play happens in one flat plane. */
+:root {
+  color-scheme: light;
+  --table: #17323a;    /* the tabletop the card stands on */
+  --butter: #f7e2a0;   /* wallpaper */
+  --cream: #fff6e2;    /* plain card, signs, tags */
+  --mint: #a9d6cb;     /* wainscot */
+  --coral: #e9644e;    /* the machine, accents */
+  --navy: #26335a;     /* frames, lettering */
+  --kraft: #c89a60;    /* the counter front, card backs */
+  --wood: #e6c58f;     /* the counter top */
+  --cake: #e2a04a;     /* golden brown */
+  --sky: #a9dcf2;      /* out the window */
+  --yellow: #ffcf3f;   /* the cake button, lights */
+  --teal: #2e8a8a;
+}
+html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: var(--table); color: var(--cream); overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; outline: none; }
+
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Treadmill Cake. A pop-up paper breakfast bar: a pancake machine flings cakes off a treadmill and you catch them on a plate."></canvas>
+<script>
+/* Treadmill Cake rules: the pancake treadmill, the cakes it flings, the plate that catches them, the stack with its lean
+   and its dumps, the serving and the clock. No drawing and no browser in here, so it runs in Node for the tests.
+   Units are stage units in the plane of play: x to the right, y down like the screen, and y = 0 where the trolley's
+   wheels meet the counter. A cake's position is the middle of its underside. Times are seconds. */
+(function (TC) {
+'use strict';
+const C = TC.C = {
+  ROUND: 75,                  // one breakfast, in seconds
+  G: 1500,                    // paper cakes fall a little slowly
+  BELT: [-347, -276, 0, -430],            // the top of the treadmill belt, from the batter end to the lip
+  V_IDLE: 150, V_BASE: 235, V_PER: 78, V_MAX: 490,   // belt speed: one cake riding, each extra cake ordered, the limit (before the machine's own drift)
+  FLING: 0.04, FLING_FAST: 0.12,          // how unevenly cakes leave the lip: a little on a slow belt, more on a fast one
+  V_WANDER: 40, V_RAMP: 40, V_TAU: 0.3,   // the machine's own drift, how much it speeds up over the breakfast, how fast it changes
+  V_SURGE: 110, SURGE_HZ: 0.62,           // an overloaded belt surges: with 4 or more cakes on order its speed swings this much, this often
+  SQUIRT_GAP: 0.95, MAX_ORDERS: 5,       // seconds between squirts of batter (the machine makes about one cake a second at most), and how many cakes can be on order at once
+  PLATE_Y: -58, PLATE_HALF: 66, PLATE_MIN: 96, PLATE_MAX: 410, PLATE_START: 190,
+  PLATE_VMAX: 1400, PLATE_K: 26,          // the trolley's top speed, and how tightly it follows the hand
+  T: 20, SIZES: [86, 104, 122], FULL: 8,  // a cake's thickness, the three widths, and how many make a full stack
+  HOLD: 0.78, TIP: 0.86,                  // a cake holds if it lands within this share of what is under it; the stack tips past this share
+  HOLD_PLATE: 0.85, TIP_PLATE: 0.97,      // the plate has a rim, so it forgives more
+  NEAT: 10, TIDY: 15,                     // a neat catch lands this close to the middle; a tidy stack keeps every cake this close
+  LAG: 0.05, LAG_TAU: 0.12,              // how far the top of the stack trails a moving trolley (seconds of travel), and how fast it catches up
+  COUNTER_END: 500, FLOOR_Y: 118,
+  P_CAKE: 10, P_GOLD: 40, P_NEAT: 5, P_FULL: 40, P_TIDY: 60,
+  STREAK_STEP: 4, MULT_MAX: 5,            // every 4 catches in a row are worth one more times over, up to x5; a miss or a dump starts the count again
+  GOLD_FROM: 8, GOLD_P: 0.07, BURNT_FROM: 14, BURNT_P: 0.13,
+  WHO: ['QUINN', 'JAX', 'MAMA', 'DAD']    // who gets the next stack, in order
+};
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+function rng(seed) { let a = seed >>> 0; return function () { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+TC.rng = rng; TC.clamp = clamp;
+const BX0 = C.BELT[0], BY0 = C.BELT[1], BX1 = C.BELT[2], BY1 = C.BELT[3];
+const LEN = C.BELT_LEN = Math.hypot(BX1 - BX0, BY1 - BY0), COSA = C.BELT_COS = (BX1 - BX0) / LEN, SINA = C.BELT_SIN = (BY0 - BY1) / LEN;
+
+TC.createSim = function (opt) {
+  opt = opt || {};
+  const rnd = rng((opt.seed | 0) || 1), ROUND = opt.round || C.ROUND;
+  const S = {
+    phase: 'ready', time: 0, round: ROUND, v: C.V_IDLE, orders: 0, sinceSquirt: 9, belt: [], air: [], stack: [], debris: [], rest: [],
+    plateX: C.PLATE_START, target: C.PLATE_START, plateV: 0, sway: 0,
+    score: 0, cakes: 0, stacks: 0, plates: 0, tidy: 0, caught: 0, missed: 0, dumped: 0, dodged: 0, streak: 0, bestStreak: 0, mult: 1, presses: 0,
+    served: [0, 0, 0, 0], events: [], lastKind: '', lastTick: 99, endT: 0
+  };
+  const phi1 = rnd() * 6.283, phi2 = rnd() * 6.283; let nextId = 1;
+  const ev = function (type, o) { o = o || {}; o.type = type; S.events.push(o); };
+  const lvl = S.lvl = function (i) { return S.sway * Math.pow((i + 1) / C.FULL, 1.25); };       // how far level i of the stack trails the plate right now
+  S.topY = function () { return C.PLATE_Y - S.stack.length * C.T; };
+  S.topX = function () { const n = S.stack.length; return S.plateX + (n ? S.stack[n - 1].dx + lvl(n - 1) : 0); };
+  S.left = function () { return Math.max(0, ROUND - S.time); };
+  S.speedLevel = function () { return clamp(Math.round((S.v - 150) / 42), 1, 9); };
+  function streak(n) { S.streak = n; if (n > S.bestStreak) S.bestStreak = n; const m = Math.min(C.MULT_MAX, 1 + Math.floor(Math.max(0, n - 1) / C.STREAK_STEP)); if (m !== S.mult) { ev('mult', { n: m, was: S.mult }); S.mult = m; } }
+
+  S.start = function () { if (S.phase !== 'ready') return; S.phase = 'play'; S.time = 0; S.orders = 1; ev('start'); };   // the first cake comes by itself
+  S.stopped = function () { return S.phase === 'done'; };
+
+  function newCake() {
+    const r = rnd(), r2 = rnd(), r3 = rnd(); let kind = 'plain';
+    if (S.time > C.GOLD_FROM && r2 < C.GOLD_P) kind = 'gold';
+    else if (S.time > C.BURNT_FROM && S.lastKind !== 'burnt' && r3 < C.BURNT_P * Math.min(1, (S.time - C.BURNT_FROM) / 20)) kind = 'burnt';
+    S.lastKind = kind;
+    return { id: nextId++, w: C.SIZES[r < 0.25 ? 0 : r < 0.75 ? 1 : 2], kind: kind, s: 0 };
+  }
+  function movePlate(dt, inp) {
+    if (inp.target !== undefined && inp.target !== null) S.target = inp.target;
+    if (inp.move) S.target += inp.move;
+    S.target = clamp(S.target, C.PLATE_MIN, C.PLATE_MAX);
+    const x0 = S.plateX, v = clamp((S.target - S.plateX) * C.PLATE_K, -C.PLATE_VMAX, C.PLATE_VMAX);
+    S.plateX = clamp(S.plateX + v * dt, C.PLATE_MIN, C.PLATE_MAX);
+    S.plateV = (S.plateX - x0) / dt;
+    S.sway += (-S.plateV * C.LAG - S.sway) * Math.min(1, dt / C.LAG_TAU);
+  }
+  function fall(list, dt, onGround) {
+    for (let i = list.length - 1; i >= 0; i--) {
+      const a = list[i]; a.vy += C.G * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.spin * dt;
+      const gy = a.x <= C.COUNTER_END ? 0 : C.FLOOR_Y;
+      if (a.y >= gy) { list.splice(i, 1); S.rest.push({ id: a.id, x: a.x, y: gy, w: a.w, kind: a.kind, age: 0, on: gy ? 'floor' : 'counter' }); onGround(a, gy); }
+    }
+  }
+  function serve(partial) {
+    const n = S.stack.length; let good = 0, pts = 0, neat = 0, burnt = 0, mean = 0, spread = 0;
+    for (let i = 0; i < n; i++) mean += S.stack[i].dx; mean /= n;
+    for (let i = 0; i < n; i++) {
+      const c = S.stack[i]; spread = Math.max(spread, Math.abs(c.dx - mean));
+      if (c.kind === 'burnt') { burnt++; continue; }
+      good++; pts += (c.kind === 'gold' ? C.P_GOLD : C.P_CAKE) * c.m; if (c.neat) { neat++; pts += C.P_NEAT; }
+    }
+    const tidy = !partial && burnt === 0 && spread <= C.TIDY, who = S.plates % 4;
+    if (!partial) { pts += C.P_FULL; S.stacks++; } if (tidy) { pts += C.P_TIDY; S.tidy++; }
+    S.plates++; S.score += pts; S.cakes += good; S.served[who] += good;
+    ev('serve', { n: n, good: good, burnt: burnt, neat: neat, pts: pts, tidy: tidy, partial: !!partial, who: who, x: S.plateX, sway: S.sway,
+      items: S.stack.map(function (c) { return { w: c.w, kind: c.kind, dx: c.dx, m: c.m }; }) });
+    S.stack = [];
+  }
+  function dump(from, dir) {
+    const gone = S.stack.splice(from); let good = 0;
+    for (let j = 0; j < gone.length; j++) {
+      const c = gone[j], i = from + j; if (c.kind !== 'burnt') good++;
+      S.debris.push({ id: c.id, x: S.plateX + c.dx + lvl(i), y: C.PLATE_Y - i * C.T, vx: dir * (90 + 45 * j) + S.plateV * 0.4, vy: -80 - 30 * j, w: c.w, kind: c.kind, rot: 0, spin: dir * (4 + j) });
+    }
+    S.dumped += good; streak(0);
+    ev('dump', { n: gone.length, dir: dir, x: S.topX(), y: C.PLATE_Y - from * C.T });
+  }
+  function tip() {                                       // does any level carry a pile whose middle hangs too far past its edge?
+    const n = S.stack.length;
+    for (let k = -1; k < n - 1; k++) {
+      let m = 0, sw = 0; for (let j = k + 1; j < n; j++) { const c = S.stack[j]; m += (c.dx + lvl(j)) * c.w; sw += c.w; }
+      const base = k < 0 ? 0 : S.stack[k].dx + lvl(k), lim = k < 0 ? C.PLATE_HALF * C.TIP_PLATE : S.stack[k].w / 2 * C.TIP, off = m / sw - base;
+      if (Math.abs(off) > lim) { dump(k + 1, off > 0 ? 1 : -1); return; }
+    }
+  }
+
+  /* inp: { move: how far the hand moved the trolley's target, target: or set it outright, press: the cake button went down } */
+  S.step = function (dt, inp) {
+    inp = inp || {};
+    movePlate(dt, inp);
+    for (let i = S.rest.length - 1; i >= 0; i--) { S.rest[i].age += dt; if (S.rest[i].age > 3) S.rest.splice(i, 1); }
+    if (S.phase === 'ready' || S.phase === 'done') { S.v += (C.V_IDLE - S.v) * Math.min(1, dt / C.V_TAU); fall(S.debris, dt, function () {}); return; }
+    S.time += dt;
+
+    /* the button, the batter and the belt */
+    if (inp.press) { S.presses++; if (S.phase === 'play' && S.orders + S.belt.length < C.MAX_ORDERS) { S.orders++; ev('press', { ok: true, n: S.orders + S.belt.length }); } else ev('press', { ok: false }); }
+    S.sinceSquirt += dt;
+    if (S.orders > 0 && S.sinceSquirt >= C.SQUIRT_GAP && (!S.belt.length || S.belt[S.belt.length - 1].s > 78)) { S.orders--; S.sinceSquirt = 0; const c = newCake(); S.belt.push(c); ev('squirt', { kind: c.kind }); }
+    const n = S.belt.length + S.orders, wander = C.V_WANDER * (Math.sin(S.time * 0.9 + phi1) + 0.6 * Math.sin(S.time * 0.37 + phi2)) / 1.6;
+    const surge = C.V_SURGE * clamp((n - 1) / 3, 0, 1) * Math.sin(S.time * 6.2832 * C.SURGE_HZ + phi2);
+    const want = n ? clamp(C.V_BASE + C.V_PER * (n - 1) + C.V_RAMP * Math.min(1, S.time / ROUND), 190, C.V_MAX) + wander + surge : C.V_IDLE;
+    S.v += (want - S.v) * Math.min(1, dt / C.V_TAU);
+    while (S.belt.length && S.belt[0].s + S.v * dt >= LEN) {
+      const b = S.belt.shift(), k = 1 + (rnd() - 0.5) * (C.FLING + C.FLING_FAST * clamp((S.v - 250) / 240, 0, 1));
+      S.air.push({ id: b.id, w: b.w, kind: b.kind, x: BX1, y: BY1, vx: S.v * COSA * k, vy: -S.v * SINA * k, rot: 0, spin: 5 + rnd() * 3, age: 0, clipped: false });
+      ev('launch', { v: S.v, kind: b.kind });
+    }
+    for (let i = 0; i < S.belt.length; i++) S.belt[i].s += S.v * dt;
+
+    /* cakes in the air */
+    for (let i = S.air.length - 1; i >= 0; i--) {
+      const a = S.air[i], y0 = a.y; a.vy += C.G * dt; a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.spin * dt; a.age += dt;
+      const ns = S.stack.length, topY = C.PLATE_Y - ns * C.T;
+      if (!a.clipped && a.vy > 0 && a.y >= topY && y0 <= topY + C.T) {
+        const half = ns ? S.stack[ns - 1].w / 2 : C.PLATE_HALF, d = a.x - S.topX();
+        if (Math.abs(d) <= half * (ns ? C.HOLD : C.HOLD_PLATE)) {
+          const neat = Math.abs(d) <= C.NEAT;
+          S.air.splice(i, 1); S.caught++;
+          streak(a.kind === 'burnt' ? 0 : S.streak + 1);
+          S.stack.push({ id: a.id, w: a.w, kind: a.kind, dx: a.x - S.plateX - lvl(ns), neat: neat && a.kind !== 'burnt', m: S.mult, t: S.time });
+          ev('catch', { kind: a.kind, neat: neat, mult: S.mult, streak: S.streak, n: ns + 1, x: a.x, y: topY, d: d });
+          if (S.stack.length >= C.FULL) serve(false);
+          continue;
+        }
+        if (y0 < topY && Math.abs(d) < half + a.w / 2 - 6) { a.vy = -Math.abs(a.vy) * 0.22; a.vx += (d > 0 ? 1 : -1) * 150; a.spin *= -1.6; a.clipped = true; ev('clip', { x: a.x, y: a.y, dir: d > 0 ? 1 : -1 }); }
+      }
+      const gy = a.x <= C.COUNTER_END ? 0 : C.FLOOR_Y;
+      if (a.y >= gy) {
+        S.air.splice(i, 1); S.rest.push({ id: a.id, x: a.x, y: gy, w: a.w, kind: a.kind, age: 0, on: gy ? 'floor' : 'counter' });
+        if (a.kind === 'burnt') { S.dodged++; ev('dodge', { x: a.x, y: gy }); } else { S.missed++; streak(0); ev('miss', { x: a.x, y: gy, kind: a.kind }); }
+      }
+    }
+    fall(S.debris, dt, function (a, gy) { ev('thud', { x: a.x, y: gy }); });
+    tip();
+
+    /* the clock */
+    if (S.phase === 'play') {
+      const left = ROUND - S.time, sec = Math.ceil(left);
+      if (sec <= 5 && sec >= 1 && sec < S.lastTick) { S.lastTick = sec; ev('tick', { n: sec }); }
+      if (left <= 0) { S.phase = 'last'; S.orders = 0; ev('bell'); }
+    } else if (S.phase === 'last') {
+      if ((!S.belt.length && !S.air.length) || S.time > ROUND + 6) { if (S.stack.length) serve(true); S.phase = 'done'; S.endT = S.time; ev('done'); }
+    }
+  };
+
+  /* where and when a flying cake will reach the top of the stack as it stands now */
+  S.landing = function (a) {
+    const dy = S.topY() - a.y, disc = a.vy * a.vy + 2 * C.G * dy; if (disc < 0) return null;
+    const t = (-a.vy + Math.sqrt(disc)) / C.G; return t < 0 ? null : { x: a.x + a.vx * t, t: t };
+  };
+  /* the next cake due on the plate: one in the air if there is one, otherwise the first on the belt (a forecast at the belt's speed now) */
+  S.next = function () {
+    let best = null;
+    for (let i = 0; i < S.air.length; i++) { const a = S.air[i]; if (a.clipped) continue; const L = S.landing(a); if (L && (!best || L.t < best.t)) best = { x: L.x, t: L.t, kind: a.kind, w: a.w, id: a.id }; }
+    if (!best && S.belt.length) {
+      const b = S.belt[0], v = Math.max(120, S.v), vy = -v * SINA, dy = S.topY() - BY1, t = (-vy + Math.sqrt(vy * vy + 2 * C.G * dy)) / C.G;
+      best = { x: BX1 + v * COSA * t, t: (LEN - b.s) / v + t, kind: b.kind, w: b.w, id: b.id, onBelt: true };
+    }
+    return best;
+  };
+  return S;
+};
+
+/* A stand-in player, used by the title screen and the tests: it slides the plate under the next cake (stepping aside for a
+   burnt one) and presses the button at a steady pace. err is how sloppy its aim is, in stage units. */
+TC.makeBot = function (S, opt) {
+  opt = opt || {}; const r = rng(opt.seed || 7), every = opt.every === undefined ? 1.6 : opt.every, err = opt.err || 0, react = opt.react || 0;
+  let nextPress = opt.first === undefined ? 0.5 : opt.first, aimId = 0, aimErr = 0, seenAt = 0, clock = 0, last;
+  return function (dt) {
+    const o = { press: false }, nx = S.next(); clock += dt || 1 / 120;
+    if (nx) {
+      if (nx.id !== aimId) { aimId = nx.id; aimErr = (r() + r() + r() - 1.5) * err * 1.4; seenAt = clock; }
+      const n = S.stack.length, top = n ? S.stack[n - 1].dx + S.lvl(n - 1) : 0;
+      let x = nx.x - top * (opt.straighten === false ? 1 : 0.7) + aimErr;                   // a little toward the middle of the plate, so a lean gets corrected
+      if (nx.kind === 'burnt' && opt.dodge !== false) x = nx.x - top + (nx.x - top > 250 ? -1 : 1) * (C.PLATE_HALF + nx.w / 2 + 30);
+      if (clock - seenAt >= react) last = x;                       // eyes need a moment to find the next cake
+      if (last !== undefined) o.target = last;
+    }
+    if (every > 0 && S.phase === 'play' && S.time >= nextPress) { o.press = true; nextPress = S.time + every * (0.8 + 0.4 * r()); }
+    return o;
+  };
+};
+})(globalThis.TC = globalThis.TC || {});
+
+/* The paper kit, JavaScript side. Plumbing only: it sets no palette, lettering style or art. Treadmill Cake brings its own.
+   Where each part comes from:
+   - FlapSpring: the paper spring from the Unfold & Play paper pass (November 22, 2026), itself a port of FlapSpring from
+     xikhar/papercraft. It is copied here unchanged, with its MIT notice.
+   - cut() and the paper tooth: the cut-card recipe and the tooth tile from the same paper pass (a short warm shadow, a pale
+     lip on the edges that face the light, a darker band on the edges away from it). Changed in one way: widths, blur and
+     offsets are given in drawing units and follow the drawing's scale, so a print looks the same at any screen size.
+   - foldK() and shadowAffine(): the flat-view rules from paperkit.py (fold_scale, shadow_affine), in closed form.
+   - ribbons and strip lettering: new here. The letter skeletons are the 4 by 6 single-stroke capitals from Square Wave,
+     cut as strips of paper instead of drawn in crayon. */
+(function (TC) {
+'use strict';
+const P = TC.Paper = {};
+const clamp = TC.clamp || ((v, a, b) => v < a ? a : v > b ? b : v);
+P.rng = TC.rng;
+P.hash = function (a, b, c) { let h = (Math.imul((a | 0) + 0x9E3779B9, 0x85EBCA6B) ^ Math.imul((b | 0) + 0x632BE5AB, 0xC2B2AE35) ^ Math.imul((c | 0) + 0x27D4EB2F, 0x165667B1)) >>> 0; h ^= h >>> 15; h = Math.imul(h, 0x2C1B3C6D) >>> 0; h ^= h >>> 12; h = Math.imul(h, 0x297A2D39) >>> 0; h ^= h >>> 15; return (h >>> 0) / 4294967296; };
+P.canvas = function (w, h) { const c = document.createElement('canvas'); c.width = Math.max(2, Math.round(w)); c.height = Math.max(2, Math.round(h)); return c; };
+
+/* ------------------------------------------------------------------------------------------------ 1. timing */
+/* FlapSpring: a pop-up flap as one number p (0 = flat on the page, 1 = upright, above 1 = past upright). It rises on
+   a soft spring, latches at upright into a stiff 4.5 Hz quiver (air drag eats the big swing, crease friction ends the
+   tail), and falls more softly after a small unlatch twitch, with one slap on the page.
+   Ported from assets/lib/paper-motion.js in https://github.com/xikhar/papercraft (commit 5eea4eb), with kick() added.
+
+   MIT License. Copyright (c) 2026 Shikhar
+   Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated
+   documentation files (the "Software"), to deal in the Software without restriction, including without limitation the
+   rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to
+   permit persons to whom the Software is furnished to do so, subject to the following conditions:
+   The above copyright notice and this permission notice shall be included in all copies or substantial portions of
+   the Software.
+   THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE
+   WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+   COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR
+   OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE. */
+class FlapSpring {
+  constructor({ p = 0, size = .4, jitter = 0, quiverJitter = jitter } = {}) {
+    const t = Math.min(1, Math.max(0, (size - .12) / .58)), fs = (1.14 - .26 * t) * (1 + jitter * .03), wob = 1 + t;
+    Object.assign(this, { t, fs, p, v: 0, target: p >= 1 ? 1 : 0, locked: p >= 1, atRest: true,
+      kUp: 62 * fs * fs, cUp: 5 * fs * (1 - .5 * t),
+      wL: 2 * Math.PI * 4.5 * (1 + quiverJitter * .03), zL: .04 / Math.sqrt(wob), dragL: 3.5 / Math.sqrt(wob), fricL: 2.2 * fs * (1 + .8 * t),
+      kDn: 10 * fs * fs, cDn: 4.5 * fs, gDn: 5 * fs * fs, antic: 1.2 * fs, rest: .25, minBounce: .5 * fs });
+  }
+  set(target) {
+    if (target === this.target) return;
+    if (target === 0 && this.atRest && this.p >= 1) this.v = this.antic;        // unlatch twitch before the fall
+    this.target = target; this.atRest = false; if (target === 0) this.locked = false;
+  }
+  kick(v) { if (this.target === 1 && this.p >= .97) { this.locked = true; this.v += v; this.atRest = false; } }   // a poke, or the page landing
+  step(dt) {
+    const n = Math.max(1, Math.ceil(dt * 240)), h = dt / n;
+    for (let i = 0; i < n && !this.atRest; i++) {
+      let a;
+      if (this.target === 1) {
+        if (!this.locked && this.p >= 1) this.locked = true;
+        a = this.locked
+          ? -this.wL * this.wL * (this.p - 1) - (2 * this.zL * this.wL + this.dragL * Math.abs(this.v) + this.fricL / (Math.abs(this.v) + .05)) * this.v
+          : this.kUp * (1 - this.p) - this.cUp * this.v;
+      } else {
+        a = -this.kDn * this.p - this.cDn * this.v - this.gDn;
+        if (this.v > 0) a -= this.cUp * this.v * Math.min(1, this.p);
+        if (this.p > 1) a -= this.wL * this.wL * (this.p - 1) + 2 * this.zL * this.wL * this.v;   // the end stop still acts past upright
+      }
+      this.v += a * h; this.p += this.v * h;
+      if (this.p <= 0 && this.target === 0) { this.p = 0; this.v = this.v < -this.minBounce ? -this.v * this.rest : 0; if (this.v === 0) this.atRest = true; }
+      if (this.target === 1 && Math.abs(this.p - 1) < .002 && Math.abs(this.v) < .024) { this.p = 1; this.v = 0; this.atRest = true; }
+    }
+    return this.p;
+  }
+}
+
+P.FlapSpring = FlapSpring;
+
+/* ------------------------------------------------------------------------------------------------ 2. paper stock */
+// paper tooth: band-limited (about 3 px, never single-pixel sand) with a few short fibres, light and dark, that wrap at
+// the tile edge
+let TOOTH = null;
+P.tooth = function () {
+  if (TOOTH) return TOOTH;
+  const c = P.canvas(192, 192), x = c.getContext('2d'), s = P.canvas(96, 96), sx = s.getContext('2d'), d = sx.createImageData(96, 96), r = TC.rng(7);
+  for (let i = 0; i < d.data.length; i += 4) { const v = r() < .5 ? 30 : 250; d.data[i] = d.data[i + 1] = d.data[i + 2] = v; d.data[i + 3] = 3 + r() * 11; }
+  sx.putImageData(d, 0, 0); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, 192, 192);
+  x.lineCap = 'round';
+  for (let i = 0; i < 84; i++) {
+    const px = r() * 192, py = r() * 192, a = r() * 6.283, l = 7 + r() * 16, k = (r() - .5) * 6, light = r() < .68;
+    x.strokeStyle = light ? `rgba(255,250,236,${.045 + r() * .06})` : `rgba(60,40,22,${.03 + r() * .045})`; x.lineWidth = .9 + r() * .8;
+    for (let ox = -192; ox <= 192; ox += 192) for (let oy = -192; oy <= 192; oy += 192) { x.beginPath(); x.moveTo(px + ox, py + oy); x.quadraticCurveTo(px + ox + Math.cos(a) * l * .5 + k, py + oy + Math.sin(a) * l * .5 - k, px + ox + Math.cos(a) * l, py + oy + Math.sin(a) * l); x.stroke(); }
+  }
+  return TOOTH = c;
+};
+/* lay the tooth over a whole canvas (device pixels). atop: only where something is already drawn. zoom: tile pixels per pixel. */
+P.grain = function (x, w, h, a, atop, zoom, seed) {
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = a === undefined ? 1 : a; if (atop) x.globalCompositeOperation = 'source-atop';
+  const pat = x.createPattern(P.tooth(), 'repeat'), z = zoom || 1;
+  try { pat.setTransform(new DOMMatrix([z, 0, 0, z, P.hash(seed | 0, 1, 2) * 192, P.hash(seed | 0, 3, 4) * 192])); } catch (e) { /* an unscaled tile is fine */ }
+  x.fillStyle = pat; x.fillRect(0, 0, w, h); x.restore();
+};
+
+/* ------------------------------------------------------------------------------------------------ 3. cut prints */
+// a cut layer of card: a short warm shadow on what lies under it, a pale lip on the edges that face the light (upper
+// left) and a darker band on the edges away from it. Never an even pale band all round.
+// o: edge (lip width), shadow (false for none), blur, sx, sy, shCol, shade [y0, y1], rule. All lengths in drawing units.
+P.cut = function (x, path, fill, o) {
+  o = o || {};
+  const T = x.getTransform(), sc = Math.hypot(T.a, T.b) || 1, e = o.edge === undefined ? 4 : o.edge, rule = o.rule || 'nonzero';
+  x.save();
+  if (o.shadow !== false) { x.shadowColor = o.shCol || 'rgba(64,34,12,.36)'; x.shadowBlur = (o.blur === undefined ? 6 : o.blur) * sc; x.shadowOffsetX = (o.sx === undefined ? 3 : o.sx) * sc; x.shadowOffsetY = (o.sy === undefined ? 4 : o.sy) * sc; }
+  x.fillStyle = fill; x.fill(path, rule);
+  x.restore();
+  if (e <= 0) { if (o.shade) shade(x, path, o.shade, rule); return; }
+  const d = Math.max(1.1, e * .8 * sc) * .7071, at = (dx, dy) => x.setTransform(T.a, T.b, T.c, T.d, T.e + dx, T.f + dy);   // shifts in page space, whatever the drawing's own turn
+  x.save(); x.clip(path, rule);
+  x.fillStyle = o.band || 'rgba(44,24,8,.30)'; x.fill(path, rule);                                  // the whole shape toward its shade
+  at(-d, -d); x.clip(path, rule); at(0, 0);                                                         // all but the lower-right crescent
+  x.fillStyle = fill; x.fill(path, rule); x.fillStyle = o.lip || 'rgba(255,247,228,.62)'; x.fill(path, rule);   // the lip tone
+  at(d, d); x.clip(path, rule); at(0, 0);                                                           // and all but the upper-left crescent
+  x.fillStyle = fill; x.fill(path, rule);                                                           // the face
+  if (o.shade) { const g = x.createLinearGradient(0, o.shade[0], 0, o.shade[1]); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); x.fillStyle = g; x.fillRect(-9999, -9999, 99999, 99999); }
+  x.restore();
+};
+function shade(x, path, sh, rule) { x.save(); x.clip(path, rule); const g = x.createLinearGradient(0, sh[0], 0, sh[1]); g.addColorStop(0, 'rgba(255,255,255,.10)'); g.addColorStop(1, 'rgba(0,0,0,.14)'); x.fillStyle = g; x.fillRect(-9999, -9999, 99999, 99999); x.restore(); }
+P.fill = function (x, path, col, rule) { x.save(); x.fillStyle = col; x.fill(path, rule || 'nonzero'); x.restore(); };
+
+/* shapes */
+const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+P.poly = function (pts) { const p = new Path2D(); p.moveTo(pts[0][0], pts[0][1]); for (let i = 1; i < pts.length; i++) p.lineTo(pts[i][0], pts[i][1]); p.closePath(); return p; };
+P.smooth = function (pts) { const p = new Path2D(), n = pts.length, m = mid(pts[n - 1], pts[0]); p.moveTo(m[0], m[1]); for (let i = 0; i < n; i++) { const a = pts[i], mm = mid(a, pts[(i + 1) % n]); p.quadraticCurveTo(a[0], a[1], mm[0], mm[1]); } p.closePath(); return p; };
+P.rrect = function (X, Y, w, h, r) { const p = new Path2D(); if (p.roundRect) p.roundRect(X, Y, w, h, r); else p.rect(X, Y, w, h); return p; };
+P.circ = function (X, Y, r) { const p = new Path2D(); p.arc(X, Y, r, 0, Math.PI * 2); return p; };
+P.ell = function (X, Y, rx, ry, rot) { const p = new Path2D(); p.ellipse(X, Y, rx, ry, rot || 0, 0, Math.PI * 2); return p; };
+P.union = function () { const p = new Path2D(); for (let i = 0; i < arguments.length; i++) p.addPath(arguments[i]); return p; };
+/* a shape cut by hand: a round-ish blob through n points, each a little off true */
+P.blob = function (cx, cy, rx, ry, n, jit, seed) { const pts = []; for (let i = 0; i < n; i++) { const a = i / n * 6.2832, k = 1 + (P.hash(seed | 0, i, 5) - .5) * 2 * (jit || 0); pts.push([cx + Math.cos(a) * rx * k * 1.06, cy + Math.sin(a) * ry * k * 1.06]); } return P.smooth(pts); };
+/* straight scissor cuts: the same corners, each nudged */
+P.snip = function (pts, jit, seed) { return P.poly(pts.map((q, i) => [q[0] + (P.hash(seed | 0, i, 11) - .5) * 2 * jit, q[1] + (P.hash(seed | 0, i, 12) - .5) * 2 * jit])); };
+/* a strip of paper along a line of points, w wide, with square-ish ends */
+P.ribbon = function (pts, w, seed) {
+  const n = pts.length, hw = w / 2, L = [], R = [];
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
+    let d0x = p[0] - a[0], d0y = p[1] - a[1], d1x = b[0] - p[0], d1y = b[1] - p[1], l0 = Math.hypot(d0x, d0y), l1 = Math.hypot(d1x, d1y);
+    if (!l0) { d0x = d1x; d0y = d1y; l0 = l1; } if (!l1) { d1x = d0x; d1y = d0y; l1 = l0; }
+    d0x /= l0 || 1; d0y /= l0 || 1; d1x /= l1 || 1; d1y /= l1 || 1;
+    let mx = -d0y - d1y, my = d0x + d1x; const ml = Math.hypot(mx, my) || 1; mx /= ml; my /= ml;
+    const cos = mx * -d0y + my * d0x, k = Math.min(1.9, 1 / Math.max(.2, cos)) * hw * (1 + (P.hash(seed | 0, i, 21) - .5) * .1);
+    let ex = 0, ey = 0; if (i === 0) { ex = -d1x * hw * .5; ey = -d1y * hw * .5; } else if (i === n - 1) { ex = d0x * hw * .5; ey = d0y * hw * .5; }
+    L.push([p[0] + mx * k + ex, p[1] + my * k + ey]); R.push([p[0] - mx * k + ex, p[1] - my * k + ey]);
+  }
+  return P.poly(L.concat(R.reverse()));
+};
+
+/* ------------------------------------------------------------------------------------------------ 4. lettering */
+const O = [[1.2, 0], [2.8, 0], [4, 1.4], [4, 4.6], [2.8, 6], [1.2, 6], [0, 4.6], [0, 1.4], [1.2, 0], [2.2, 0.1]];
+const PB = [[0, 6], [0, 0], [2.8, 0], [4, 1], [4, 2.4], [2.8, 3.4], [0, 3.4]];
+const GL = {
+  A: [[[0, 6], [2, 0], [4, 6]], [[0.9, 4], [3.1, 4]]],
+  B: [[[0, 6], [0, 0], [2.6, 0], [3.6, 0.8], [3.6, 2.2], [2.6, 3], [0, 3]], [[2.6, 3], [3.9, 3.9], [3.9, 5.1], [2.8, 6], [0, 6]]],
+  C: [[[4, 1.1], [3, 0], [1.2, 0], [0, 1.4], [0, 4.6], [1.2, 6], [3, 6], [4, 4.9]]],
+  D: [[[0, 0], [0, 6], [2.2, 6], [4, 4.4], [4, 1.6], [2.2, 0], [0, 0]]],
+  E: [[[4, 0], [0, 0], [0, 6], [4, 6]], [[0, 3], [3, 3]]],
+  F: [[[4, 0], [0, 0], [0, 6]], [[0, 3], [3, 3]]],
+  G: [[[4, 1.1], [3, 0], [1.2, 0], [0, 1.4], [0, 4.6], [1.2, 6], [3, 6], [4, 4.8], [4, 3.2], [2.2, 3.2]]],
+  H: [[[0, 0], [0, 6]], [[4, 0], [4, 6]], [[0, 3], [4, 3]]],
+  I: [[[2, 0], [2, 6]], [[0.8, 0], [3.2, 0]], [[0.8, 6], [3.2, 6]]],
+  J: [[[3.4, 0], [3.4, 4.6], [2.4, 6], [1.2, 6], [0.2, 4.8]]],
+  K: [[[0, 0], [0, 6]], [[4, 0], [0, 3.5]], [[1.4, 2.5], [4, 6]]],
+  L: [[[0, 0], [0, 6], [3.8, 6]]],
+  M: [[[0, 6], [0, 0], [2, 3.4], [4, 0], [4, 6]]],
+  N: [[[0, 6], [0, 0], [4, 6], [4, 0]]],
+  O: [O],
+  P: [PB],
+  Q: [O, [[2.4, 4.2], [4.3, 6.5]]],
+  R: [PB, [[1.8, 3.4], [4, 6]]],
+  S: [[[4, 1], [3, 0], [1.2, 0], [0, 1], [0, 2], [1, 2.9], [3, 3.2], [4, 4.1], [4, 5], [3, 6], [1.2, 6], [0, 5]]],
+  T: [[[0, 0], [4, 0]], [[2, 0], [2, 6]]],
+  U: [[[0, 0], [0, 4.6], [1.2, 6], [2.8, 6], [4, 4.6], [4, 0]]],
+  V: [[[0, 0], [2, 6], [4, 0]]],
+  W: [[[0, 0], [1, 6], [2, 2.4], [3, 6], [4, 0]]],
+  X: [[[0, 0], [4, 6]], [[4, 0], [0, 6]]],
+  Y: [[[0, 0], [2, 3], [4, 0]], [[2, 3], [2, 6]]],
+  Z: [[[0, 0], [4, 0], [0, 6], [4, 6]]],
+  0: [[[1.3, 0], [2.7, 0], [3.8, 1.4], [3.8, 4.6], [2.7, 6], [1.3, 6], [0.2, 4.6], [0.2, 1.4], [1.3, 0], [2.2, 0.1]]],
+  1: [[[0.8, 1.3], [2.1, 0], [2.1, 6]], [[0.8, 6], [3.4, 6]]],
+  2: [[[0.1, 1.2], [1.2, 0], [2.8, 0], [3.9, 1.2], [3.9, 2.4], [0, 6], [4, 6]]],
+  3: [[[0.1, 0.8], [1.2, 0], [2.8, 0], [3.9, 1], [3.9, 2], [2.8, 3], [1.6, 3]], [[2.8, 3], [4, 4], [4, 5], [2.8, 6], [1.2, 6], [0, 5.2]]],
+  4: [[[3, 6], [3, 0], [0, 4], [4, 4]]],
+  5: [[[3.9, 0], [0.5, 0], [0.1, 2.6], [1.4, 2.2], [2.8, 2.2], [4, 3.2], [4, 4.8], [2.8, 6], [1.2, 6], [0, 5]]],
+  6: [[[3.6, 0.2], [1.6, 0], [0, 2], [0, 4.8], [1.2, 6], [2.8, 6], [4, 4.9], [4, 3.8], [2.8, 2.8], [1.2, 2.8], [0, 3.8]]],
+  7: [[[0, 0], [4, 0], [1.5, 6]]],
+  8: [[[1.2, 0], [2.8, 0], [3.7, 0.8], [3.7, 2], [2.8, 2.9], [1.2, 2.9], [0.3, 2], [0.3, 0.8], [1.2, 0]], [[1.2, 2.9], [0, 3.9], [0, 5], [1.2, 6], [2.8, 6], [4, 5], [4, 3.9], [2.8, 2.9]]],
+  9: [[[4, 2.2], [2.8, 3.2], [1.2, 3.2], [0, 2.2], [0, 1.1], [1.2, 0], [2.8, 0], [4, 1.1], [4, 4], [2.4, 6], [0.6, 6]]],
+  '!': [[[2, 0], [2, 3.9]], [[2, 5.3], [2.02, 6]]],
+  '?': [[[0.2, 1.2], [1.2, 0], [2.8, 0], [3.9, 1.2], [3.9, 2.2], [2, 3.4], [2, 4.1]], [[2, 5.3], [2.02, 6]]],
+  '.': [[[2, 5.3], [2.02, 6]]],
+  ',': [[[2.1, 5.3], [1.6, 6.9]]],
+  ':': [[[2, 1.5], [2.02, 2.2]], [[2, 4.4], [2.02, 5.1]]],
+  '+': [[[0.6, 3], [3.4, 3]], [[2, 1.6], [2, 4.4]]],
+  '-': [[[0.8, 3], [3.2, 3]]],
+  '=': [[[0.6, 2.2], [3.4, 2.2]], [[0.6, 3.9], [3.4, 3.9]]],
+  x: [[[0.7, 2.1], [3.3, 5.5]], [[3.3, 2.1], [0.7, 5.5]]],
+  '/': [[[3.4, 0], [0.6, 6]]],
+  "'": [[[2.1, 0], [1.8, 1.5]]],
+  '|': [[[2, 0.2], [2, 5.8]]]
+};
+const ADV = 5.7, SPACE = 3.0, NARROW = { I: 4.7, 1: 4.9, '!': 3.3, '.': 3.1, ',': 3.1, ':': 3.1, "'": 2.9, '|': 2.9 };
+P.textWidth = function (str, size) { let w = 0; for (let i = 0; i < str.length; i++) { const ch = str[i]; w += ch === ' ' ? SPACE : (NARROW[ch] || ADV); } return (w - 1.7) * size / 6; };
+/* Letters cut from strips of paper. y is the top of the capitals and size their height.
+   o: color, or colors (one per letter, cycling), align, weight (strip width as a share of size), edge, seed, shadow, flat (no cut edges: small print) */
+P.text = function (x, str, X, Y, size, o) {
+  o = o || {}; const u = size / 6, w = P.textWidth(str, size), seed = o.seed | 0, sw = size * (o.weight || .175), cols = o.colors || [o.color || '#26335a'];
+  let cx = X - (o.align === 'center' ? w / 2 : o.align === 'right' ? w : 0), n = 0;
+  for (let i = 0; i < str.length; i++) {
+    const ch = str[i]; if (ch === ' ') { cx += SPACE * u; continue; }
+    const gl = GL[ch], adv = NARROW[ch] || ADV, off = (adv - ADV) * .5 * u, col = cols[n++ % cols.length];
+    if (gl) {
+      const tilt = o.straight ? 0 : (P.hash(i, 7, seed) - .5) * .1, dy = o.straight ? 0 : (P.hash(i, 8, seed) - .5) * size * .05;       // each letter sits a little crooked
+      for (let s = 0; s < gl.length; s++) {
+        const pts = gl[s].map((q) => [cx + off + q[0] * u + (q[1] * u - 3 * u) * tilt, Y + dy + q[1] * u]);
+        const path = P.ribbon(pts, sw, seed + i * 31 + s * 7);
+        if (o.flat) P.fill(x, path, col); else P.cut(x, path, col, { edge: o.edge === undefined ? Math.max(1.2, size * .05) : o.edge, blur: size * .07, sx: size * .03, sy: size * .045, shadow: o.shadow, shCol: o.shCol });
+      }
+    }
+    cx += adv * u;
+  }
+  return w;
+};
+
+/* ------------------------------------------------------------------------------------------------ 5. folds and shadows */
+/* paperkit.py fold_scale: a card hinged across the view and folded toward the viewer shows its print scaled vertically by
+   sin(phi - elev). foldK gives that as a share of the standing height: 1 standing, above 1 past upright (the print stretches
+   as the card leans back), 0 edge-on, negative while it still lies toward the viewer with its back up. p is the spring's number. */
+P.foldK = function (p, elev) { const e = elev * Math.PI / 180; return Math.sin(p * Math.PI / 2 - e) / Math.cos(e); };
+/* paperkit.py shadow_affine: a print point (u along the fold, v up the card) lands on the page at screen offset
+   (u + a v, b v) from the fold, screen y pointing up. light is the direction the light travels (dz below zero). */
+P.shadowAffine = function (p, light, elev) {
+  const l = Math.hypot(light[0], light[1], light[2]), kx = light[0] / -light[2], ky = light[1] / -light[2], phi = p * Math.PI / 2;
+  void l; return [kx * Math.sin(phi), Math.sin(elev * Math.PI / 180) * (ky * Math.sin(phi) - Math.cos(phi))];
+};
+
+/* ------------------------------------------------------------------------------------------------ 6. finishing */
+const HAS_FILTER = (function () { try { return typeof CanvasRenderingContext2D !== 'undefined' && 'filter' in CanvasRenderingContext2D.prototype; } catch (e) { return false; } })();
+/* a blurred copy (r in pixels). Where the browser has no canvas filter, shrink and stretch instead: softer than nothing. */
+P.blurred = function (src, r) {
+  if (r < .35) return src;
+  const c = P.canvas(src.width, src.height), x = c.getContext('2d');
+  if (HAS_FILTER) { x.filter = 'blur(' + r.toFixed(2) + 'px)'; x.drawImage(src, 0, 0); x.filter = 'none'; return c; }
+  const k = Math.max(2, Math.min(8, Math.round(r * 1.6))), s = P.canvas(Math.ceil(src.width / k), Math.ceil(src.height / k)), sx = s.getContext('2d');
+  sx.imageSmoothingQuality = 'high'; sx.drawImage(src, 0, 0, s.width, s.height); x.imageSmoothingQuality = 'high'; x.drawImage(s, 0, 0, c.width, c.height); return c;
+};
+/* the outline of whatever is on a canvas, filled with one color */
+P.silhouette = function (src, col, scale) {
+  const k = scale || 1, c = P.canvas(src.width * k, src.height * k), x = c.getContext('2d');
+  x.imageSmoothingQuality = 'high'; x.drawImage(src, 0, 0, c.width, c.height); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); return c;
+};
+/* a card's edge, read from the print's own outline: a thin dark cut line low and right, a pale one high and left */
+P.rim = function (c, d) {
+  const x = c.getContext('2d'), w = c.width, h = c.height, hi = P.silhouette(c, 'rgba(255,247,228,.5)'), hx = hi.getContext('2d');
+  hx.globalCompositeOperation = 'destination-out'; hx.drawImage(c, d, d);
+  const lo = P.silhouette(c, 'rgba(52,30,14,.42)'), lx = lo.getContext('2d'); lx.globalCompositeOperation = 'destination-out'; lx.drawImage(c, -d, -d);
+  x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.globalCompositeOperation = 'source-atop'; x.drawImage(lo, 0, 0, w, h); x.drawImage(hi, 0, 0, w, h); x.restore();
+};
+})(globalThis.TC = globalThis.TC || {});
+
+/* Treadmill Cake art: every piece of the pop-up breakfast bar, cut from paper in code. No picture files.
+   Each function draws one print in stage units (x right, y down, y = 0 where the trolley's wheels meet the counter), using
+   the paper kit's cut() for every layer so each piece has a lit lip, a shaded edge and a short shadow on the piece below.
+   This file is the game's own look. The kit it draws with (paper.js) is plumbing and has no look of its own. */
+(function (TC) {
+'use strict';
+const P = TC.Paper, C = TC.C, cut = P.cut, fillP = P.fill, rrect = P.rrect, circ = P.circ, ell = P.ell, poly = P.poly, blob = P.blob, ribbon = P.ribbon;
+const PAL = TC.PAL = { table: '#17323a', butter: '#f7e2a0', cream: '#fff6e2', mint: '#a9d6cb', coral: '#e9644e', navy: '#26335a', kraft: '#c89a60', wood: '#e6c58f', cake: '#e2a04a', sky: '#a9dcf2', yellow: '#ffcf3f', teal: '#2e8a8a' };
+(function () {                                       // the page's style sheet holds the palette; these are only the fallbacks
+  try { const cs = getComputedStyle(document.documentElement); Object.keys(PAL).forEach(function (k) { const v = cs.getPropertyValue('--' + k).trim(); if (/^#[0-9a-f]{6}$/i.test(v)) PAL[k] = v; }); } catch (e) { /* fallbacks stand */ }
+})();
+const A = TC.Art = {};
+const BX0 = C.BELT[0], BY0 = C.BELT[1], BX1 = C.BELT[2], BY1 = C.BELT[3];
+const bp = A.beltPoint = function (t, dy) { return [BX0 + (BX1 - BX0) * t, BY0 + (BY1 - BY0) * t + (dy || 0)]; };
+const HD = A.BELT_HALF = 17;                          // half the belt's width as it shows on screen
+const rot = function (pts, a, cx, cy) { const c = Math.cos(a), s = Math.sin(a); return pts.map(function (q) { return [cx + q[0] * c - q[1] * s, cy + q[0] * s + q[1] * c]; }); };
+
+/* ------------------------------------------------------------------------------------------------ the room */
+function wave(X, Y, W, amp, seed, depth) { const pts = []; for (let i = 0; i <= 16; i++) pts.push([X + W * i / 16, Y + Math.sin(i * 1.3 + seed) * amp]); pts.push([X + W, Y + (depth || 220)], [X, Y + (depth || 220)]); return poly(pts); }
+function cloud(x, X, Y, k) { cut(x, P.union(circ(X, Y, 20 * k), circ(X + 26 * k, Y - 9 * k, 25 * k), circ(X + 56 * k, Y, 21 * k), rrect(X - 4 * k, Y - 2 * k, 66 * k, 22 * k, 10 * k)), '#fffdf6', { edge: 2.5, blur: 6, sx: 2, sy: 3, shCol: 'rgba(60,110,140,.25)' }); }
+function windowArt(x) {
+  const X = 112, Y = -532, W = 416, H = 316;
+  cut(x, rrect(X, Y, W, H, 12), PAL.cream, { edge: 5, blur: 12, sx: 6, sy: 8 });
+  x.save(); x.clip(rrect(X + 18, Y + 18, W - 36, H - 36, 4));
+  x.fillStyle = PAL.sky; x.fillRect(X, Y, W, H);
+  cut(x, wave(X, Y + 150, W, 5, 1), '#c9eaf7', { edge: 2, shadow: false });
+  cut(x, circ(X + 318, Y + 80, 30), '#ffe58c', { edge: 3, blur: 16, sx: 0, sy: 0, shCol: 'rgba(255,220,110,.8)' });
+  cloud(x, X + 70, Y + 74, 1); cloud(x, X + 236, Y + 128, .72);
+  cut(x, wave(X, Y + 198, W, 6, 3), '#4fb4c8', { edge: 2.5, blur: 4 });
+  cut(x, wave(X, Y + 224, W, 5, 5), '#7fcbd8', { edge: 2, blur: 3 });
+  cut(x, wave(X, Y + 254, W, 4, 8), '#f2dba6', { edge: 2.5, blur: 4 });
+  cut(x, ribbon([[X + 72, Y + 300], [X + 78, Y + 232], [X + 90, Y + 176], [X + 110, Y + 126]], 13, 3), '#b98952', { edge: 2.5 });
+  for (let k = 0; k < 7; k++) { const a = -2.9 + k * 0.56, L = 70 + (k % 3) * 9, leaf = rot([[0, 0], [L * .45, -11], [L, 3], [L * .5, 11]], a, X + 110, Y + 124); cut(x, poly(leaf), k % 2 ? '#4f9d6f' : '#3f8a5f', { edge: 2, blur: 3 }); }
+  x.restore();
+  cut(x, rrect(X + W / 2 - 5, Y + 16, 10, H - 32, 2), PAL.cream, { edge: 2.5, blur: 4 });
+  cut(x, rrect(X + 16, Y + 132, W - 32, 10, 2), PAL.cream, { edge: 2.5, blur: 4 });
+  cut(x, rrect(X - 16, Y + H - 6, W + 32, 20, 6), PAL.cream, { edge: 4, blur: 9, sy: 6 });
+}
+function bunting(x) {
+  const cols = [PAL.coral, PAL.cream, PAL.teal, PAL.yellow, PAL.navy], line = [], Y0 = -606, sag = 40, span = 470, X0 = -660;
+  const yAt = function (X) { const f = ((X - X0) / span) % 1; return Y0 + sag * Math.sin(Math.PI * f); };
+  for (let X = X0 + 36, i = 0; X < 1300; X += 78, i++) { const y = yAt(X), y2 = yAt(X + 52); cut(x, poly([[X, y - 2], [X + 52, y2 - 2], [X + 28, (y + y2) / 2 + 66]]), cols[i % 5], { edge: 2.5, blur: 6, sx: 3, sy: 5 }); }
+  for (let X = X0; X <= 1300; X += 26) line.push([X, yAt(X)]);
+  cut(x, ribbon(line, 4, 5), PAL.navy, { edge: 0, blur: 3, sy: 2 });
+}
+function pictures(x) {
+  cut(x, rrect(640, -486, 124, 150, 6), PAL.coral, { edge: 4, blur: 10, sx: 5, sy: 7 }); cut(x, rrect(654, -472, 96, 122, 3), PAL.cream, { edge: 2.5, blur: 3 });
+  cut(x, rrect(654, -386, 96, 36, 0), '#7fcbd8', { edge: 2, shadow: false }); cut(x, poly([[674, -384], [732, -384], [722, -366], [684, -366]]), PAL.navy, { edge: 2, blur: 2 });
+  cut(x, poly([[702, -458], [702, -390], [668, -390]]), '#fffdf6', { edge: 2, blur: 2 }); cut(x, poly([[708, -446], [708, -390], [738, -390]]), PAL.coral, { edge: 2, blur: 2 });
+  cut(x, circ(850, -414, 46), '#f39a35', { edge: 4, blur: 10, sx: 5, sy: 7 }); cut(x, circ(850, -414, 37), '#ffe9ad', { edge: 2.5, shadow: false });
+  for (let k = 0; k < 8; k++) { const a = k * 0.7854 + 0.1; cut(x, poly([[850 + Math.cos(a + .39) * 5, -414 + Math.sin(a + .39) * 5], [850 + Math.cos(a + .08) * 33, -414 + Math.sin(a + .08) * 33], [850 + Math.cos(a + .7) * 33, -414 + Math.sin(a + .7) * 33]]), '#fbb944', { edge: 1.5, shadow: false }); }
+  /* a wall clock: just before half past nine, when breakfast closes */
+  const CX = -150, CY = -650; cut(x, circ(CX, CY, 52), PAL.navy, { edge: 4, blur: 10, sx: 5, sy: 7 }); cut(x, circ(CX, CY, 43), PAL.cream, { edge: 3, shadow: false });
+  for (let k = 0; k < 12; k++) { const a = k * Math.PI / 6; fillP(x, poly(rot([[-1.6, -39], [1.6, -39], [1.6, k % 3 ? -34 : -30], [-1.6, k % 3 ? -34 : -30]], a, CX, CY)), PAL.navy); }
+  cut(x, poly(rot([[-3, 4], [3, 4], [2, -24], [-2, -24]], (9.47 / 12) * 6.2832, CX, CY)), PAL.navy, { edge: 0, blur: 2, sy: 1 });
+  cut(x, poly(rot([[-2.2, 5], [2.2, 5], [1.5, -34], [-1.5, -34]], (28.5 / 60) * 6.2832, CX, CY)), PAL.coral, { edge: 0, blur: 2, sy: 1 });
+  fillP(x, circ(CX, CY, 4), PAL.navy);
+}
+function pot(x, X, Y, kind) {
+  if (kind === 1) for (let k = 0; k < 5; k++) { const a = -1.57 + (k - 2) * .3, L = 96 - Math.abs(k - 2) * 14; cut(x, poly(rot([[0, 6], [L * .5, -9], [L, 0], [L * .5, 9]], a, X + (k - 2) * 7, Y - 50)), k % 2 ? '#4f9d6f' : '#3f8a5f', { edge: 2, blur: 3 }); }
+  else if (kind === 2) [[-26, -84, 26], [20, -98, 30], [2, -124, 24], [-34, -116, 18]].forEach(function (q, k) { cut(x, blob(X + q[0], Y + q[1], q[2], q[2] * .86, 8, .08, k + 3), k % 2 ? '#5aa878' : '#3f8a5f', { edge: 2, blur: 4 }); });
+  else { cut(x, ribbon([[X - 6, Y - 54], [X - 30, Y - 76], [X - 44, Y - 40], [X - 52, Y - 10]], 4, 2), '#3f8a5f', { edge: 0, shadow: false }); cut(x, ribbon([[X + 6, Y - 54], [X + 34, Y - 80], [X + 46, Y - 46]], 4, 3), '#3f8a5f', { edge: 0, shadow: false });
+    [[-30, -76], [-44, -42], [-52, -12], [34, -80], [46, -46], [0, -74], [-14, -92], [16, -96]].forEach(function (q, k) { cut(x, blob(X + q[0], Y + q[1], 12, 10, 7, .1, k), k % 2 ? '#5aa878' : '#4f9d6f', { edge: 1.6, blur: 3 }); }); }
+  cut(x, poly([[X - 27, Y - 50], [X + 27, Y - 50], [X + 20, Y], [X - 20, Y]]), '#d9764a', { edge: 3, blur: 5 }); cut(x, rrect(X - 32, Y - 60, 64, 15, 4), '#e58a5c', { edge: 2.5, blur: 4 });
+}
+function shelf(x) {
+  cut(x, poly([[36, -706], [36, -664], [70, -706]]), PAL.navy, { edge: 2.5, blur: 5 }); cut(x, poly([[360, -706], [394, -706], [394, -664]]), PAL.navy, { edge: 2.5, blur: 5 });
+  pot(x, 70, -722, 1); pot(x, 216, -722, 2); pot(x, 362, -722, 3);
+  cut(x, rrect(-16, -722, 464, 17, 4), '#b98952', { edge: 3.5, blur: 10, sx: 5, sy: 8 });
+}
+A.wall = function (x) {
+  const X0 = -640, X1 = 1300, TOP = -1440, FOOT = 28, RAIL = -212;
+  x.fillStyle = PAL.butter; x.fillRect(X0, TOP, X1 - X0, FOOT - TOP + 6);
+  for (let sx = X0 + 30; sx < X1; sx += 104) cut(x, rrect(sx, TOP, 50, RAIL - TOP, 0), '#f9e8b2', { edge: 1.6, shadow: false });
+  const g = x.createRadialGradient(320, -400, 80, 320, -400, 620); g.addColorStop(0, 'rgba(255,252,236,.5)'); g.addColorStop(1, 'rgba(255,252,236,0)'); x.fillStyle = g; x.fillRect(X0, TOP, X1 - X0, RAIL - TOP);
+  x.fillStyle = PAL.mint; x.fillRect(X0, RAIL, X1 - X0, FOOT - RAIL + 6);
+  for (let sx = X0 + 12; sx < X1; sx += 78) fillP(x, rrect(sx, RAIL + 20, 3, FOOT - RAIL, 1), 'rgba(38,80,84,.15)');
+  cut(x, rrect(X0 - 6, RAIL - 7, X1 - X0 + 12, 22, 4), PAL.cream, { edge: 3.5, blur: 8, sy: 6 });
+  bunting(x); windowArt(x); pictures(x); shelf(x);
+};
+/* the floor: square tiles seen from a little above, so each is wide and short */
+A.floor = function (x, x0, x1, y0, y1, se) {
+  const T = 124, th = T * se, a = '#f4ead4', b = '#efc7a6';
+  x.fillStyle = a; x.fillRect(x0, y0, x1 - x0, y1 - y0);
+  for (let r = 0, y = y0; y < y1; r++, y += th) for (let cx = Math.floor(x0 / T) - 1; cx * T < x1; cx++) if ((cx + r) & 1) { x.fillStyle = b; x.fillRect(cx * T + 1.2, y + 1, T - 2.4, th - 2); }
+  const g = x.createLinearGradient(0, y0, 0, y0 + 90); g.addColorStop(0, 'rgba(70,40,20,.28)'); g.addColorStop(1, 'rgba(70,40,20,0)'); x.fillStyle = g; x.fillRect(x0, y0, x1 - x0, 90);        // the wall's foot is in shade
+};
+
+/* ------------------------------------------------------------------------------------------------ the counter and what stands on it */
+function plates(x, X, Y) { for (let k = 0; k < 6; k++) { cut(x, ell(X, Y - k * 6, 40, 11), '#5b8fd0', { edge: 0, blur: 3, sy: 2 }); fillP(x, ell(X, Y - k * 6 - 1.5, 38, 9.6), '#fbfaf5'); } fillP(x, ell(X, Y - 31.5, 27, 6.4), '#eef2f4'); }
+function syrup(x, X, Y) {
+  cut(x, P.union(rrect(X - 17, Y - 66, 34, 66, 9), poly([[X - 10, Y - 64], [X + 10, Y - 64], [X + 6, Y - 84], [X - 6, Y - 84]])), '#a2531c', { edge: 3, blur: 5 });
+  cut(x, rrect(X - 8, Y - 96, 16, 14, 3), PAL.coral, { edge: 2, blur: 3 }); cut(x, rrect(X - 13, Y - 50, 26, 26, 4), PAL.cream, { edge: 2, shadow: false });
+  cut(x, P.union(ell(X, Y - 36, 8, 2.6), ell(X, Y - 39.5, 6.5, 2.4), ell(X, Y - 43, 5, 2.2)), PAL.cake, { edge: 0, shadow: false });
+}
+A.counter = function (x) {
+  const X0 = -660, X1 = 500, TY0 = -24.5, TY1 = 28.5, FY1 = 178.5;
+  cut(x, rrect(X0, TY1 - 4, X1 - X0 - 4, FY1 - TY1 + 4, [0, 0, 10, 0]), PAL.kraft, { edge: 3, blur: 8, sx: 5, sy: 4, shade: [TY1, FY1] });
+  for (let px = X0 + 24; px < X1 - 120; px += 162) { cut(x, rrect(px, 64, 138, 96, 9), '#b78a52', { edge: 3, blur: 3, sx: 1, sy: 2 }); cut(x, circ(px + 69, 84, 6.5), PAL.cream, { edge: 1.8, blur: 3, sy: 2 }); }
+  const tw = P.snip([[18, 26], [78, 26], [78, 118], [18, 122]], 1.5, 4);                          // a tea towel over the edge
+  cut(x, tw, '#fffaf0', { edge: 2.5, blur: 6, sx: 3, sy: 4 }); x.save(); x.clip(tw); x.fillStyle = PAL.coral; for (let Y = 40; Y < 124; Y += 22) x.fillRect(10, Y, 80, 8); x.fillStyle = 'rgba(46,138,138,.8)'; x.fillRect(10, 104, 80, 3); x.restore();
+  cut(x, rrect(X0, TY0, X1 - X0 + 10, TY1 - TY0, [0, 16, 16, 0]), PAL.wood, { edge: 3, blur: 5, sy: 3 });
+  [[-600, -14, 160], [-380, 12, 220], [-90, -15, 150], [150, 15, 240], [330, -16, 130]].forEach(function (q, k) { fillP(x, ribbon([[q[0], q[1]], [q[0] + q[2] * .5, q[1] + (k % 2 ? 1.5 : -1.5)], [q[0] + q[2], q[1]]], 2.2, k), 'rgba(150,104,52,.3)'); });
+  fillP(x, rrect(26, -10.5, 462, 3, 1.5), 'rgba(96,62,30,.5)'); fillP(x, rrect(26, 6.5, 462, 3, 1.5), 'rgba(96,62,30,.5)');      // the trolley's rails
+  cut(x, rrect(X0, TY1 - 4, X1 - X0 + 12, 15, 6), PAL.cream, { edge: 3, blur: 6, sy: 5 });
+  plates(x, -156, -2); syrup(x, -214, 2);
+};
+/* the batter machine: a red box with a hopper, a gauge and a spout over the low end of the belt */
+A.machine = function (x) {
+  cut(x, poly([[-512, -386], [-384, -386], [-410, -296], [-486, -296]]), PAL.cream, { edge: 3.5, blur: 7 });          // hopper
+  cut(x, rrect(-520, -398, 144, 16, 6), '#f4e7c8', { edge: 3, blur: 4 });
+  P.text(x, 'BATTER', -448, -362, 15, { align: 'center', color: PAL.coral, flat: true, straight: true, weight: .2 });
+  cut(x, ribbon([[-380, -330], [-352, -330], [-346, -318], [-346, -302]], 15, 4), '#f4e7c8', { edge: 3, blur: 5 });   // spout
+  cut(x, rrect(-538, -302, 200, 296, [26, 26, 6, 6]), PAL.coral, { edge: 4.5, blur: 10, sx: 5, sy: 5, shade: [-302, -6] });
+  cut(x, rrect(-544, -34, 212, 30, 6), '#c24f3d', { edge: 3, blur: 4 });
+  cut(x, rrect(-518, -272, 160, 150, 14), PAL.cream, { edge: 3.5, blur: 5 });
+  cut(x, circ(-470, -220, 34), PAL.navy, { edge: 3, blur: 4 }); cut(x, circ(-470, -220, 27), '#fffdf6', { edge: 2, shadow: false });
+  for (let k = 0; k < 7; k++) { const a = Math.PI * (1 + k / 6); fillP(x, poly(rot([[20, -1.5], [25, -1.5], [25, 1.5], [20, 1.5]], a, -470, -220)), PAL.navy); }
+  cut(x, poly(rot([[-3, 3], [3, 3], [1.4, -23], [-1.4, -23]], .7, -470, -220)), PAL.coral, { edge: 0, blur: 2, sy: 1 }); fillP(x, circ(-470, -220, 4.5), PAL.navy);
+  [[-400, -244, PAL.yellow], [-400, -208, PAL.teal], [-400, -172, PAL.coral]].forEach(function (q) { cut(x, circ(q[0], q[1], 11), q[2], { edge: 2.5, blur: 3 }); });
+  for (let k = 0; k < 5; k++) fillP(x, rrect(-506 + k * 30, -150, 18, 5, 2.5), 'rgba(38,51,90,.5)');
+  cut(x, rrect(-512, -100, 148, 44, 8), '#c24f3d', { edge: 3, blur: 3 }); for (let k = 0; k < 6; k++) fillP(x, rrect(-500 + k * 22, -92, 9, 28, 4), 'rgba(60,20,14,.45)');
+  cut(x, rrect(-528, -436, 26, 44, 5), '#f4e7c8', { edge: 3, blur: 5 }); cut(x, rrect(-534, -446, 38, 14, 5), PAL.navy, { edge: 2.5, blur: 3 });      // chimney
+};
+/* the treadmill: an inclined belt on navy legs with a gym handrail, a launch lip, and a console on a mast */
+A.belt = function (x) {
+  const leg = function (t, spread) { const q = bp(t, HD + 22); cut(x, ribbon([[q[0] - spread, -14], [q[0], q[1]], [q[0] + spread, -14]], 12.5, t * 9), PAL.navy, { edge: 2.5, blur: 6 }); cut(x, ribbon([[q[0] - spread * .55, (q[1] - 14) * .52], [q[0] + spread * .55, (q[1] - 14) * .52]], 7, 2), PAL.navy, { edge: 2, blur: 3 }); [-spread, spread].forEach(function (s) { cut(x, rrect(q[0] + s - 13, -18, 26, 9, 4), '#3b4a78', { edge: 2, blur: 3 }); }); };
+  const m = bp(.835, -HD);                                                                         // the console's mast
+  cut(x, ribbon([[m[0], m[1] + 6], [m[0], -500]], 11, 6), PAL.navy, { edge: 2.5, blur: 6 });
+  [0.1, 0.5, 0.9].forEach(function (t) { const q = bp(t, -HD); cut(x, ribbon([[q[0], q[1] + 4], [q[0], q[1] - 50]], 7, t * 7), PAL.navy, { edge: 2, blur: 4 }); });
+  cut(x, ribbon([bp(.04, -HD - 50), bp(.96, -HD - 50)], 10, 8), PAL.coral, { edge: 2.5, blur: 6 });   // handrail
+  leg(.2, 26); leg(.8, 34);
+  cut(x, poly([bp(-.012, HD + 8), bp(1.012, HD + 8), bp(1.012, HD + 24), bp(-.012, HD + 24)]), PAL.navy, { edge: 2.5, blur: 6, sy: 5 });          // frame
+  for (let k = 0; k < 9; k++) { const q = bp(.06 + k * .11, HD + 16); fillP(x, circ(q[0], q[1], 2.6), '#f4e7c8'); }
+  cut(x, poly([bp(0, HD), bp(1, HD), bp(1, HD + 10), bp(0, HD + 10)]), '#2b2e3b', { edge: 0, blur: 3 });       // the belt's edge
+  cut(x, P.union(poly([bp(0, -HD), bp(1, -HD), bp(1, HD), bp(0, HD)]), ell(BX0, BY0, 9, HD), ell(BX1, BY1, 9, HD)), '#3d4152', { edge: 2.5, blur: 4 });     // the belt
+  fillP(x, poly([bp(0, -HD + 2), bp(1, -HD + 2), bp(1, -HD + 5), bp(0, -HD + 5)]), 'rgba(255,246,226,.5)'); fillP(x, poly([bp(0, HD - 5), bp(1, HD - 5), bp(1, HD - 2), bp(0, HD - 2)]), 'rgba(255,246,226,.5)');
+  cut(x, poly([[BX1 - 4, BY1 + HD + 9], [BX1 + 13, BY1 + HD + 2], [BX1 + 13, BY1 - HD - 3], [BX1 - 4, BY1 - HD]]), '#f4e7c8', { edge: 2.5, blur: 4 });         // the lip
+  /* console */
+  x.save(); x.translate(m[0], -516); x.rotate(-.07);
+  cut(x, rrect(-58, -37, 116, 74, 14), PAL.cream, { edge: 4, blur: 9, sx: 4, sy: 6 });
+  cut(x, circ(-27, 3, 25), PAL.coral, { edge: 3, blur: 4 }); fillP(x, circ(-27, 3, 19), '#b8402f');
+  cut(x, rrect(6, -12, 44, 34, 6), PAL.navy, { edge: 2.5, blur: 3 });
+  for (let k = 0; k < 3; k++) fillP(x, circ(14 + k * 14, -25, 6.5), 'rgba(38,51,90,.3)');
+  x.restore();
+};
+A.CONSOLE = { x: bp(.835, 0)[0], y: -516, rot: -.07, btn: [-27, 3], lights: [14, -25, 14], digit: [28, 5] };
+A.button = function (x, down) { const o = down ? 2.5 : 0; cut(x, circ(0, o, down ? 17 : 18), PAL.yellow, { edge: 3, blur: down ? 2 : 5, sx: 1, sy: down ? 1 : 4 }); fillP(x, ell(-4, -5 + o, 8, 5, -.5), 'rgba(255,255,255,.55)'); };
+A.light = function (x, on) { cut(x, circ(0, 0, 6), on ? PAL.yellow : '#9fb3ad', { edge: 1.6, blur: on ? 7 : 2, sx: 0, sy: on ? 0 : 1, shCol: on ? 'rgba(255,200,40,.9)' : 'rgba(20,20,40,.4)' }); };
+
+/* ------------------------------------------------------------------------------------------------ the trolley, the plate, the cakes */
+A.trolley = function (x) {
+  cut(x, rrect(-9, -26, 18, 14, 3), '#3b4a78', { edge: 0, shadow: false });
+  cut(x, poly([[-24, -34], [24, -34], [15, -50], [-15, -50]]), '#f4e7c8', { edge: 2.5, blur: 4 });
+  cut(x, rrect(-58, -37, 116, 14, 7), PAL.navy, { edge: 3, blur: 6, sy: 4 });
+  fillP(x, rrect(-50, -34, 100, 3, 1.5), 'rgba(255,246,226,.35)');
+};
+A.wheel = function (x) { cut(x, circ(0, 0, 13), PAL.coral, { edge: 2.5, blur: 4, sy: 2 }); for (let k = 0; k < 4; k++) fillP(x, poly(rot([[-1.8, -11], [1.8, -11], [1.8, 11], [-1.8, 11]], k * .7854, 0, 0)), 'rgba(140,40,28,.55)'); cut(x, circ(0, 0, 5.5), '#f4e7c8', { edge: 1.5, blur: 2 }); fillP(x, circ(0, 0, 2), '#c9a23a'); };
+A.plate = function (x) {
+  cut(x, ell(0, 5, 44, 12), '#cfd6de', { edge: 0, blur: 5, sy: 4 });
+  cut(x, ell(0, 0, 66, 19), '#5b8fd0', { edge: 2, blur: 4, sy: 3 }); fillP(x, ell(0, -1.2, 62, 17), '#fdfcf8'); fillP(x, ell(0, -.4, 46, 12), '#eef2f4'); fillP(x, ell(0, .6, 44, 11), '#f8f9f7');
+};
+const KIND = {
+  plain: { side: '#cc8638', pale: '#f3d290', rim: '#f2c877', mid: '#dc9743', fleck: '#c27d2f', under: '#e3a851' },
+  gold: { side: '#e0a02c', pale: '#fff0b8', rim: '#ffe48c', mid: '#ffc93f', fleck: '#f0ae22', under: '#ffd45c' },
+  burnt: { side: '#35251f', pale: '#56403a', rim: '#5d463d', mid: '#2c1e1a', fleck: '#1d1311', under: '#3b2a25' },
+  batter: { side: '#ead7a4', pale: '#fbf0d0', rim: '#fbf0d0', mid: '#f5e4b8', fleck: '#ecd9a6', under: '#f0deb0' }
+};
+A.KIND = KIND; A.RY = 0.31;                           // a cake's top is an ellipse this flat
+function drum(rx, ry, y0, y1) { const p = new Path2D(); p.ellipse(0, y0, rx, ry, 0, 0, Math.PI); p.lineTo(-rx, y1); p.ellipse(0, y1, rx, ry, 0, Math.PI, Math.PI * 2); p.closePath(); return p; }
+/* a cake at rest, underside middle at (0, 0) */
+A.cake = function (x, w, kind, seed) {
+  const k = KIND[kind], rx = w / 2, ry = rx * A.RY, T = C.T;
+  cut(x, drum(rx, ry, 0, -T), k.side, { edge: 2, blur: 5, sx: 2, sy: 4 });
+  fillP(x, drum(rx - 1.5, ry - .6, -5.5, -T + 6.5), k.pale);
+  cut(x, ell(0, -T, rx, ry), k.rim, { edge: 2, shadow: false });
+  cut(x, blob(0, -T + .5, rx * .78, ry * .74, 9, .06, seed), k.mid, { edge: 1.4, shadow: false, lip: 'rgba(255,247,228,.3)' });
+  for (let i = 0; i < 4; i++) { const a = P.hash(seed, i, 31) * 6.283, r = .2 + P.hash(seed, i, 32) * .42; fillP(x, ell(Math.cos(a) * rx * r, -T + Math.sin(a) * ry * r, 2.2 + P.hash(seed, i, 33) * 2.4, 1 + P.hash(seed, i, 34)), k.fleck); }
+  if (kind === 'gold') { const s = []; for (let i = 0; i < 10; i++) { const a = -1.5708 + i * .6283, r = i % 2 ? rx * .2 : rx * .46; s.push([Math.cos(a) * r, -T + Math.sin(a) * r * A.RY * 1.25]); } cut(x, poly(s), '#fffaf0', { edge: 1.2, blur: 2, sx: 0, sy: 1 }); }
+  if (kind === 'burnt') for (let i = 0; i < 4; i++) fillP(x, circ((P.hash(seed, i, 41) - .5) * rx * 1.5, -T * P.hash(seed, i, 42), 1.5), '#ff8a3c');
+};
+/* a cake in the air or on the belt: a disc turned by a (0 = lying flat), seen from a little above, so its face narrows as it
+   tips and the underside shows once it is past edge-on. cook 0..1 grows batter into a cake. No cut edges: it is moving. */
+A.disc = function (g, cx, cy, w, kind, a, cook, alpha) {
+  const k0 = KIND[kind], rx = w / 2 * (cook === undefined ? 1 : .72 + .28 * cook), T = C.T * (cook === undefined ? 1 : .34 + .66 * cook), ca = Math.cos(a), ry = Math.max(.6, rx * A.RY * Math.abs(ca)), up = ca >= 0;
+  let k = k0; if (cook !== undefined && cook < 1 && kind !== 'burnt') k = mix(KIND.batter, k0, Math.max(0, (cook - .25) / .75)); else if (cook !== undefined && kind === 'burnt') k = mix(KIND.batter, k0, cook);
+  g.save(); g.translate(cx, cy); g.rotate(a); if (alpha !== undefined) g.globalAlpha = alpha;
+  g.fillStyle = k.side; g.beginPath(); g.ellipse(0, T / 2, rx, ry, 0, 0, 6.2832); g.fill(); g.fillRect(-rx, -T / 2, rx * 2, T); g.beginPath(); g.ellipse(0, -T / 2, rx, ry, 0, 0, 6.2832); g.fill();
+  g.fillStyle = k.pale; g.fillRect(-rx + 1.5, -T / 2 + T * .3, rx * 2 - 3, T * .38);
+  const fy = up ? -T / 2 : T / 2;
+  g.fillStyle = up ? k.rim : k.under; g.beginPath(); g.ellipse(0, fy, rx, ry, 0, 0, 6.2832); g.fill();
+  if (up) { g.fillStyle = k.mid; g.beginPath(); g.ellipse(0, fy, rx * .76, ry * .72, 0, 0, 6.2832); g.fill(); }
+  g.fillStyle = 'rgba(255,247,228,.5)'; g.beginPath(); g.ellipse(0, fy, rx, ry, 0, Math.PI * 1.02, Math.PI * 1.55); g.ellipse(-1.6, fy + 1.4, rx, ry, 0, Math.PI * 1.55, Math.PI * 1.02, true); g.fill();
+  g.restore();
+};
+function hex(c) { return [parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16)]; }
+const mixCache = {};
+function mix(a, b, t) {
+  const q = Math.round(t * 12), key = a.side + b.side + q; if (mixCache[key]) return mixCache[key];
+  const o = {}; Object.keys(a).forEach(function (n) { const p = hex(a[n]), r = hex(b[n]); o[n] = 'rgb(' + p.map(function (v, i) { return Math.round(v + (r[i] - v) * q / 12); }).join(',') + ')'; });
+  return mixCache[key] = o;
+}
+A.butter = function (x) { cut(x, poly([[-13, -4], [3, -9], [14, -4], [-2, 2]]), '#ffe36e', { edge: 1.4, blur: 3, sy: 2 }); cut(x, poly([[-13, -4], [-2, 2], [-2, 8], [-13, 2]]), '#f0c93f', { edge: 0, shadow: false }); cut(x, poly([[-2, 2], [14, -4], [14, 2], [-2, 8]]), '#e5b92e', { edge: 0, shadow: false }); };
+
+/* ------------------------------------------------------------------------------------------------ the family */
+const FAM = A.FAM = [
+  { name: 'QUINN', x: -159, h: 112, head: 29, skin: '#f6cfa8', hair: '#f3d684', shirt: '#e9644e', kid: true },
+  { name: 'JAX', x: -53, h: 142, head: 31, skin: '#f3c79d', hair: '#eccb72', shirt: '#4f9d72', kid: true },
+  { name: 'MAMA', x: 53, h: 170, head: 32, skin: '#f4caa2', hair: '#a9743f', shirt: '#8f5a94' },
+  { name: 'DAD', x: 159, h: 188, head: 33, skin: '#f0c296', hair: '#7a5639', shirt: '#3f6fb0' }
+];
+A.TABLE = { w: 440, top: 46, drop: 78 };              // the table top is 46 deep on screen; the cloth hangs 78 below its front edge
+/* the table: origin at the middle of the front edge of its top */
+A.table = function (x) {
+  const W = A.TABLE.w, hw = W / 2, D = A.TABLE.top, H = A.TABLE.drop;
+  [-hw + 26, hw - 26].forEach(function (lx) { cut(x, rrect(lx - 9, H - 6, 18, 60, 4), '#b98952', { edge: 2.5, blur: 4 }); });
+  const pts = [[-hw, -2], [hw, -2]]; for (let i = 22; i >= 0; i--) pts.push([-hw + W * i / 22, H + (i % 2 ? 4 : -6)]);        // a hem cut with pinking shears
+  const cloth = poly(pts);
+  cut(x, cloth, '#fdfcf7', { edge: 3, blur: 8, sx: 4, sy: 5 });
+  x.save(); x.clip(cloth); x.fillStyle = 'rgba(86,146,206,.5)'; for (let X = -hw + 8; X < hw; X += 34) x.fillRect(X, -4, 17, H + 10); for (let Y = 8; Y < H + 6; Y += 34) x.fillRect(-hw, Y, W, 17); x.restore();
+  const top = rrect(-hw - 6, -D, W + 12, D + 3, 8); cut(x, top, '#fdfcf7', { edge: 3, blur: 5, sy: 3 });
+  x.save(); x.clip(top); x.fillStyle = 'rgba(86,146,206,.5)'; for (let X = -hw + 8; X < hw; X += 34) x.fillRect(X, -D, 17, D + 4); for (let Y = -D + 6, i = 0; Y < 0; Y += 15, i++) x.fillRect(-hw - 8, Y, W + 16, 7.5); x.restore();
+  FAM.forEach(function (f) {
+    cut(x, ell(f.x, -D * .46, 37, 10.5), '#5b8fd0', { edge: 0, blur: 3, sy: 2 }); fillP(x, ell(f.x, -D * .46 - 1, 35, 9.4), '#fdfcf8'); fillP(x, ell(f.x, -D * .46 - .4, 25, 6.4), '#eef2f4');
+    cut(x, poly([[f.x - 31, -1], [f.x + 31, -1], [f.x + 28, 20], [f.x - 28, 20]]), PAL.cream, { edge: 2, blur: 4, sy: 3 });
+    P.text(x, f.name, f.x, 3.5, 12, { align: 'center', color: PAL.navy, flat: true, straight: true, weight: .2 });
+  });
+};
+A.plateSpot = function (i) { return [FAM[i].x, -A.TABLE.top * .46 - 3]; };
+/* one of the family, from the table up: origin where they meet the back edge of the table top */
+A.person = function (x, f) {
+  const r = f.head, hy = -f.h + r, sh = f.kid ? 37 : 45;
+  cut(x, poly([[-sh, 6], [-sh, -f.h + r * 2 + 26], [-sh + 12, -f.h + r * 2 + 8], [sh - 12, -f.h + r * 2 + 8], [sh, -f.h + r * 2 + 26], [sh, 6]]), f.shirt, { edge: 3, blur: 7, sx: 4, sy: 4 });
+  if (f.kid) for (let Y = -f.h + r * 2 + 22; Y < 4; Y += 15) fillP(x, rrect(-sh + 2, Y, sh * 2 - 4, 6, 0), 'rgba(255,246,226,.42)');
+  else cut(x, poly([[-11, -f.h + r * 2 + 8], [11, -f.h + r * 2 + 8], [0, -f.h + r * 2 + 24]]), f.skin, { edge: 1.5, shadow: false });
+  cut(x, rrect(-8, hy + r - 6, 16, 18, 4), f.skin, { edge: 0, shadow: false });
+  if (f.name === 'MAMA') cut(x, blob(0, hy + 6, r * 1.22, r * 1.36, 10, .04, 4), f.hair, { edge: 2.5, blur: 5 });
+  cut(x, P.union(ell(-r + 1, hy + 3, 6, 8), ell(r - 1, hy + 3, 6, 8)), f.skin, { edge: 1.5, blur: 2 });
+  cut(x, blob(0, hy, r, r * 1.04, 12, .025, f.h), f.skin, { edge: 2.5, blur: 5 });
+  let hair;
+  if (f.name === 'QUINN') hair = [[-r - 2, hy - 2], [-r * .96, hy - r * .86], [-r * .2, hy - r * 1.2], [r * .7, hy - r * 1.02], [r + 2, hy - r * .2], [r * .84, hy - r * .06], [r * .5, hy - r * .5], [-r * .1, hy - r * .34], [-r * .7, hy - r * .44]];
+  else if (f.name === 'JAX') hair = [[-r - 1, hy - 4], [-r * .9, hy - r * .9], [-r * .3, hy - r * 1.26], [r * .2, hy - r * 1.02], [r * .62, hy - r * 1.24], [r + 1, hy - r * .5], [r * .92, hy - r * .12], [r * .4, hy - r * .58], [-r * .5, hy - r * .42]];
+  else if (f.name === 'MAMA') hair = [[-r - 3, hy + 2], [-r * .98, hy - r * .8], [-r * .1, hy - r * 1.2], [r * .92, hy - r * .86], [r + 3, hy + 2], [r * .8, hy - r * .1], [r * .1, hy - r * .62], [-r * .78, hy - r * .16]];
+  else hair = [[-r - 1, hy - r * .1], [-r * .9, hy - r * .88], [-r * .1, hy - r * 1.16], [r * .9, hy - r * .9], [r + 1, hy - r * .1], [r * .78, hy - r * .46], [0, hy - r * .66], [-r * .78, hy - r * .46]];
+  cut(x, P.smooth(hair), f.hair, { edge: 2.5, blur: 3, sy: 2 });
+  fillP(x, P.union(circ(-r * .52, hy + r * .3, r * .17), circ(r * .52, hy + r * .3, r * .17)), 'rgba(233,100,78,.3)');
+};
+/* an arm from the table up, fist on top, holding a fork or a knife: origin at the elbow */
+A.arm = function (x, f, knife) {
+  const L = f.kid ? 34 : 42;
+  if (knife) cut(x, P.union(rrect(-2.6, -L - 46, 5.2, 30, 2), poly([[-4, -L - 44], [4.5, -L - 44], [4.5, -L - 76], [1, -L - 82], [-4, -L - 70]])), '#eef0ee', { edge: 1.5, blur: 3 });
+  else cut(x, P.union(rrect(-2.6, -L - 52, 5.2, 36, 2), rrect(-8, -L - 62, 16, 12, 3), rrect(-8, -L - 80, 3.4, 22, 1.6), rrect(-1.7, -L - 80, 3.4, 22, 1.6), rrect(4.6, -L - 80, 3.4, 22, 1.6)), '#eef0ee', { edge: 1.5, blur: 3 });
+  cut(x, rrect(-9, -L, 18, L + 6, 8), f.shirt, { edge: 2.5, blur: 4 });
+  cut(x, blob(0, -L - 9, 11, 11, 8, .05, 3), f.skin, { edge: 2, blur: 3 });
+};
+
+/* ------------------------------------------------------------------------------------------------ signs and small things */
+A.LETTERS = ['#e9644e', '#26335a', '#2e8a8a', '#f39a35', '#8f5a94'];
+function stackIcon(x, X, Y, s) {
+  x.save(); x.translate(X, Y); x.scale(s, s);
+  [[0, 0, 104, 3], [5, -20, 96, 5], [-4, -40, 100, 8], [3, -60, 90, 2]].forEach(function (q) { x.save(); x.translate(q[0], q[1]); A.cake(x, q[2], 'plain', q[3]); x.restore(); });
+  cut(x, P.union(blob(4, -80, 34, 9, 9, .1, 2), rrect(-30, -82, 9, 30, 4.5), rrect(18, -82, 9, 44, 4.5), rrect(-4, -80, 8, 17, 4)), '#a2531c', { edge: 1.6, blur: 3, sy: 2 });
+  x.translate(2, -84); A.butter(x); x.restore();
+}
+/* the title sign: a cream board on two tabs. Origin at the middle of its foot. */
+A.SIGN = { w: 452, h: 236 };
+A.sign = function (x) {
+  const W = A.SIGN.w, H = A.SIGN.h, hw = W / 2;
+  [-hw + 70, hw - 70].forEach(function (X) { cut(x, rrect(X - 16, -26, 32, 26, 4), '#e9dcbc', { edge: 2.5, blur: 4 }); });
+  cut(x, P.snip([[-hw, -22], [-hw + 6, -H + 18], [-hw + 60, -H + 2], [hw - 40, -H], [hw, -H + 30], [hw - 4, -22]], 2.5, 9), PAL.cream, { edge: 4.5, blur: 12, sx: 6, sy: 7, shade: [-H, -22] });
+  cut(x, ribbon([[-hw + 26, -42], [hw - 26, -42]], 5, 2), PAL.coral, { edge: 1.6, blur: 2 });
+  P.text(x, 'TREADMILL', -6, -H + 32, 48, { align: 'center', colors: A.LETTERS, weight: .19, seed: 3 });
+  P.text(x, 'CAKE', -66, -H + 108, 78, { align: 'center', colors: ['#dc8f35', '#c9782a', '#e2a04a', '#d18433'], weight: .2, seed: 5 });
+  stackIcon(x, 142, -62, .78);
+};
+/* a paper tag for a few words: origin at its middle */
+A.tag = function (x, w, h, col, o) { o = o || {}; cut(x, P.snip([[-w / 2, -h / 2], [w / 2, -h / 2], [w / 2, h / 2], [-w / 2, h / 2]], o.jit === undefined ? 1.6 : o.jit, o.seed || 1), col, { edge: o.edge === undefined ? 3 : o.edge, blur: o.blur === undefined ? 8 : o.blur, sx: 3, sy: 5 }); };
+A.steam = function (x) { cut(x, P.union(ribbon([[0, 0], [-7, -13], [5, -26], [-3, -40]], 7, 2)), '#fffdf6', { edge: 1.6, blur: 4, sy: 2, shCol: 'rgba(64,34,12,.2)' }); };
+A.confetti = [PAL.coral, PAL.yellow, PAL.teal, '#fff6e2', '#8f5a94', '#5b8fd0'];
+})(globalThis.TC = globalThis.TC || {});
+
+/* Sound: soft kitchen noises made on the spot. Round tones for the cakes (each catch a note higher as the stack grows), short
+   bursts of filtered noise for paper and batter, a bell for a full stack, a low hum that follows the belt. No audio files.
+   Browsers only let sound start after a press, so the context is made on the first press and every cue is skipped quietly
+   until then. Nothing in the game depends on hearing it. (Plumbing carried over from Square Wave's audio.) */
+(function (TC) {
+'use strict';
+TC.Sound = (function () {
+  let ctx = null, master = null, out = null, musicG = null, muted = false, hum = null, humG = null, timer = null, nextT = 0, stepN = 0, musicOn = false;
+  const SCALE = [392, 440, 523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
+  function ensure() {
+    if (ctx) return ctx;
+    try {
+      const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null; ctx = new AC();
+      master = ctx.createGain(); master.gain.value = muted ? 0 : 0.6; master.connect(ctx.destination);
+      out = ctx.createBiquadFilter(); out.type = 'lowpass'; out.frequency.value = 4200; out.Q.value = 0.3; out.connect(master);
+      musicG = ctx.createGain(); musicG.gain.value = 0.5; musicG.connect(out);
+    } catch (e) { ctx = null; }
+    return ctx;
+  }
+  function unlock() { const c = ensure(); if (c && c.state === 'suspended') { try { c.resume(); } catch (e) { /* stays silent */ } } if (c && !hum) startHum(); }
+  function tone(t, freq, dur, gain, slide, type, dest) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type || 'triangle'; o.frequency.setValueAtTime(freq, t);
+    if (slide) o.frequency.exponentialRampToValueAtTime(slide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain || 0.15, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(dest || out); o.start(t); o.stop(t + dur + 0.03);
+  }
+  function noise(t, dur, gain, freq, kind, q) {
+    const n = Math.max(1, Math.floor(ctx.sampleRate * dur)), buf = ctx.createBuffer(1, n, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 1.6);
+    const s = ctx.createBufferSource(), g = ctx.createGain(), f = ctx.createBiquadFilter(); f.type = kind || 'bandpass'; f.frequency.value = freq || 1600; f.Q.value = q || 0.8; g.gain.value = gain || 0.2;
+    s.buffer = buf; s.connect(f); f.connect(g); g.connect(master); s.start(t);
+  }
+  function startHum() {                                 // the treadmill, quietly
+    try {
+      hum = ctx.createOscillator(); hum.type = 'triangle'; hum.frequency.value = 58; humG = ctx.createGain(); humG.gain.value = 0.0001;
+      const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = 260; hum.connect(f); f.connect(humG); humG.connect(master); hum.start();
+    } catch (e) { hum = null; }
+  }
+  function belt(v, on) { if (!ctx || !hum || ctx.state !== 'running') return; try { hum.frequency.setTargetAtTime(44 + v * 0.085, ctx.currentTime, 0.15); humG.gain.setTargetAtTime(on ? 0.035 + v * 0.00006 : 0.0001, ctx.currentTime, 0.2); } catch (e) { /* no hum */ } }
+  const bell = (t, f, g) => { tone(t, f, 0.7, g, null, 'sine'); tone(t, f * 2.76, 0.32, g * 0.35, null, 'sine'); tone(t, f * 5.4, 0.12, g * 0.2, null, 'sine'); };
+  const CUES = {
+    ui: (t) => tone(t, 700, 0.05, 0.09),
+    paper: (t, a) => { const k = a && a.big ? 1 : 0.6; noise(t, 0.11 * k + 0.05, 0.2 * k, 2600, 'highpass'); tone(t, 170, 0.09, 0.1 * k, 90, 'sine'); },
+    slap: (t) => { noise(t, 0.07, 0.3, 800, 'lowpass'); tone(t, 120, 0.08, 0.14, 70, 'sine'); },
+    press: (t) => { tone(t, 320, 0.045, 0.12, 210, 'square'); noise(t, 0.02, 0.1, 3000, 'highpass'); },
+    full: (t) => tone(t, 150, 0.09, 0.1, 120),
+    squirt: (t) => { tone(t, 520, 0.13, 0.1, 250, 'sine'); noise(t, 0.08, 0.08, 600, 'lowpass'); },
+    launch: (t, a) => { const v = a && a.v || 300; tone(t, 240 + v * 0.3, 0.17, 0.05, 520 + v * 0.7, 'sine'); noise(t, 0.12, 0.06, 2200); },
+    catch: (t, a) => { const f = SCALE[Math.min(8, Math.max(0, (a && a.n || 1) - 1))]; noise(t, 0.05, 0.22, 650, 'lowpass'); tone(t, f, 0.2, 0.16); tone(t, f / 2, 0.1, 0.08, null, 'sine'); if (a && a.neat) tone(t + 0.04, f * 2, 0.16, 0.06, null, 'sine'); },
+    gold: (t) => [1318.5, 1568, 2093, 2637].forEach((f, i) => tone(t + i * 0.05, f, 0.14, 0.07, null, 'sine')),
+    yuck: (t) => { tone(t, 150, 0.26, 0.12, 95, 'sawtooth'); noise(t, 0.1, 0.1, 400, 'lowpass'); },
+    clip: (t) => tone(t, 420, 0.04, 0.09, null, 'square'),
+    miss: (t) => { noise(t, 0.16, 0.26, 480, 'lowpass'); tone(t, 210, 0.14, 0.1, 90, 'sine'); },
+    dodge: (t) => { noise(t, 0.12, 0.08, 1400); tone(t + 0.03, 660, 0.08, 0.05, 880, 'sine'); },
+    dump: (t, a) => { const n = Math.min(6, a && a.n || 3); for (let i = 0; i < n; i++) tone(t + i * 0.065, 560 - i * 62, 0.11, 0.11); noise(t, 0.25, 0.16, 700, 'lowpass'); },
+    thud: (t) => noise(t, 0.05, 0.16, 380, 'lowpass'),
+    mult: (t, a) => { const n = a && a.n || 2; tone(t, 440 * Math.pow(1.122, n * 2), 0.08, 0.1, null, 'sine'); tone(t + 0.075, 660 * Math.pow(1.122, n * 2), 0.14, 0.1, null, 'sine'); },
+    lost: (t) => { tone(t, 392, 0.1, 0.08); tone(t + 0.09, 311, 0.16, 0.08); },
+    serve: (t, a) => { bell(t, 1568, 0.16); bell(t + 0.16, 2093, 0.14); if (a && a.tidy) [1046.5, 1318.5, 1568, 2093].forEach((f, i) => tone(t + 0.34 + i * 0.07, f, 0.18, 0.08, null, 'sine')); },
+    yum: (t) => [523.25, 659.25, 783.99].forEach((f, i) => tone(t + i * 0.06, f, 0.16, 0.09)),
+    munch: (t) => noise(t, 0.035, 0.07, 900, 'bandpass', 1.4),
+    tick: (t) => tone(t, 880, 0.05, 0.1, null, 'sine'),
+    ready: (t) => tone(t, 440, 0.14, 0.12), go: (t) => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(t + i * 0.07, f, 0.16, 0.12)),
+    bell: (t) => [0, 0.22, 0.44].forEach((d) => bell(t + d, 1318.5, 0.14)),
+    best: (t) => [1046.5, 1318.5, 1568, 2093, 2637].forEach((f, i) => tone(t + i * 0.07, f, 0.2, 0.09, null, 'sine'))
+  };
+  function play(name, arg) {
+    if (muted || !CUES[name]) return false; const c = ensure(); if (!c || c.state !== 'running') return false;
+    try { CUES[name](c.currentTime + 0.004, arg); } catch (e) { return false; } return true;
+  }
+  /* a small loop under the breakfast: plucked bass and a round lead, 104 beats a minute */
+  const CH = [[196, 246.94, 293.66], [164.81, 196, 246.94], [130.81, 164.81, 196], [146.83, 185, 220]];
+  const LEAD = [587.33, 0, 0, 493.88, 0, 587.33, 659.25, 0, 493.88, 0, 0, 392, 0, 493.88, 587.33, 0, 392, 0, 0, 329.63, 0, 392, 493.88, 0, 440, 0, 369.99, 0, 440, 0, 587.33, 0];
+  function sched() {
+    if (!ctx || ctx.state !== 'running' || !musicOn) return;
+    const dt = 60 / 104 / 2;
+    if (nextT < ctx.currentTime) nextT = ctx.currentTime + 0.05;
+    while (nextT < ctx.currentTime + 0.2) {
+      const e = stepN % 32, ch = CH[e >> 3], k = e & 7, t = nextT;
+      if (k % 2 === 0) tone(t, ch[[0, 2, 1, 2][k >> 1]] / 2, dt * 1.6, 0.085, null, 'triangle', musicG);
+      if (k === 2 || k === 6) noise(t, 0.03, 0.03, 5000, 'highpass');
+      if (LEAD[e]) tone(t, LEAD[e], dt * 1.7, 0.05, null, 'sine', musicG);
+      nextT += dt; stepN++;
+    }
+  }
+  function music(on) {
+    musicOn = !!on;
+    if (musicOn && !timer) { stepN = 0; nextT = 0; timer = setInterval(sched, 50); } else if (!musicOn && timer) { clearInterval(timer); timer = null; }
+  }
+  return { unlock: unlock, play: play, music: music, belt: belt, setMuted: function (m) { muted = !!m; if (master) master.gain.value = muted ? 0 : 0.6; }, isMuted: function () { return muted; }, state: function () { return ctx ? ctx.state : 'none'; } };
+})();
+})(globalThis.TC = globalThis.TC || {});
+
+/* Touch, mouse, keyboard and controller, turned into the same three things: slide the plate, press the cake button, and work
+   the menus. The plumbing is carried over from Square Wave (and Brewery Roof Club before it): poll controllers every frame,
+   name the pad by its id, a button held across a screen change does nothing until it is let go, and a host page that blocks
+   controllers is reported, not fatal. Every connected controller is read together, so two Joy-Cons are two players: either
+   stick slides the plate, any button orders a cake. */
+(function (TC) {
+'use strict';
+const clamp = TC.clamp;
+TC.padKind = function (id) { id = String(id || ''); return /nintendo|pro controller|joy-?con|057e/i.test(id) ? 'nintendo' : (/xbox|xinput|045e/i.test(id) ? 'xbox' : (/054c|dualshock|dualsense|playstation|wireless controller/i.test(id) ? 'playstation' : 'generic')); };
+const shortId = (id) => String(id || 'controller').replace(/\s*\((STANDARD GAMEPAD\s*)?Vendor:.*$/i, '').replace(/[^A-Za-z0-9 \-]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 30).toUpperCase() || 'CONTROLLER';
+
+TC.makeInput = function (canvas, H) {
+  const coarse = !!(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+  const I = { mode: coarse ? 'touch' : 'mouse', keys: {}, keyHold: 0, keyRelease: false, primary: null, move: 0,
+    pad: { status: 'none', kind: 'generic', id: '', n: 0, down: {}, held: false, needRelease: false, repeatAt: 0, moved: 0, lx: 0 } };
+  function setMode(m) { if (I.mode !== m) { I.mode = m; H.mode(m); } }
+  I.needRelease = function () { I.pad.needRelease = true; I.keyRelease = true; };
+  I.padLine = function () { const p = I.pad; return p.status === 'ready' ? 'CONTROLLER READY: ' + shortId(p.id) + (p.n > 1 ? ' + ' + (p.n - 1) + ' MORE' : '') : p.status === 'unmapped' ? 'CONTROLLER FOUND, BUT ITS BUTTON LAYOUT IS UNKNOWN HERE' : p.status === 'blocked' ? 'THIS PAGE CANNOT READ CONTROLLERS HERE. TOUCH AND KEYS STILL WORK.' : ''; };
+
+  /* touch and mouse: drag sideways anywhere to slide the plate, tap to order a cake (or press the button on the machine), a second finger always orders a cake */
+  const GAIN = { touch: 1.2, pen: 1.1, mouse: 1 };
+  canvas.addEventListener('pointerdown', function (e) {
+    H.unlock(); setMode(e.pointerType === 'mouse' ? 'mouse' : 'touch'); e.preventDefault();
+    const b = H.uiAt(e.clientX, e.clientY);
+    if (b) { H.press(b, 'pointer'); return; }
+    if (H.menu()) { H.press(null, 'pointer'); return; }
+    if (!H.playing()) return;
+    if (H.hot(e.clientX, e.clientY)) { H.act(); return; }               // a finger on the machine's own button: a cake, at once
+    if (!I.primary) { I.primary = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), moved: 0, type: e.pointerType }; try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* fine */ } }
+    else H.act();
+  });
+  canvas.addEventListener('pointermove', function (e) {
+    const p = I.primary; if (!p || e.pointerId !== p.id) return;
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.moved += Math.abs(dy) + Math.abs(dx); p.x = e.clientX; p.y = e.clientY;
+    if (H.playing()) I.move += dx / H.view().S * (GAIN[p.type] || 1);
+  });
+  const up = function (e) { const p = I.primary; if (!p || e.pointerId !== p.id) return; I.primary = null; if (e.type === 'pointerup' && performance.now() - p.t < 700 && p.moved < 16 && H.playing()) H.act(); };      // a press that did not travel is a tap, even a slow one from a small finger
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('lostpointercapture', up);
+  canvas.addEventListener('wheel', function (e) { if (H.playing()) { I.move += clamp(e.deltaX || e.deltaY, -120, 120) * 0.5; e.preventDefault(); } }, { passive: false });
+  window.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  /* keyboard */
+  const SLIDE = { arrowleft: -1, a: -1, arrowright: 1, d: 1 }, CAKE = { ' ': 1, x: 1, j: 1, z: 1, arrowup: 1, w: 1 }, OTHER = { enter: 1, escape: 1, p: 1, m: 1, arrowdown: 1, s: 1, backspace: 1 };
+  const name = function (e) { return String(e.key || '').toLowerCase(); };
+  window.addEventListener('keydown', function (e) {
+    if (e.metaKey || e.ctrlKey || e.altKey) return; const k = name(e);
+    if (!(k in SLIDE) && !(k in CAKE) && !(k in OTHER)) return;
+    H.unlock(); setMode('keys'); e.preventDefault();
+    if (k === 'm') { if (!e.repeat) H.mute(); return; }
+    if (H.menu()) {
+      if (e.repeat && (k === 'enter' || k === ' ' || k === 'x' || k === 'j' || k === 'z' || k === 'escape' || k === 'p')) return;
+      if (k in SLIDE) H.focus(SLIDE[k]); else if (k === 'arrowdown' || k === 's') H.focus(1); else if (k === 'arrowup' || k === 'w') H.focus(-1);
+      else if (k === 'enter' || k in CAKE) H.press(null, 'key');
+      else if (k === 'escape' || k === 'p' || k === 'backspace') H.back();
+      return;
+    }
+    if (k in SLIDE) { I.keys[k] = true; return; }
+    if (e.repeat) return;
+    if (k in CAKE || k === 'enter') H.act(); else if (k === 'p' || k === 'escape') H.pause();
+  });
+  window.addEventListener('keyup', function (e) { delete I.keys[name(e)]; I.keyRelease = false; });
+  I.clear = function () { I.keys = {}; I.keyHold = 0; I.primary = null; I.move = 0; I.pad.lx = 0; };
+  window.addEventListener('blur', I.clear);
+  window.addEventListener('gamepadconnected', function () { /* the poll picks it up; listening is what makes some browsers expose it */ });
+
+  /* controllers */
+  function setPad(s) { if (I.pad.status !== s) { I.pad.status = s; H.padChanged(); } }
+  I.poll = function (now) {
+    const pad = I.pad; let list = null;
+    try { list = navigator.getGamepads ? navigator.getGamepads() : null; } catch (e) { setPad('blocked'); return; }
+    if (!list) { setPad('none'); return; }
+    let n = 0, id = '', mapped = true, lx = 0, held = false, newCake = false, pause = false, up = false, down = false, left = false, right = false, ly = 0; const downNow = {};
+    for (let i = 0; i < list.length; i++) {
+      const gp = list[i]; if (!gp || gp.connected === false) continue;
+      n++; if (!id) id = gp.id || ''; if (gp.mapping !== 'standard') mapped = false;
+      const ax = gp.axes || [], bt = gp.buttons || [];
+      const btn = function (k) { const x = bt[k]; return !!x && (x.pressed === true || x.value > 0.5); };
+      const axis = function (k) { const v = ax[k] || 0, a = Math.abs(v); return a < 0.2 ? 0 : (v < 0 ? -1 : 1) * Math.min(1, (a - 0.2) / 0.75); };
+      const x = Math.abs(axis(0)) >= Math.abs(axis(2)) ? axis(0) : axis(2); if (Math.abs(x) > Math.abs(lx)) lx = x;
+      const y = Math.abs(axis(1)) >= Math.abs(axis(3)) ? axis(1) : axis(3); if (Math.abs(y) > Math.abs(ly)) ly = y;
+      for (let k = 0; k < 8; k++) if (btn(k)) { held = true; downNow[i * 32 + k] = true; if (!pad.down[i * 32 + k]) newCake = true; }
+      if (btn(9) || btn(8) || btn(16)) pause = true;
+      if (btn(12)) up = true; if (btn(13)) down = true; if (btn(14)) left = true; if (btn(15)) right = true;
+    }
+    if (n === 0) { if (pad.n > 0) { pad.n = 0; pad.down = {}; pad.lx = 0; setPad('none'); if (I.mode === 'pad') H.padLost(); } else setPad('none'); return; }
+    if (n !== pad.n || id !== pad.id) { pad.n = n; pad.id = id; pad.kind = TC.padKind(id); pad.down = downNow; pad.needRelease = true; pad.wasPause = pause; H.padChanged(); }
+    setPad(mapped ? 'ready' : 'unmapped');
+    if ((held || pause || up || down || left || right || lx || ly) && I.mode !== 'pad') { H.unlock(); setMode('pad'); }
+    if (pad.needRelease && !held && !pause) pad.needRelease = false;
+    const cakeEdge = newCake && !pad.needRelease, pauseEdge = pause && !pad.wasPause && !pad.needRelease;
+    pad.lx = clamp(lx + ((right ? 0.7 : 0) - (left ? 0.7 : 0)), -1, 1);
+    if (I.mode === 'pad') {
+      if (H.menu()) {
+        const mv = ((down || right || ly > 0.6 || lx > 0.6) ? 1 : 0) - ((up || left || ly < -0.6 || lx < -0.6) ? 1 : 0);
+        if (mv && (pad.moved !== mv || now >= pad.repeatAt)) { pad.repeatAt = now + (pad.moved === mv ? 170 : 360); pad.moved = mv; H.focus(mv); } else if (!mv) pad.moved = 0;
+        if (cakeEdge) H.press(null, 'pad'); else if (pauseEdge) H.back();
+      } else if (H.playing()) { if (cakeEdge) H.act(); if (pauseEdge) H.pause(); }
+    }
+    pad.down = downNow; pad.wasPause = pause; pad.held = held;
+  };
+
+  /* how far the plate's target should move this frame, in stage units */
+  I.frame = function (dt) {
+    let rate = 0; const k = I.keys, dir = ((k.arrowright || k.d) ? 1 : 0) - ((k.arrowleft || k.a) ? 1 : 0);
+    if (I.mode === 'keys' && dir) { I.keyHold += dt; rate = dir * (420 + Math.min(1, I.keyHold / 0.3) * 640); } else I.keyHold = 0;       // a tap nudges, a hold runs
+    if (I.mode === 'pad' && I.pad.lx) rate = (I.pad.lx < 0 ? -1 : 1) * Math.pow(Math.abs(I.pad.lx), 1.5) * 1080;
+    const m = I.move + rate * dt; I.move = 0; return m;
+  };
+  return I;
+};
+})(globalThis.TC = globalThis.TC || {});
+
+/* The stage: a pop-up card seen from the front and a little above. Every set piece is a flat print standing on a fold. Each
+   has a paper spring, a kraft back that shows while it still lies flat, and a soft shadow thrown back and to the right by
+   paperkit's flat-view rules. Pieces further from the plane of play are printed softer, which stands in for the kit's
+   tilt-shift blur. Once the room has popped up and is still, it is flattened into one picture so a frame costs little. */
+(function (TC) {
+'use strict';
+const P = TC.Paper, A = TC.Art, C = TC.C, PAL = TC.PAL, clamp = TC.clamp;
+const ELEV = 24, SE = Math.sin(ELEV * Math.PI / 180), CE = Math.cos(ELEV * Math.PI / 180), LIGHT = [0.45, 0.55, -0.72];
+const R = TC.Stage = {};
+let cv, g, dpr = 1, quality = 1, S = 1, px = 1, U = 1, W = 1, H = 1, cssW = 1, cssH = 1, left = 0, top = 0, VW = 1, VH = 1, portrait = false, bakedPx = 0;
+let cards = [], by = {}, room = [], spr = null, layer = null, layerOK = false, labels = {}, labelN = 0, vign = null, floorP = null;
+const fam = { x: 752, y: 62 };
+R.view = function () { return { S: S, px: px, U: U, dpr: dpr, left: left, top: top, VW: VW, VH: VH, portrait: portrait, quality: quality, cssW: cssW, cssH: cssH, fam: fam }; };
+R.setQuality = function (q) { q = clamp(q, 0.55, 1); if (q !== quality) { quality = q; R.resize(); } };
+R.ELEV = ELEV;
+
+/* ---------- the cards ---------- */
+function card(o) { o.pad = 20; o.sp = new P.FlapSpring({ size: o.size, jitter: P.hash(o.name.length, o.w, 3) * 2 - 1, quiverJitter: P.hash(o.h, o.name.length, 5) * 2 - 1 }); o.twist = o.twist === undefined ? 0 : o.twist; o.wait = -1; o.goal = 0; cards.push(o); by[o.name] = o; return o; }
+function build() {
+  cards = []; by = {};
+  card({ name: 'wall', x: 330, y: 28, w: 1960, h: 1474, below: 10, depth: 300, q: 0.5, blur: 2.2, size: 1, rim: false, draw: A.wall });
+  card({ name: 'machine', x: -438, y: -4, w: 244, h: 452, depth: 34, blur: 0.45, size: 0.7, shadow: 0.3, draw: A.machine });
+  card({ name: 'belt', x: -173, y: -8, w: 404, h: 556, depth: 8, size: 0.85, shadow: 0.26, draw: A.belt });
+  card({ name: 'counter', x: -74, y: 178.5, w: 1184, h: 280, depth: -70, size: 0.45, shadow: 0.3, draw: A.counter });
+  A.FAM.forEach(function (f, i) { card({ name: 'person' + i, fam: true, ox: f.x, oy: -A.TABLE.top + 6, w: 112, h: f.h + 16, depth: -4, size: 0.26 + i * 0.04, shadow: 0.24, twist: (i % 2 ? 1 : -1) * 0.5, person: f, draw: function (x) { A.person(x, f); } }); });
+  card({ name: 'table', fam: true, ox: 0, oy: 134, w: 476, h: 190, depth: -20, size: 0.4, shadow: 0.26, draw: function (x) { x.translate(0, -134); A.table(x); } });
+  card({ name: 'sign', x: 240, y: 22, w: 480, h: 250, depth: -30, size: 0.5, shadow: 0.2, twist: 0.35, draw: function (x) { A.sign(x); }, local: true });
+  room = cards.filter(function (c) { return c.name !== 'sign'; });
+  place();
+}
+function place() { cards.forEach(function (c) { if (c.fam) { c.x = fam.x + c.ox; c.y = fam.y + c.oy; } }); }
+function bakeCard(c) {
+  const s = px * (c.q || 1), pad = c.pad, cvs = P.canvas((c.w + 2 * pad) * s, (c.h + (c.below || 0) + 2 * pad) * s), q = cvs.getContext('2d');
+  if (c.fam || c.local) q.setTransform(s, 0, 0, s, (c.w / 2 + pad) * s, (c.h + pad) * s); else q.setTransform(s, 0, 0, s, (c.w / 2 + pad - c.x) * s, (c.h + pad - c.y) * s);
+  c.draw(q);
+  P.grain(q, cvs.width, cvs.height, 0.9, true, clamp(s * 1.3, 1, 2.6), c.w);
+  if (c.rim !== false) P.rim(cvs, Math.max(1, 1.15 * s));
+  c.front = c.blur ? P.blurred(cvs, c.blur * s) : cvs;
+  const back = P.silhouette(cvs, '#d8ccb2'), bq = back.getContext('2d'); P.grain(bq, back.width, back.height, 1, true, clamp(s * 1.3, 1, 2.6), c.h); c.back = back;
+  c.sil = c.shadow ? P.blurred(P.silhouette(cvs, 'rgb(58,34,20)', 1 / 3), 2.4) : null;
+  c.ps = s;
+}
+function drawCard(q, c) {
+  const p = c.sp.p, k = P.foldK(p, ELEV), X = (c.x - left) * px, Y = (c.y - top) * px, f = px / c.ps;
+  if (k > 0.012) { const tw = c.sp.locked && !c.sp.atRest ? c.twist * (p - 1) * SE : 0; q.setTransform(f, tw * f, 0, k * f, X, Y); q.drawImage(c.front, -(c.w / 2 + c.pad) * c.ps, -(c.h + c.pad) * c.ps); }
+  else if (k < -0.012) { q.setTransform(f, 0, 0, k * f, X, Y); q.drawImage(c.back, -(c.w / 2 + c.pad) * c.ps, -(c.h + c.pad) * c.ps); }
+}
+function drawShadow(q, c) {                         // paperkit shadow_affine: a print point (u, v) lands at (u + a v, b v) from the fold
+  if (!c.sil) return; const p = c.sp.p, k = P.foldK(p, ELEV); if (k < 0.03) return;
+  const ab = P.shadowAffine(Math.min(p, 1.2), LIGHT, ELEV), f = px / (c.ps / 3);
+  q.globalAlpha = c.shadow * Math.min(1, k * 1.6);
+  q.setTransform(f, 0, -(ab[0] / CE) * f, (ab[1] / CE) * f, (c.x - left) * px, (c.y - top) * px);
+  q.drawImage(c.sil, -(c.w / 2 + c.pad) * c.ps / 3, -(c.h + c.pad) * c.ps / 3); q.globalAlpha = 1;
+}
+/* draw in stage units inside a card's fold, so things fixed to it (the button, a face) rise and quiver with it */
+function inCard(q, c, fn) {
+  const p = c.sp.p, k = P.foldK(p, ELEV); if (k < 0.2) return;
+  const tw = c.sp.locked && !c.sp.atRest ? c.twist * (p - 1) * SE : 0;
+  q.setTransform(px, tw * px, 0, k * px, (c.x - left) * px, (c.y - top) * px); q.translate(-c.x, -c.y); fn(q); world(q);
+}
+const world = function (q) { q.setTransform(px, 0, 0, px, -left * px, -top * px); };
+const ui = function (q) { q.setTransform(U * dpr, 0, 0, U * dpr, 0, 0); };
+
+/* ---------- sprites: small pictures baked once per screen size ---------- */
+function sprite(wU, hU, ax, ay, draw, grain) {
+  const c = P.canvas(wU * px, hU * px), q = c.getContext('2d'); q.setTransform(px, 0, 0, px, ax * px, ay * px); draw(q);
+  if (grain !== false) P.grain(q, c.width, c.height, 0.85, true, clamp(px * 1.3, 1, 2.6), wU);
+  return { c: c, w: wU, h: hU, ax: ax, ay: ay };
+}
+function put(q, s, x, y, sx, sy, a) {                 // stage units; sx, sy stretch about the anchor
+  if (a !== undefined) q.globalAlpha = a;
+  if (sx === undefined && sy === undefined) q.drawImage(s.c, x - s.ax, y - s.ay, s.w, s.h);
+  else { sx = sx === undefined ? 1 : sx; sy = sy === undefined ? 1 : sy; q.drawImage(s.c, x - s.ax * sx, y - s.ay * sy, s.w * sx, s.h * sy); }
+  if (a !== undefined) q.globalAlpha = 1;
+}
+function putRot(q, s, x, y, rot, k) { q.save(); q.translate(x, y); q.rotate(rot); if (k) q.scale(k, k); q.drawImage(s.c, -s.ax, -s.ay, s.w, s.h); q.restore(); }
+function bakeSprites() {
+  spr = { cake: {}, arm: [] };
+  ['plain', 'gold', 'burnt'].forEach(function (kind) { spr.cake[kind] = C.SIZES.map(function (w, si) { return [0, 1, 2].map(function (v) { const rx = w / 2, ry = rx * A.RY; return sprite(w + 22, C.T + ry * 2 + 22, rx + 11, C.T + ry + 9, function (x) { A.cake(x, w, kind, si * 7 + v * 3 + 1); }); }); }); });
+  spr.trolley = sprite(140, 62, 70, 56, A.trolley); spr.wheel = sprite(36, 36, 18, 17, A.wheel); spr.plate = sprite(160, 62, 80, 28, A.plate);
+  spr.btnUp = sprite(54, 54, 27, 25, function (x) { A.button(x, false); }); spr.btnDn = sprite(54, 54, 27, 25, function (x) { A.button(x, true); });
+  spr.lightOn = sprite(36, 36, 18, 18, function (x) { A.light(x, true); }, false); spr.lightOff = sprite(24, 24, 12, 11, function (x) { A.light(x, false); });
+  spr.butter = sprite(40, 30, 20, 16, A.butter); spr.steam = sprite(40, 58, 20, 50, A.steam);
+  A.FAM.forEach(function (f, i) { const L = f.kid ? 34 : 42; spr.arm[i] = [0, 1].map(function (kn) { return sprite(44, L + 106, 22, L + 96, function (x) { A.arm(x, f, !!kn); }); }); });
+}
+R.cakeSprite = function (c) { const si = Math.max(0, C.SIZES.indexOf(c.w)); return spr.cake[c.kind][si][(c.id || 0) % 3]; };
+
+/* ---------- words: cut from strips, baked once per phrase ---------- */
+function label(text, size, o, scale) {
+  const key = text + '|' + size + '|' + (o.colors ? o.colors.join() : o.color) + '|' + (o.weight || '') + (o.flat ? 'f' : '') + (o.straight ? 's' : '') + '|' + scale.toFixed(3);
+  let L = labels[key];
+  if (!L) {
+    const w = P.textWidth(text, size), pad = size * 0.4 + 3, c = P.canvas((w + pad * 2) * scale, (size + pad * 2) * scale), q = c.getContext('2d');
+    q.setTransform(scale, 0, 0, scale, pad * scale, pad * scale); P.text(q, text, 0, 0, size, o);
+    if (labelN++ > 320) { labels = {}; labelN = 0; }
+    L = labels[key] = { c: c, w: w + pad * 2, h: size + pad * 2, pad: pad, tw: w };
+  }
+  return L;
+}
+/* y is the top of the capitals. unit: device pixels per unit of the space being drawn in (px for the stage, U * dpr for the interface) */
+function words(q, text, x, y, size, o, unit, k) {
+  o = o || {}; const L = label(text, size, o, unit), al = o.align || 'center', x0 = x - (al === 'center' ? L.tw / 2 : al === 'right' ? L.tw : 0) - L.pad;
+  if (k !== undefined && k !== 1) { const cx = x0 + L.w / 2, cy = y - L.pad + L.h / 2; q.drawImage(L.c, cx - L.w / 2 * k, cy - L.h / 2 * k, L.w * k, L.h * k); } else q.drawImage(L.c, x0, y - L.pad, L.w, L.h);
+  return L.tw;
+}
+R.textWidth = P.textWidth;
+
+/* ---------- size ---------- */
+R.init = function (canvas) { cv = canvas; g = cv.getContext('2d', { alpha: false }); build(); R.resize(); };
+R.resize = function () {
+  cssW = Math.max(1, cv.clientWidth || window.innerWidth); cssH = Math.max(1, cv.clientHeight || window.innerHeight);
+  dpr = Math.min(2, window.devicePixelRatio || 1) * quality;
+  if (cssW * cssH * dpr * dpr > 2.6e6) dpr = Math.sqrt(2.6e6 / (cssW * cssH));
+  dpr = Math.max(dpr, Math.min(1, window.devicePixelRatio || 1) * 0.75);
+  portrait = cssW / cssH < 1.15;
+  const need = portrait ? { x0: -215, x1: 470, y0: -540, y1: 508 } : { x0: -552, x1: 972, y0: -566, y1: 120 };
+  S = Math.min(cssW / (need.x1 - need.x0), cssH / (need.y1 - need.y0)); VW = cssW / S; VH = cssH / S;
+  left = need.x0 - (VW - (need.x1 - need.x0)) * (portrait ? 0.5 : 0.42); top = need.y0 - (VH - (need.y1 - need.y0)) * (portrait ? 0.7 : 0.62);
+  U = clamp(Math.min(cssW, cssH) / 400, 0.86, 2.3);
+  px = S * dpr; W = Math.round(cssW * dpr); H = Math.round(cssH * dpr);
+  if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+  fam.x = portrait ? 127 : 752; fam.y = portrait ? 410 : 44; place();
+  if (Math.abs(px / (bakedPx || 1e-9) - 1) > 0.03) {
+    bakedPx = px; labels = {}; labelN = 0; cards.forEach(bakeCard); bakeSprites();
+    const fq = px * 0.5, fc = P.canvas(2300 * fq, 1100 * fq), fx = fc.getContext('2d'); fx.setTransform(fq, 0, 0, fq, 800 * fq, -28 * fq); A.floor(fx, -800, 1500, 28, 1128, SE); P.grain(fx, fc.width, fc.height, 0.9, false, 1.4, 5);
+    floorP = P.blurred(fc, 0.7 * fq);
+  }
+  vign = P.canvas(Math.ceil(W / 6), Math.ceil(H / 6)); const vx = vign.getContext('2d'), gr = vx.createRadialGradient(vign.width * 0.46, vign.height * 0.44, Math.min(vign.width, vign.height) * 0.34, vign.width * 0.5, vign.height * 0.5, Math.hypot(vign.width, vign.height) * 0.62);
+  gr.addColorStop(0, 'rgba(30,16,8,0)'); gr.addColorStop(1, 'rgba(30,16,8,.36)'); vx.fillStyle = gr; vx.fillRect(0, 0, vign.width, vign.height);
+  layer = P.canvas(W, H); layerOK = false;
+};
+
+/* ---------- the pop-up ---------- */
+/* paperkit Scene.stagger: starts spread over 0.34 s in stack order, far pieces first on the way up; children follow 0.10 s behind */
+R.pop = function (up, now) {
+  const main = room.filter(function (c) { return !c.person; }).sort(function (a, b) { return b.depth - a.depth; }), n = Math.max(1, main.length - 1);
+  main.forEach(function (c, i) { const jit = (P.hash(c.w, c.h, 9) * 2 - 1) * 0.03; c.goal = up ? 1 : 0; c.wait = Math.max(0, (up ? i : main.length - 1 - i) / n * 0.34 + jit); });
+  room.forEach(function (c) { if (c.person) { c.goal = up ? 1 : 0; c.wait = by.table.wait + (up ? 0.1 + 0.07 * A.FAM.indexOf(c.person) : 0); } });
+  if (now) room.forEach(function (c) { c.wait = -1; c.sp = new P.FlapSpring({ p: up ? 1 : 0, size: c.size }); });
+  layerOK = false;
+};
+R.sign = function (up, now) { const c = by.sign; if (now) { c.sp = new P.FlapSpring({ p: up ? 1 : 0, size: c.size }); c.wait = -1; c.goal = up ? 1 : 0; return; } c.goal = up ? 1 : 0; c.wait = up ? 0.12 : 0; };
+R.signP = function () { return by.sign.sp.p; };
+R.kick = function (name, v) { const c = by[name]; if (c) { c.sp.kick(v); if (c !== by.sign) layerOK = false; } };
+R.roomUp = function () { return clamp(by.counter.sp.p, 0, 1); };
+R.roomStill = function () { for (let i = 0; i < room.length; i++) if (!room[i].sp.atRest || room[i].wait >= 0) return false; return true; };
+/* one tick of every spring. Returns the names of cards that just started to rise or fall, for the sound of paper. */
+R.step = function (dt) {
+  const started = [];
+  for (let i = 0; i < cards.length; i++) { const c = cards[i]; if (c.wait >= 0) { c.wait -= dt; if (c.wait < 0) { c.sp.set(c.goal); started.push(c.name); } } const was = c.sp.atRest; c.sp.step(dt); if (!was || !c.sp.atRest) { if (c !== by.sign) layerOK = false; } }
+  const sg = by.sign; signFade = sg.goal === 0 && sg.sp.atRest && sg.sp.p <= 0 && sg.wait < 0 ? Math.max(0, signFade - dt / 0.3) : 1;
+  return started;
+};
+
+/* ---------- the room ---------- */
+function drawRoom(q) {
+  q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = PAL.table; q.fillRect(0, 0, W, H);
+  const wp = clamp(by.wall.sp.p, 0, 1);
+  world(q); q.globalAlpha = 1; q.drawImage(floorP, -800, 28, 2300, 1100);
+  drawCard(q, by.wall);
+  if (wp < 0.999) { q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = 'rgba(23,50,58,' + (0.55 * (1 - wp)).toFixed(3) + ')'; q.fillRect(0, 0, W, H); }      // the room is dim until its back wall is up
+  for (let i = 0; i < room.length; i++) drawShadow(q, room[i]);
+  ['machine', 'belt', 'counter', 'person0', 'person1', 'person2', 'person3', 'table'].forEach(function (n) { drawCard(q, by[n]); });
+  q.setTransform(1, 0, 0, 1, 0, 0);
+  if (wp > 0.5) {                                     // morning light: warm from the upper left, cool and a little dim toward the lower right
+    const lg = q.createLinearGradient(0, 0, W * 0.8, H); lg.addColorStop(0, 'rgba(255,238,196,' + (0.5 * wp).toFixed(3) + ')'); lg.addColorStop(0.55, 'rgba(128,128,128,0)'); lg.addColorStop(1, 'rgba(46,40,86,' + (0.42 * wp).toFixed(3) + ')');
+    q.globalCompositeOperation = 'soft-light'; q.fillStyle = lg; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'source-over';
+  }
+}
+
+/* ---------- things that move ---------- */
+const BA = -Math.atan2(C.BELT[1] - C.BELT[3], C.BELT[2] - C.BELT[0]);       // the belt's tilt, as a turn of the drawing
+const ease = function (t) { return t * t * (3 - 2 * t); };
+function drawPlay(q, G) {
+  const sim = G.sim, T = C.T, up = R.roomUp(); if (up < 0.25) return;
+  world(q); q.globalAlpha = 1; const n = sim.stack.length, sq = 1 + (G.stackSp.p - 1) * 1.5;
+  /* on the belt card: the belt's moving marks, the button, the lights, the speed, the steam */
+  inCard(q, by.belt, function () {
+    q.fillStyle = 'rgba(255,246,226,.3)';
+    for (let k = 0; k < 9; k++) { const t = (((k * 0.111 + G.beltPhase / C.BELT_LEN) % 1) + 1) % 1; if (t < 0.03 || t > 0.97) continue; const a = A.beltPoint(t, -A.BELT_HALF + 7), b = A.beltPoint(t + 0.03, 0), c = A.beltPoint(t, A.BELT_HALF - 7); q.beginPath(); q.moveTo(a[0], a[1]); q.lineTo(b[0], b[1]); q.lineTo(c[0], c[1]); q.lineTo(c[0] - 8, c[1] + 3.5); q.lineTo(b[0] - 8, b[1] + 3.5); q.lineTo(a[0] - 8, a[1] + 3.5); q.closePath(); q.fill(); }
+    const over = sim.orders + sim.belt.length >= 4, shake = over && !G.calm ? Math.sin(G.t * 46) * 1.6 : 0;          // too many on order: the console rattles and its number turns red
+    q.save(); q.translate(A.CONSOLE.x + shake, A.CONSOLE.y - Math.abs(shake) * 0.5); q.rotate(A.CONSOLE.rot);
+    put(q, G.btnT > 0 ? spr.btnDn : spr.btnUp, A.CONSOLE.btn[0], A.CONSOLE.btn[1]);
+    const lit = Math.min(3, sim.orders + sim.belt.length), blink = over && ((G.t * 6) | 0) % 2 === 0; for (let k = 0; k < 3; k++) put(q, k < lit && !blink ? spr.lightOn : spr.lightOff, A.CONSOLE.lights[0] + k * A.CONSOLE.lights[2], A.CONSOLE.lights[1]);
+    words(q, String(sim.speedLevel()), A.CONSOLE.digit[0], A.CONSOLE.digit[1] - 10, 20, { color: over ? '#ff8a70' : PAL.yellow, flat: true, straight: true, weight: 0.2 }, px);
+    q.restore();
+    if (G.hintBtn > 0.01) { const b = 1 + 0.08 * Math.sin(G.t * 7); q.save(); q.translate(A.CONSOLE.x - 30, A.CONSOLE.y - 62 - 4 * Math.sin(G.t * 7)); q.scale(b, b); q.globalAlpha = G.hintBtn; q.fillStyle = PAL.coral; q.beginPath(); q.moveTo(-13, -16); q.lineTo(13, -16); q.lineTo(0, 6); q.closePath(); q.fill(); q.restore(); q.globalAlpha = 1; }
+  });
+  inCard(q, by.machine, function () { for (let k = 0; k < 2; k++) { const u = ((G.t * 0.45 + k * 0.5) % 1); put(q, spr.steam, -515 + Math.sin(G.t * 2 + k * 2) * 4 + k * 5, -452 - u * 44, 0.8 + u * 0.5, 0.8 + u * 0.5, 0.75 * (1 - u) * Math.min(1, u * 5)); } });
+  world(q); q.globalAlpha = up;
+  /* a squirt of batter */
+  if (sim.sinceSquirt < 0.2 && sim.belt.length) { q.fillStyle = '#f5e4b8'; const h = 26 * (1 - sim.sinceSquirt / 0.2); q.fillRect(-349, -302, 6, h); }
+  /* cakes on the belt, riding up */
+  for (let i = sim.belt.length - 1; i >= 0; i--) { const b = sim.belt[i], t = b.s / C.BELT_LEN, cook = clamp(t * 1.25, 0, 1), u = A.beltPoint(t), Tc = T * (0.34 + 0.66 * cook); A.disc(q, u[0] + Tc / 2 * Math.sin(BA), u[1] - Tc / 2 * Math.cos(BA), b.w, b.kind, BA, cook); }
+  /* cakes that missed, lying where they fell */
+  for (let i = 0; i < sim.rest.length; i++) { const r = sim.rest[i], s = R.cakeSprite(r); put(q, s, r.x, r.y + 3, 1.08, 0.72, up * clamp((3 - r.age) / 0.6, 0, 1)); }
+  /* the trolley, the plate and the stack: on the counter, so they rise with it */
+  const X = sim.plateX, dip = (G.stackSp.p - 1) * 9;
+  inCard(q, by.counter, function () {
+  q.fillStyle = 'rgba(60,34,18,.24)'; q.beginPath(); q.ellipse(X + 6, 2, 64, 8, 0, 0, 6.2832); q.fill();
+  putRot(q, spr.wheel, X - 38, -13, X / 13); putRot(q, spr.wheel, X + 38, -13, X / 13 + 0.7);
+  put(q, spr.trolley, X, 0);
+  const pp = clamp(G.plateSp.p, 0, 1.3); if (pp > 0.02) put(q, spr.plate, X, C.PLATE_Y - dip + (1 - Math.min(1, pp)) * 6, pp, pp);
+  for (let i = 0; i < n; i++) { const c = sim.stack[i], young = clamp((sim.time - c.t) / 0.1, 0, 1); put(q, R.cakeSprite(c), X + c.dx + sim.lvl(i), C.PLATE_Y - dip - i * T * sq, 1 + (1 - young) * 0.07, sq * (1 - (1 - young) * 0.14)); }
+  });
+  world(q); q.globalAlpha = up;
+  /* a landing mark for the cake that comes next, for small players */
+  if (G.guide > 0.01) { const nx = sim.next(); if (nx && nx.t < 1.2 && nx.kind !== 'burnt') { q.globalAlpha = G.guide * 0.5 * up; q.fillStyle = PAL.coral; const gx = clamp(nx.x, 20, 560), gy = sim.topY() - 8 - 4 * Math.sin(G.t * 9); q.beginPath(); q.moveTo(gx - 9, gy - 14); q.lineTo(gx + 9, gy - 14); q.lineTo(gx, gy); q.closePath(); q.fill(); q.globalAlpha = up; } }
+  /* cakes in the air: a soft spot below each, then the cake, turning over once on its way */
+  for (let i = 0; i < sim.air.length; i++) {
+    const a = sim.air[i], over = Math.abs(a.x - sim.topX()) < C.PLATE_HALF + 20, gy = over ? sim.topY() : (a.x <= C.COUNTER_END ? 0 : C.FLOOR_Y), hgt = clamp((gy - a.y) / 380, 0, 1);
+    q.fillStyle = 'rgba(60,34,18,' + (0.26 * (1 - hgt * 0.7)).toFixed(3) + ')'; q.beginPath(); q.ellipse(a.x, gy - (over ? 1 : -2), a.w * (0.32 + 0.16 * (1 - hgt)), a.w * 0.08, 0, 0, 6.2832); q.fill();
+  }
+  for (let i = 0; i < sim.air.length; i++) {
+    const a = sim.air[i]; let th;
+    if (a.clipped) th = a.rot; else { const L = sim.landing(a), pr = L ? a.age / Math.max(0.05, a.age + L.t) : 1; th = BA + (6.2832 - BA) * ease(clamp(pr, 0, 1)); }
+    A.disc(q, a.x, a.y - T / 2, a.w, a.kind, th);
+    if (a.kind === 'burnt') { q.fillStyle = 'rgba(70,60,60,.35)'; for (let k = 0; k < 3; k++) { const u = (G.t * 1.8 + k * 0.33) % 1; q.beginPath(); q.arc(a.x - a.vx * 0.05 * u + Math.sin(k * 9 + G.t * 5) * 6, a.y - 16 - u * 34, 5 + u * 6, 0, 6.2832); q.fill(); } }
+    if (a.kind === 'gold') { q.fillStyle = '#fff6c8'; for (let k = 0; k < 4; k++) { const an = G.t * 5 + k * 1.571, r = a.w * 0.62; star(q, a.x + Math.cos(an) * r, a.y - T / 2 + Math.sin(an) * r * 0.5, 4.5); } }
+  }
+  for (let i = 0; i < sim.debris.length; i++) { const d = sim.debris[i]; A.disc(q, d.x, d.y - T / 2, d.w, d.kind, d.rot); }
+  q.globalAlpha = 1;
+}
+function star(q, x, y, r) { q.beginPath(); for (let k = 0; k < 8; k++) { const a = k * 0.7854, rr = k % 2 ? r * 0.4 : r; q.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } q.closePath(); q.fill(); }
+
+/* a little stack on a plate, as it rides to the table and sits there */
+function miniStack(q, items, x, y, k, withPlate, butter) {
+  q.save(); q.translate(x, y); q.scale(k, k);
+  if (withPlate) put(q, spr.plate, 0, 0);
+  for (let i = 0; i < items.length; i++) put(q, R.cakeSprite(items[i]), items[i].dx || 0, -i * C.T);
+  if (butter && items.length) put(q, spr.butter, (items[items.length - 1].dx || 0) + 2, -items.length * C.T - 2);
+  q.restore();
+}
+function drawFamily(q, G) {
+  const D = A.TABLE.top;
+  A.FAM.forEach(function (f, i) {
+    const c = by['person' + i], m = G.fam[i], r = f.head, cheer = clamp(m.cheer.p - 1 + m.joy, -0.3, 1.2);
+    inCard(q, c, function () {
+      const hx = c.x, hy = c.y - f.h + r, look = clamp((G.lookX - c.x) / 500, -1, 1) * r * 0.09, lookY = clamp((G.lookY - hy) / 500, -1, 1) * r * 0.06, blink = ((G.t * 0.31 + i * 0.37) % 1) < 0.035;
+      q.fillStyle = PAL.navy;
+      if (blink || m.joy > 0.5) { q.lineWidth = 2.4; q.lineCap = 'round'; q.strokeStyle = PAL.navy; [-1, 1].forEach(function (s) { q.beginPath(); if (m.joy > 0.5) q.arc(hx + s * r * 0.36, hy + r * 0.02, r * 0.11, Math.PI * 1.1, Math.PI * 1.9); else { q.moveTo(hx + s * r * 0.36 - 4, hy - r * 0.02); q.lineTo(hx + s * r * 0.36 + 4, hy - r * 0.02); } q.stroke(); }); }
+      else [-1, 1].forEach(function (s) { q.beginPath(); q.arc(hx + s * r * 0.36 + look, hy - r * 0.02 + lookY, r * 0.085, 0, 6.2832); q.fill(); });
+      const my = hy + r * 0.42, chew = m.items.length && m.eat < 0.2;
+      if (m.joy > 0.25 || chew) { q.beginPath(); q.ellipse(hx, my, r * (chew ? 0.16 : 0.26), r * (chew ? 0.13 : 0.2) * Math.max(0.3, Math.min(1, m.joy + (chew ? 0.6 : 0))), 0, 0, Math.PI); q.closePath(); q.fill(); }
+      else { q.lineWidth = 2.6; q.lineCap = 'round'; q.strokeStyle = PAL.navy; q.beginPath(); q.arc(hx, my - r * 0.14, r * 0.26, Math.PI * 0.2, Math.PI * 0.8); q.stroke(); }
+    });
+    m.cheerShown = cheer;
+  });
+  A.FAM.forEach(function (f, i) {
+    const m = G.fam[i], lift = Math.max(0, m.cheerShown), bob = Math.sin(G.t * 2.2 + i) * 0.03;
+    inCard(q, by['person' + i], function () { [-1, 1].forEach(function (s) { putRot(q, spr.arm[i][s > 0 ? 1 : 0], fam.x + f.x + s * (f.kid ? 30 : 36), fam.y - D * 0.55 - lift * 18, s * (0.06 + bob + lift * 0.75)); }); });
+  });
+  inCard(q, by.table, function () {
+    A.FAM.forEach(function (f, i) {
+      const m = G.fam[i], sp = A.plateSpot(i);
+      if (m.items.length) miniStack(q, m.items, fam.x + sp[0], fam.y + sp[1], 0.5, false, m.butter);
+      if (m.count > 0) { const ty = fam.y - D - f.h - 30 - Math.max(0, m.tagSp.p - 1) * 30, k = clamp(m.tagSp.p, 0, 1.2); q.save(); q.translate(fam.x + f.x, ty); q.scale(k, k); A.tag(q, 50, 26, PAL.yellow, { edge: 2, blur: 4 }); q.restore(); words(q, String(m.count), fam.x + f.x, ty - 8, 16, { color: PAL.navy, flat: true, straight: true, weight: 0.2 }, px, k); }
+    });
+  });
+  world(q);
+}
+function drawTransit(q, G) {
+  world(q);
+  for (let i = 0; i < G.transit.length; i++) {
+    const t = G.transit[i], u = ease(clamp(t.t / t.dur, 0, 1)), sp = A.plateSpot(t.who), tx = fam.x + sp[0], ty = fam.y + sp[1];
+    const x = t.x0 + (tx - t.x0) * u, y = t.y0 + (ty - t.y0) * u - Math.sin(u * Math.PI) * (portrait ? 60 : 150), k = 1 - 0.5 * u;
+    miniStack(q, t.items, x, y, k, true, u > 0.15);
+  }
+}
+let signFade = 1;
+function drawSign(q) { const c = by.sign; if (signFade <= 0) return; q.globalAlpha = signFade; if (c.sp.p > 0.3 && c.goal) drawShadow(q, c); q.globalAlpha = signFade; drawCard(q, c); q.globalAlpha = 1; q.setTransform(1, 0, 0, 1, 0, 0); }
+
+function drawFx(q, G) {
+  world(q);
+  for (let i = 0; i < G.parts.length; i++) { const p = G.parts[i], a = clamp((p.life - p.age) / 0.25, 0, 1); q.globalAlpha = a; q.fillStyle = p.color; q.save(); q.translate(p.x, p.y); q.rotate(p.rot); const sy = p.flat ? Math.abs(Math.cos(p.age * p.tw)) * 0.9 + 0.1 : 1; q.fillRect(-p.size / 2, -p.size / 2 * sy, p.size, p.size * sy); q.restore(); }
+  q.globalAlpha = 1;
+  for (let i = 0; i < G.pops.length; i++) { const p = G.pops[i], u = p.age / p.life, k = u < 0.12 ? 0.6 + 0.5 * u / 0.12 : 1.1 - 0.1 * Math.min(1, (u - 0.12) / 0.1); q.globalAlpha = clamp((1 - u) / 0.25, 0, 1); words(q, p.text, clamp(p.x, left + 70, left + VW - 70), p.y - u * 46, p.size, { colors: p.colors, color: p.color, weight: 0.23, seed: p.seed, shCol: 'rgba(255,250,236,.95)', edge: 1.5 }, px, k); }
+  q.globalAlpha = 1;
+}
+
+/* ---------- the interface: paper tags hung from the top, and cards that pop up ---------- */
+function tagAt(q, x, y, w, h, col, seed, k) { q.save(); q.translate(x, y); if (k !== undefined) q.scale(k, k); A.tag(q, w, h, col, { seed: seed, edge: 2.4, blur: 7 }); q.restore(); }
+function drawHud(q, G) {
+  ui(q); const VWu = cssW / U, sim = G.sim, show = G.mode === 'play' || G.mode === 'intro' || (G.mode === 'results' && G.resT < 0.4);
+  if (show) {
+    const left5 = sim.left() <= 10.5 && sim.phase === 'play', pulse = left5 ? 1 + 0.06 * Math.sin(G.t * 10) : 1, x0 = 12 + 44, y0 = 12 + 21;
+    q.strokeStyle = 'rgba(38,51,90,.55)'; q.lineWidth = 1.5; [[x0 - 22, 0, x0 - 22, y0 - 14], [x0 + 22, 0, x0 + 22, y0 - 14], [x0 + 104 - 24, 0, x0 + 104 - 24, y0 - 14], [x0 + 104 + 24, 0, x0 + 104 + 24, y0 - 14]].forEach(function (l) { q.beginPath(); q.moveTo(l[0], l[1]); q.lineTo(l[2], l[3]); q.stroke(); });
+    tagAt(q, x0, y0, 88, 42, left5 ? PAL.coral : PAL.cream, 3, pulse);
+    q.strokeStyle = left5 ? PAL.cream : PAL.navy; q.lineWidth = 2.4; q.beginPath(); q.arc(x0 - 25, y0, 9.5, 0, 6.2832); q.moveTo(x0 - 25, y0 - 5.5); q.lineTo(x0 - 25, y0); q.lineTo(x0 - 21, y0 + 2.5); q.stroke();
+    words(q, String(Math.ceil(sim.left())), x0 + 12, y0 - 10, 20, { color: left5 ? PAL.cream : PAL.navy, flat: true, straight: true, weight: 0.19 }, U * dpr);
+    tagAt(q, x0 + 104, y0, 104, 42, PAL.cream, 5);
+    put(q, spr.cake.plain[1][0], x0 + 104 - 28, y0 + 8, 0.21, 0.21);
+    words(q, String(G.shownCakes), x0 + 104 + 14, y0 - 10, 20, { color: PAL.navy, flat: true, straight: true, weight: 0.19 }, U * dpr);
+    if (sim.mult > 1 || G.multT > 0) { const k = 1 + 0.35 * clamp(G.multT / 0.3, 0, 1), mx = VWu - 12 - 46 - 14 - 26; tagAt(q, mx, y0, 52, 38, PAL.yellow, 7, k); words(q, 'x' + sim.mult, mx, y0 - 9, 18, { color: PAL.navy, flat: true, straight: true, weight: 0.2 }, U * dpr, k); }      // beside the pause tag, clear of the console
+  }
+  for (let i = 0; i < G.ui.length; i++) {
+    const b = G.ui[i]; if (b.kind !== 'hud') continue;
+    tagAt(q, b.x, b.y, b.w, b.h, b.focus ? PAL.yellow : PAL.cream, i + 11);
+    q.fillStyle = PAL.navy; q.strokeStyle = PAL.navy; q.lineWidth = 2.2; q.lineCap = 'round';
+    if (b.id === 'pause') { q.fillRect(b.x - 6.5, b.y - 8, 4.5, 16); q.fillRect(b.x + 2, b.y - 8, 4.5, 16); }
+    else { q.beginPath(); q.moveTo(b.x - 10, b.y - 4); q.lineTo(b.x - 5, b.y - 4); q.lineTo(b.x + 1, b.y - 9); q.lineTo(b.x + 1, b.y + 9); q.lineTo(b.x - 5, b.y + 4); q.lineTo(b.x - 10, b.y + 4); q.closePath(); q.fill();
+      if (b.off) { q.strokeStyle = PAL.coral; q.beginPath(); q.moveTo(b.x + 5, b.y - 5); q.lineTo(b.x + 12, b.y + 5); q.moveTo(b.x + 12, b.y - 5); q.lineTo(b.x + 5, b.y + 5); q.stroke(); } else { q.beginPath(); q.arc(b.x + 2, b.y, 7, -0.8, 0.8); q.stroke(); q.beginPath(); q.arc(b.x + 2, b.y, 11.5, -0.8, 0.8); q.stroke(); } }
+  }
+}
+function drawCards(q, G) {
+  ui(q); const VWu = cssW / U, VHu = cssH / U;
+  const pc = G.panel;
+  if (pc && pc.sp.p > 0.02) {
+    const k = clamp(pc.sp.p, 0, 1.3), a = clamp(pc.sp.p * 2.5, 0, 1);
+    q.setTransform(1, 0, 0, 1, 0, 0); q.fillStyle = 'rgba(23,50,58,' + (0.5 * Math.min(1, a)).toFixed(3) + ')'; q.fillRect(0, 0, W, H); ui(q);
+    q.save(); q.translate(pc.x, pc.y + pc.h / 2); q.scale(1, P.foldK(Math.min(k, 1.25), 0)); q.translate(0, -pc.h / 2); q.globalAlpha = a;
+    A.tag(q, pc.w, pc.h, PAL.cream, { seed: 21, edge: 3.2, blur: 16, jit: 3 });
+    for (let i = 0; i < pc.lines.length; i++) { const l = pc.lines[i]; if (l.icon) miniStack(q, l.icon, l.x || 0, l.y - pc.h / 2, l.k, true, true); else words(q, l.text, l.x || 0, l.y - pc.h / 2, l.size, { colors: l.colors, color: l.color || PAL.navy, weight: l.weight || 0.18, seed: i + 2, flat: l.size < 15, straight: l.size < 15 }, U * dpr); }
+    q.restore(); q.globalAlpha = 1;
+  }
+  for (let i = 0; i < G.ui.length; i++) {
+    const b = G.ui[i]; if (b.kind === 'hud') continue;
+    const k = clamp(b.sp ? b.sp.p : 1, 0, 1.3); if (k < 0.03) continue;
+    const bob = b.focus ? 1 + 0.035 * Math.sin(G.t * 6) : 1;
+    q.save(); q.translate(b.x, b.y); q.scale(k * bob, k * bob); q.globalAlpha = clamp(k * 2, 0, 1);
+    if (b.focus) A.tag(q, b.w + 12, b.h + 12, PAL.navy, { seed: i + 5, edge: 0, blur: 6, jit: 2.5 });
+    A.tag(q, b.w, b.h, b.primary ? PAL.coral : PAL.cream, { seed: i + 3, edge: 2.6, blur: b.focus ? 3 : 8 });
+    q.restore(); q.globalAlpha = clamp(k * 2, 0, 1);
+    words(q, b.label, b.x, b.y - b.size / 2, b.size, { color: b.primary ? PAL.cream : PAL.navy, weight: 0.19, flat: b.size < 15, straight: true }, U * dpr, k * bob); q.globalAlpha = 1;
+  }
+  const bn = G.banner;
+  if (bn) { const u = bn.t / bn.life, k = u < 0.14 ? 0.55 + 0.6 * ease(u / 0.14) : 1.15 - 0.15 * Math.min(1, (u - 0.14) / 0.1); q.globalAlpha = clamp((1 - u) / 0.2, 0, 1); const size = Math.min(bn.size, (2 * Math.min(bn.x, VWu - bn.x) - 24) / (P.textWidth(bn.text, 10) / 10)); if (bn.tag) tagAt(q, bn.x, bn.y + size / 2, P.textWidth(bn.text, size) + size * 1.4, size * 1.9, PAL.cream, 9, k); words(q, bn.text, bn.x, bn.y, size, { colors: bn.colors, color: bn.color, weight: 0.2, seed: 4, flat: size < 15 }, U * dpr, k); q.globalAlpha = 1; }
+  const hl = G.hintLine;
+  if (hl && hl.a > 0.02) { const size = Math.min(15, (VWu - 40) / (P.textWidth(hl.text, 10) / 10)), w = P.textWidth(hl.text, size), hx = hl.x || VWu / 2; q.globalAlpha = hl.a; tagAt(q, hx, hl.y, w + 30, size + 20, PAL.cream, 13); words(q, hl.text, hx, hl.y - size / 2, size, { color: PAL.navy, flat: true, straight: true, weight: 0.19 }, U * dpr); q.globalAlpha = 1; }
+  if (G.padLine && (G.mode === 'title' || G.paused)) { const size = Math.min(10, (VWu - 24) / (P.textWidth(G.padLine, 10) / 10)); words(q, G.padLine, VWu / 2, VHu - size - 10, size, { color: PAL.cream, flat: true, straight: true, weight: 0.2 }, U * dpr); }
+}
+
+R.draw = function (G) {
+  if (R.roomStill()) { if (!layerOK) { drawRoom(layer.getContext('2d')); layerOK = true; } g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(layer, 0, 0); }
+  else drawRoom(g);
+  drawPlay(g, G); drawFamily(g, G); drawTransit(g, G); drawSign(g); drawFx(g, G);
+  g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.drawImage(vign, 0, 0, W, H);
+  drawHud(g, G); drawCards(g, G);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+};
+})(globalThis.TC = globalThis.TC || {});
+
+/* Glue: the screens (the sign, the countdown, the breakfast, the result card), the loop, effects, menus and the saved best. */
+(function (TC) {
+'use strict';
+const C = TC.C, R = TC.Stage, P = TC.Paper, A = TC.Art, Sound = TC.Sound, PAL = TC.PAL, clamp = TC.clamp;
+const qs = new URLSearchParams(location.search), num = (k, d) => (qs.has(k) && isFinite(+qs.get(k)) ? +qs.get(k) : d);
+const HARNESS = qs.get('harness') === '1', STORE = 'treadmillcake.v1', STEP = 1 / 120;
+const canvas = document.getElementById('c');
+const spring = (p, size) => new P.FlapSpring({ p: p, size: size });
+const G = TC.G = { mode: 'boot', t: 0, sim: null, paused: false, ui: [], uiSp: {}, focus: 0, input: 'touch', parts: [], pops: [], transit: [], banner: null, hintLine: null, panel: null, boot: null,
+  fam: A.FAM.map(function () { return { cheer: spring(1, 0.2), tagSp: spring(1, 0.14), joy: 0, items: [], eat: 0, count: 0, butter: true, cheerShown: 0 }; }),
+  stackSp: spring(1, 0.14), plateSp: spring(1, 0.13), beltPhase: 0, btnT: 0, multT: 0, guide: 0, hintBtn: 0, shownCakes: 0, lookX: 250, lookY: -200,
+  best: 0, bestCakes: 0, plays: 0, newBest: false, seed: num('seed', (Date.now() % 100000) | 0), rounds: 0, introT: 0, introN: 0, resT: 0, endT: 0, idle: 0, padLine: '', padStatus: 'none', calm: false, lockUntil: 0, res: null };
+let I = null, acc = 0, last = 0, popSeed = 1;
+const pending = { move: 0, press: false };
+
+function load() { try { const d = JSON.parse(localStorage.getItem(STORE) || '{}'); if (d && d.v === 1) { G.best = d.best | 0; G.bestCakes = d.bestCakes | 0; G.plays = d.plays | 0; Sound.setMuted(!!d.muted); } } catch (e) { /* plays fine without it */ } }
+function save() {                                    // read what is there first, so a second tab's better score is not lost
+  try { let d = {}; try { d = JSON.parse(localStorage.getItem(STORE) || '{}') || {}; } catch (e) { d = {}; }
+    localStorage.setItem(STORE, JSON.stringify({ v: 1, best: Math.max(G.best, d.v === 1 ? d.best | 0 : 0), bestCakes: Math.max(G.bestCakes, d.v === 1 ? d.bestCakes | 0 : 0), plays: Math.max(G.plays, d.v === 1 ? d.plays | 0 : 0), muted: Sound.isMuted() })); } catch (e) { /* not kept this time */ }
+}
+if (qs.get('mute') === '1') Sound.setMuted(true);
+try { const mq = window.matchMedia('(prefers-reduced-motion: reduce)'); G.calm = mq.matches; mq.addEventListener('change', function (e) { G.calm = e.matches; }); } catch (e) { G.calm = false; }   // the device asks for less motion: the room is already standing, less confetti
+if (qs.get('still') === '1') G.calm = true;
+
+function newSim() {
+  G.sim = TC.createSim({ seed: G.seed + G.rounds * 101, round: num('round', C.ROUND) });
+  G.parts.length = 0; G.pops.length = 0; G.transit.length = 0; G.banner = null; G.hintLine = null; G.shownCakes = 0; G.endT = 0; G.idle = 0; G.multT = 0; G.btnT = 0; acc = 0;
+  G.fam.forEach(function (m) { m.items = []; m.count = 0; m.joy = 0; m.eat = 0; });
+  G.stackSp = spring(1, 0.14); G.plateSp = spring(1, 0.13);
+  pending.move = 0; pending.press = false;
+}
+function toTitle(first) {
+  newSim(); G.mode = 'title'; G.paused = false; G.panel = null; G.focus = 0; Sound.music(false);
+  if (first) { if (G.calm) { R.pop(true, true); R.sign(true, true); } else { R.pop(false, true); R.sign(false, true); G.boot = { t: 0, popped: false }; } } else R.sign(true);
+  layout(); if (I) I.needRelease();
+}
+function startRound(fresh) {
+  if (fresh) newSim();
+  G.mode = 'intro'; G.introT = 0; G.introN = 0; G.paused = false; G.panel = null; G.hintLine = null; G.rounds++; G.plays++; G.focus = 0; save();
+  R.sign(false, G.calm); if (!G.calm) Sound.play('slap');
+  layout(); I.needRelease();
+}
+function setPaused(p) { if (G.mode !== 'play' && G.mode !== 'intro' && p) return; G.paused = p; G.focus = 0; Sound.music(!p && G.mode === 'play' && !HARNESS); layout(); I.needRelease(); I.clear(); pending.move = 0; pending.press = false; }
+
+/* ---------- effects ---------- */
+function bits(x, y, n, colors, sp, up, flat) {
+  if (G.calm) n = Math.ceil(n / 3);
+  for (let k = 0; k < n; k++) {
+    const a = up ? -Math.PI * (0.15 + 0.7 * Math.random()) : Math.random() * 6.283, s = sp * (0.35 + 0.65 * Math.random());
+    G.parts.push({ x: x + (Math.random() - 0.5) * 20, y: y, vx: Math.cos(a) * s, vy: Math.sin(a) * s, g: flat ? 520 : 1100, age: 0, life: (flat ? 0.9 : 0.4) + Math.random() * 0.5, color: colors[(Math.random() * colors.length) | 0], size: (flat ? 6 : 3) + Math.random() * 4, rot: Math.random() * 6.283, vr: (Math.random() - 0.5) * 9, flat: !!flat, tw: 6 + Math.random() * 8 });
+  }
+  if (G.parts.length > 220) G.parts.splice(0, G.parts.length - 220);
+}
+function pop(x, y, text, colors, size, life) { G.pops.push({ x: x, y: y, text: text, colors: Array.isArray(colors) ? colors : [colors], size: size, age: 0, life: life || 0.95, seed: popSeed++ }); if (G.pops.length > 10) G.pops.shift(); }
+function banner(text, colors, life, size, tag) { const v = R.view(), VWu = v.cssW / v.U; G.banner = { text: text, colors: Array.isArray(colors) ? colors : [colors], t: 0, life: life, size: size, x: clamp((250 - v.left) * v.S / v.U, Math.min(170, VWu / 2), Math.max(VWu / 2, VWu - 170)), y: Math.max(64, (-330 - v.top) * v.S / v.U - size / 2), tag: tag !== false }; }      // over the window, where the cakes fly
+const CRUMB = ['#f2c877', '#dc9743', '#f3d290'];
+function events() {
+  const sim = G.sim, ev = sim.events;
+  for (let i = 0; i < ev.length; i++) {
+    const e = ev[i];
+    switch (e.type) {
+      case 'press': G.btnT = 0.12; Sound.play(e.ok ? 'press' : 'full'); break;
+      case 'squirt': Sound.play('squirt'); break;
+      case 'launch': Sound.play('launch', e); break;
+      case 'catch':
+        G.stackSp.kick(-(1.3 + e.n * 0.12));
+        if (e.kind === 'burnt') { Sound.play('yuck'); pop(e.x, e.y - 40, 'YUCK', '#5d463d', 24); bits(e.x, e.y, 6, ['#56403a', '#35251f'], 150, true); }
+        else { Sound.play('catch', e); bits(e.x, e.y, e.neat ? 6 : 3, e.neat ? ['#fff6c8', PAL.yellow, '#f2c877'] : CRUMB, e.neat ? 190 : 120, true); if (e.kind === 'gold') { Sound.play('gold'); pop(e.x, e.y - 40, 'GOLD', ['#f0ae22', '#dc8f35'], 26); } }
+        break;
+      case 'clip': Sound.play('clip'); break;
+      case 'miss': Sound.play('miss'); bits(e.x, e.y - 4, 7, CRUMB, 170, true); G.fam.forEach(function (m) { m.joy = Math.min(m.joy, 0); }); break;
+      case 'dodge': Sound.play('dodge'); pop(e.x, e.y - 30, 'PHEW', PAL.teal, 20, 0.7); break;
+      case 'dump': Sound.play('dump', e); pop(e.x, e.y - 50, 'WHOOPS', PAL.coral, 28, 1.1); bits(e.x, e.y, 9, CRUMB, 240, true); break;
+      case 'thud': Sound.play('thud'); bits(e.x, e.y - 4, 4, CRUMB, 130, true); break;
+      case 'mult': if (e.n > e.was) { Sound.play('mult', e); G.multT = 0.3; pop(sim.topX(), sim.topY() - 60, 'x' + e.n, [PAL.navy, PAL.coral], 30, 0.9); } else if (e.was > 1) Sound.play('lost'); break;
+      case 'serve':
+        G.transit.push({ items: e.items.map(function (c, k) { return { w: c.w, kind: c.kind, dx: c.dx, id: k }; }), x0: e.x, y0: C.PLATE_Y, who: e.who, t: 0, dur: G.calm ? 0.5 : 0.8, pts: e.pts, tidy: e.tidy, good: e.good });
+        G.plateSp = spring(0, 0.13); G.plateSp.set(1); G.stackSp = spring(1, 0.14);
+        Sound.play('serve', e); pop(e.x, C.PLATE_Y - e.n * C.T - 46, '+' + e.pts, [PAL.coral, PAL.navy], 36, 1.2);
+        if (e.tidy) pop(e.x, C.PLATE_Y - e.n * C.T - 92, 'TIDY STACK!', A.LETTERS, 30, 1.4);
+        break;
+      case 'tick': Sound.play('tick'); break;
+      case 'bell': Sound.play('bell'); Sound.music(false); banner('LAST CAKES!', A.LETTERS, 1.6, 30); break;
+      default: break;
+    }
+  }
+  ev.length = 0;
+}
+function arrive(t) {
+  const m = G.fam[t.who]; m.items = t.items.slice(); m.count += t.good; m.joy = 1.4; m.eat = 0.7; m.butter = true; m.cheer.kick(3.2); m.tagSp = spring(0, 0.14); m.tagSp.set(1);
+  G.shownCakes += t.good; R.kick('person' + t.who, 1.8);
+  const v = R.view(), sp = A.plateSpot(t.who); bits(v.fam.x + sp[0], v.fam.y + sp[1] - 40, t.tidy ? 26 : 14, A.confetti, 300, true, true); Sound.play('yum');
+}
+function effects(dt) {
+  for (let i = G.parts.length - 1; i >= 0; i--) { const q = G.parts[i]; q.age += dt; if (q.age >= q.life) { G.parts.splice(i, 1); continue; } q.vy += q.g * dt; if (q.flat) { q.vx *= 1 - 1.6 * dt; q.vy = Math.min(q.vy, 190); } q.x += q.vx * dt; q.y += q.vy * dt; q.rot += q.vr * dt; }
+  for (let i = G.pops.length - 1; i >= 0; i--) { const q = G.pops[i]; q.age += dt; if (q.age >= q.life) G.pops.splice(i, 1); }
+  const b = G.banner; if (b) { b.t += dt; if (b.t >= b.life) G.banner = null; }
+  for (let i = G.transit.length - 1; i >= 0; i--) { const t = G.transit[i]; t.t += dt; if (t.t >= t.dur) { G.transit.splice(i, 1); arrive(t); } }
+  G.fam.forEach(function (m) {
+    m.cheer.step(dt); m.tagSp.step(dt); m.joy = Math.max(0, m.joy - dt * 0.8);
+    if (m.items.length) { m.eat -= dt; if (m.eat <= 0) { m.items.pop(); m.butter = false; m.eat = 0.42; Sound.play('munch'); } }
+  });
+  G.stackSp.step(dt); G.plateSp.step(dt);
+  if (G.btnT > 0) G.btnT -= dt; if (G.multT > 0) G.multT -= dt;
+  for (const id in G.uiSp) { const s = G.uiSp[id]; if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0) s.set(1); } s.step(dt); }
+  if (G.panel) G.panel.sp.step(dt);
+}
+
+/* ---------- screens ---------- */
+function hintText() { return G.input === 'pad' ? 'ANY BUTTON FOR A CAKE. STICK SLIDES THE PLATE.' : G.input === 'keys' ? 'SPACE FOR A CAKE. ARROWS SLIDE THE PLATE.' : G.input === 'mouse' ? 'CLICK FOR A CAKE. DRAG TO SLIDE THE PLATE.' : 'TAP FOR A CAKE. DRAG TO SLIDE THE PLATE.'; }
+function updTitle(dt) {
+  const b = G.boot;
+  if (b) { b.t += dt; if (!b.popped && b.t > 0.35) { b.popped = true; R.pop(true); } if (b.t > 1.5) { G.boot = null; R.sign(true); layout(); } }
+  G.sim.step(dt, { move: pending.move }); pending.move = 0; pending.press = false; G.sim.events.length = 0;
+  G.beltPhase += G.sim.v * dt; G.lookX = G.sim.plateX; G.lookY = -120;
+}
+function updIntro(dt) {
+  G.introT += dt; const beats = [[0.3, 'READY', 'ready'], [1.0, 'SET', 'ready'], [1.7, 'CAKE!', 'go']];
+  while (G.introN < 3 && G.introT >= beats[G.introN][0]) { const q = beats[G.introN++]; banner(q[1], A.LETTERS, G.introN === 3 ? 0.9 : 0.65, G.introN === 3 ? 64 : 48, false); Sound.play(q[2]); }
+  G.sim.step(dt, { move: pending.move }); pending.move = 0; pending.press = false; G.sim.events.length = 0; G.beltPhase += G.sim.v * dt;
+  if (G.introT >= 1.7) { G.mode = 'play'; G.sim.start(); if (!HARNESS) Sound.music(true); if (G.plays <= 2) G.hintLine = { text: hintText(), a: 0, t: 0, y: 84 }; layout(); }
+}
+function updPlay(dt) {
+  const sim = G.sim; acc += dt; let n = 0;
+  while (acc >= STEP && n++ < 14) {
+    acc -= STEP; sim.step(STEP, { move: pending.move, press: pending.press }); pending.move = 0; pending.press = false;
+    if (sim.events.length) events();
+  }
+  if (n >= 14) acc = 0;                               // a very slow frame: the breakfast slows down rather than skipping ahead
+  G.beltPhase += sim.v * dt;
+  let look = null; for (let i = 0; i < sim.air.length; i++) if (!look || sim.air[i].y > look.y) look = sim.air[i];
+  G.lookX += ((look ? look.x : sim.plateX) - G.lookX) * Math.min(1, dt * 10); G.lookY += ((look ? look.y : -140) - G.lookY) * Math.min(1, dt * 10);
+  G.idle += dt; const wantBtn = sim.phase === 'play' && G.idle > 3.2 && sim.orders + sim.belt.length + sim.air.length === 0 ? 1 : 0; G.hintBtn += (wantBtn - G.hintBtn) * Math.min(1, dt * 6);
+  G.guide += ((G.plays <= 2 && sim.time < 18 ? 1 : 0) - G.guide) * Math.min(1, dt * 4);
+  const h = G.hintLine; if (h) { h.t += dt; h.a += ((h.t < 7 && sim.caught < 3 ? 1 : 0) - h.a) * Math.min(1, dt * 5); if (h.t > 8 && h.a < 0.02) G.hintLine = null; }
+  if (sim.stopped()) { G.endT += dt; if (G.endT > 1.3 && !G.transit.length) results(); }
+}
+function results() {
+  const sim = G.sim; G.mode = 'results'; G.resT = 0; G.hintLine = null; G.guide = 0; G.hintBtn = 0;
+  G.newBest = sim.score > G.best && sim.score > 0; if (G.newBest) G.best = sim.score; if (sim.cakes > G.bestCakes) G.bestCakes = sim.cakes; save();
+  G.res = { cakes: sim.cakes, score: sim.score, stacks: sim.stacks, tidy: sim.tidy, told: false, shown: false };
+  G.shownCakes = sim.cakes; G.lockUntil = G.t + 1.1; G.focus = 0; Sound.music(false); layout(); I.needRelease();
+}
+function updResults(dt) {
+  G.resT += dt; G.sim.step(dt, {}); G.sim.events.length = 0;
+  if (G.resT > 0.9 && G.newBest && !G.res.told) { G.res.told = true; Sound.play('best'); const v = R.view(); bits(v.left + v.VW / 2, v.top + v.VH * 0.2, 30, A.confetti, 420, false, true); }
+  if (G.resT > 1.0 && !G.res.shown) { G.res.shown = true; G.fam.forEach(function (m) { m.joy = 2.2; m.cheer.kick(3); }); layout(); } else if (G.resT < 1.0) layout();
+  G.lookX = 250; G.lookY = -300;
+}
+
+/* ---------- menus: paper tags, hit by touch, walked by keys and controller ---------- */
+const isMenu = function () { return G.paused || G.mode === 'title' || G.mode === 'results'; };
+const isPlaying = function () { return (G.mode === 'play') && !G.paused; };
+function panel(kind, x, y, w, h, lines) { const old = G.panel; G.panel = { kind: kind, x: x, y: y, w: w, h: h, lines: lines, sp: old && old.kind === kind ? old.sp : spring(G.calm ? 1 : 0, 0.3) }; G.panel.sp.set(1); }
+function layout() {
+  const v = R.view(), VWu = v.cssW / v.U, VHu = v.cssH / v.U, ui = [], land = VWu > VHu * 1.15, small = 50 / v.U;
+  const B = function (id, label, x, y, size, primary) { const w = P.textWidth(label, size) + size * 1.9, h = size * 2.3; ui.push({ id: id, kind: 'card', label: label, x: x, y: y, size: size, w: w, h: h, tw: Math.max(w, small), th: Math.max(h, small), primary: !!primary }); return w; };
+  const Hb = function (id, x, off) { ui.push({ id: id, kind: 'hud', x: x, y: 33, w: 46, h: 42, tw: Math.max(52, small), th: Math.max(50, small), off: !!off }); };
+  const fit = function (text, size, room) { return Math.min(size, room / (P.textWidth(text, 10) / 10)); };
+  if (G.paused) {
+    const gap = Math.max(60, small + 8), y0 = land ? 44 : VHu * 0.2;
+    panel('pause', VWu / 2, y0, 210, 62, [{ text: 'PAUSED', y: 18, size: 26, colors: A.LETTERS }]);
+    B('resume', 'KEEP GOING', VWu / 2, y0 + 30 + gap * 0.72, 20, true); B('again', 'START OVER', VWu / 2, y0 + 30 + gap * 1.72, 16); B('sound', Sound.isMuted() ? 'SOUND IS OFF' : 'SOUND IS ON', VWu / 2, y0 + 30 + gap * 2.72, 16); B('title', 'QUIT', VWu / 2, y0 + 30 + gap * 3.72, 16);
+  } else if (G.mode === 'title') {
+    Hb('sound', VWu - 12 - 23, Sound.isMuted());
+    if (!G.boot) {
+      const lab = G.input === 'pad' ? 'PRESS ANY BUTTON' : G.input === 'keys' ? 'PRESS SPACE' : G.input === 'mouse' ? 'CLICK TO START' : 'TAP TO START';
+      const sx = clamp((240 - v.left) * v.S / v.U, 120, VWu - 120), sy = Math.min(VHu - 40, (96 - v.top) * v.S / v.U);
+      B('start', lab, sx, sy, 17, true);
+      if (G.bestCakes > 0) {                        // the best so far, on a tag at the top, clear of the sound button
+        const txt = 'BEST: ' + G.bestCakes + (G.bestCakes === 1 ? ' CAKE' : ' CAKES') + (land ? ', ' + G.best + ' POINTS' : ''), hw = (P.textWidth(txt, 15) + 30) / 2;
+        G.hintLine = { text: txt, a: 1, t: 0, y: 33, x: Math.max(hw + 8, VWu - 12 - 52 - 12 - hw) };
+      } else G.hintLine = null;
+    }
+    G.panel = null;
+  } else if (G.mode === 'play' || G.mode === 'intro') {
+    Hb('pause', VWu - 12 - 23); G.panel = null;
+  } else if (G.mode === 'results') {
+    const r = G.res, w = Math.min(330, VWu - 20), h = 222, py = land ? 12 + h / 2 : Math.max(12 + h / 2, VHu * 0.34), u = clamp((G.resT - 0.25) / 0.7, 0, 1), e = 1 - Math.pow(1 - u, 3), cakes = Math.round(r.cakes * e), score = Math.round(r.score * e);
+    const icon = []; for (let k = 0; k < Math.min(5, Math.max(1, Math.ceil(cakes / 8))); k++) icon.push({ w: C.SIZES[1], kind: 'plain', dx: [0, 4, -3, 2, -1][k], id: k });
+    panel('results', VWu / 2, py, w, h, [
+      { text: 'BREAKFAST IS SERVED', y: 16, size: fit('BREAKFAST IS SERVED', 17, w - 36), colors: A.LETTERS },
+      { icon: icon, x: -w / 2 + 70, y: 124, k: 0.5 },
+      { text: String(cakes), x: 40, y: 46, size: 56, colors: ['#dc8f35', '#c9782a', '#e2a04a'], weight: 0.2 },
+      { text: r.cakes === 1 ? 'CAKE' : 'CAKES', x: 40, y: 112, size: 17, color: PAL.navy },
+      { text: r.stacks + (r.stacks === 1 ? ' FULL STACK, ' : ' FULL STACKS, ') + r.tidy + ' TIDY', y: 146, size: fit('8 FULL STACKS, 8 TIDY', 12, w - 40), color: PAL.navy },
+      { text: score + ' POINTS', y: 168, size: 17, color: PAL.coral },
+      { text: G.newBest ? 'A NEW BEST!' : 'BEST: ' + G.best, y: 196, size: 11, color: G.newBest ? PAL.teal : PAL.navy }
+    ]);
+    if (r.shown) { const wa = P.textWidth('MORE CAKES', 19) + 19 * 1.9, wd = P.textWidth('DONE', 16) + 16 * 1.9, x0 = VWu / 2 - (wa + wd + 16) / 2, by = Math.min(VHu - 30, py + h / 2 + 36); B('again', 'MORE CAKES', x0 + wa / 2, by, 19, true); B('title', 'DONE', x0 + wa + 16 + wd / 2, by, 16); }
+  }
+  const menu = isMenu(), keys = G.input === 'keys' || G.input === 'pad', cardsN = ui.filter(function (b) { return b.kind === 'card'; }).length;
+  G.focus = clamp(G.focus, 0, Math.max(0, cardsN - 1));
+  let ci = 0; const seen = {};
+  for (let i = 0; i < ui.length; i++) { const b = ui[i]; if (b.kind !== 'card') continue; b.focus = menu && (keys || b.id === 'start') && ci === G.focus; seen[b.id] = 1;
+    if (!G.uiSp[b.id]) { const s = G.uiSp[b.id] = spring(G.calm ? 1 : 0, 0.13); if (!G.calm) s.wait = 0.02 + ci * 0.07; } b.sp = G.uiSp[b.id]; ci++; }
+  for (const id in G.uiSp) if (!seen[id]) delete G.uiSp[id];
+  G.ui = ui;
+}
+function press(b, src) {              // b: the button under the pointer, or null for "confirm" (a key, a controller button, a tap on open paper)
+  if (G.boot) { R.pop(true, true); R.sign(true, true); G.boot = null; layout(); return; }
+  if (!b) {
+    if (G.mode === 'title' && !G.paused) { startRound(false); return; }
+    if (src === 'pointer') return;
+    b = G.ui.filter(function (q) { return q.kind === 'card'; })[G.focus]; if (!b) return;
+  }
+  if (G.mode === 'results' && G.t < G.lockUntil) return;
+  Sound.play('ui');
+  if (b.id === 'sound') { Sound.setMuted(!Sound.isMuted()); save(); layout(); }
+  else if (b.id === 'start') startRound(false);
+  else if (b.id === 'pause') setPaused(true);
+  else if (b.id === 'resume') setPaused(false);
+  else if (b.id === 'again') { G.paused = false; startRound(true); }
+  else if (b.id === 'title') toTitle(false);
+}
+const host = {
+  unlock: function () { Sound.unlock(); },
+  view: R.view, menu: isMenu, playing: isPlaying,
+  uiAt: function (cx, cy) { const U = R.view().U, x = cx / U, y = cy / U; for (let i = G.ui.length - 1; i >= 0; i--) { const b = G.ui[i]; if (Math.abs(x - b.x) <= b.tw / 2 + 3 && Math.abs(y - b.y) <= b.th / 2 + 3) return b; } return null; },
+  press: press,
+  hot: function (cx, cy) { const v = R.view(), x = v.left + cx / v.S, y = v.top + cy / v.S; return Math.abs(x - A.CONSOLE.x) < 78 && Math.abs(y - A.CONSOLE.y) < 64; },
+  act: function () { if (isPlaying()) { pending.press = true; G.idle = 0; } },
+  focus: function (d) { const n = G.ui.filter(function (q) { return q.kind === 'card'; }).length; if (!n) return; G.focus = (G.focus + d + n) % n; Sound.play('ui'); layout(); },
+  back: function () { if (G.paused) setPaused(false); else if (G.mode === 'results' && G.t >= G.lockUntil) toTitle(false); },
+  pause: function () { if (G.mode === 'play' || G.mode === 'intro') setPaused(!G.paused); },
+  mute: function () { Sound.setMuted(!Sound.isMuted()); save(); layout(); },
+  mode: function (m) { G.input = m; if (G.hintLine && G.mode === 'play') G.hintLine.text = hintText(); layout(); },
+  padChanged: function () { G.padLine = I ? I.padLine() : ''; G.padStatus = I ? I.pad.status : 'none'; },
+  padLost: function () { if (isPlaying() || G.mode === 'intro') setPaused(true); }
+};
+
+/* ---------- loop ---------- */
+function tick(dt) {
+  G.t += dt;
+  const started = R.step(dt); if (started.length && !G.calm) Sound.play(started.indexOf('sign') >= 0 && G.mode === 'intro' ? 'ui' : 'paper', { big: started.indexOf('wall') >= 0 });
+  pending.move += I.frame(dt);
+  if (G.paused) { pending.move = 0; pending.press = false; if (G.panel) G.panel.sp.step(dt); for (const id in G.uiSp) { const s = G.uiSp[id]; if (s.wait > 0) { s.wait -= dt; if (s.wait <= 0) s.set(1); } s.step(dt); } Sound.belt(0, false); return; }
+  if (G.mode === 'title') updTitle(dt); else if (G.mode === 'intro') updIntro(dt); else if (G.mode === 'play') updPlay(dt); else if (G.mode === 'results') updResults(dt);
+  effects(dt);
+  Sound.belt(G.sim.v, G.mode === 'play' || G.mode === 'intro');
+}
+let slow = 0, fast = 0;
+function frame(ts) {
+  const now = ts / 1000, raw = now - last, dt = Math.min(0.05, Math.max(0, raw)); last = now;
+  if (!HARNESS && G.mode === 'play' && !G.paused && raw < 0.2) {                 // frames running slow for a second and a half: draw at a lower resolution
+    if (raw > 0.0215) { slow++; fast = 0; } else if (++fast > 20) slow = 0;
+    if (slow > 90) { slow = 0; const q = R.view().quality; if (q > 0.56) { R.setQuality(q - 0.15); layout(); } }
+  }
+  I.poll(ts);
+  if (!HARNESS) tick(dt);
+  R.draw(G);
+  requestAnimationFrame(frame);
+}
+function boot() {
+  R.init(canvas); load();
+  I = TC.makeInput(canvas, host); G.input = I.mode;
+  toTitle(true);
+  window.addEventListener('resize', function () { R.resize(); layout(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden && (isPlaying() || G.mode === 'intro')) setPaused(true); });
+  window.addEventListener('blur', function () { if ((isPlaying() || G.mode === 'intro') && !HARNESS) setPaused(true); });
+  /* a handle for the tests (and for tuning from the console) */
+  window.__game = {
+    G: G, C: C, view: R.view,
+    state: function () { const s = G.sim; return { mode: G.mode, paused: G.paused, input: G.input, phase: s.phase, time: s.time, left: s.left(), score: s.score, cakes: s.cakes, stacks: s.stacks, tidy: s.tidy, caught: s.caught, missed: s.missed, dumped: s.dumped, mult: s.mult, streak: s.streak,
+      plateX: s.plateX, target: s.target, stack: s.stack.length, belt: s.belt.length, air: s.air.length, orders: s.orders, v: s.v, presses: s.presses, ui: G.ui.map(function (b) { return b.id; }), focus: G.focus, best: G.best, bestCakes: G.bestCakes, muted: Sound.isMuted(), pad: I.pad.status, sound: Sound.state(),
+      fam: G.fam.map(function (m) { return m.count; }), shown: G.shownCakes, roomStill: R.roomStill(), roomUp: R.roomUp(), sign: R.signP(), panel: G.panel ? G.panel.kind : '', boot: !!G.boot, transit: G.transit.length }; },
+    buttons: function () { const U = R.view().U; return G.ui.map(function (b) { return { id: b.id, x: b.x * U, y: b.y * U, w: b.tw * U, h: b.th * U }; }); },
+    advance: function (sec, step) { let t = 0; const d = step || 1 / 60; while (t < sec - 1e-9) { I.poll(performance.now()); tick(d); t += d; } R.draw(G); return window.__game.state(); },
+    cake: function () { pending.press = true; G.idle = 0; }, slide: function (x) { pending.move += x - G.sim.target; }, draw: function () { R.draw(G); },
+    bot: function (sec, opt) { const b = TC.makeBot(G.sim, opt || {}); let t = 0; const d = 1 / 60; while (t < sec && G.mode === 'play') { const o = b(d); if (o.target !== undefined) pending.move += o.target - G.sim.target; if (o.press) { pending.press = true; G.idle = 0; } I.poll(performance.now()); tick(d); t += d; } R.draw(G); return window.__game.state(); }
+  };
+  last = performance.now() / 1000; requestAnimationFrame(frame);
+}
+boot();
+})(globalThis.TC = globalThis.TC || {});
+
+</script>
+</body>
+</html>

@@ -1,5 +1,5 @@
 /* McNamara Arcade — Network-First Offline Service Worker */
-const CACHE_NAME = 'mcnamara-arcade-v1';
+const CACHE_NAME = 'mcnamara-arcade-v2';
 
 const CORE_ASSETS = [
   './',
@@ -10,6 +10,10 @@ const CORE_ASSETS = [
 ];
 
 const GAME_ASSETS = [
+  './pocket-bowl/index.html',
+  './king-of-the-preppies/classic/index.html',
+  './king-of-the-preppies/index.html',
+  './golden-hour-california/index.html',
   './beans-musical-fruit/index.html',
   './brainiac/index.html',
   './canyon-ball/index.html',

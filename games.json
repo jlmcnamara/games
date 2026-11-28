@@ -1,0 +1,400 @@
+{
+  "$comment": "McNamara Arcade catalog. One entry per game. See ADDING-GAMES.md. The launcher and the offline worker both read this file.",
+  "version": 1,
+  "featured": "whistler",
+  "shelves": [
+    {
+      "id": "kids",
+      "title": "Kids and family"
+    },
+    {
+      "id": "sports",
+      "title": "Sports"
+    },
+    {
+      "id": "adventure",
+      "title": "Adventures"
+    },
+    {
+      "id": "party",
+      "title": "Party, music and duels"
+    },
+    {
+      "id": "puzzles",
+      "title": "Puzzles and builders"
+    }
+  ],
+  "games": [
+    {
+      "slug": "whistler",
+      "title": "Whistler Winter Games",
+      "shelf": "sports",
+      "kind": "3D winter sports",
+      "tagline": "Eight events across Whistler and the Callaghan Valley, from bobsled and ski jump to curling and ski ballet.",
+      "updated": "2026-11-27",
+      "poster": "posters/whistler.webp",
+      "backdrop": "posters/whistler-wide.webp",
+      "tint": "#2d0f11",
+      "accent": "#bf313d"
+    },
+    {
+      "slug": "roof-club",
+      "title": "Brewery Roof Club",
+      "shelf": "sports",
+      "kind": "3D pickleball",
+      "tagline": "Rooftop pickleball at the Brewery Arts Complex. Start at golden hour and finish under the lights.",
+      "poster": "posters/roof-club.webp",
+      "backdrop": "posters/roof-club-wide.webp",
+      "tint": "#1c2d21",
+      "accent": "#69bf84"
+    },
+    {
+      "slug": "roof-run",
+      "title": "Brewery Roof Run",
+      "shelf": "sports",
+      "kind": "3D parkour",
+      "tagline": "Vault and wall-run from the Brewery court to the smokestack catwalk, then beat your best time.",
+      "poster": "posters/roof-run.webp",
+      "backdrop": "posters/roof-run-wide.webp",
+      "tint": "#2d1b0f",
+      "accent": "#f38741"
+    },
+    {
+      "slug": "canyon-ball-claude",
+      "title": "Canyon Ball",
+      "shelf": "sports",
+      "kind": "3D baseball",
+      "players": [
+        1,
+        2
+      ],
+      "tagline": "Bishop Canyon baseball in 3D: tee-ball, a three-inning ballgame, head-to-head and the Snack Race.",
+      "poster": "posters/canyon-ball-claude.webp",
+      "backdrop": "posters/canyon-ball-claude-wide.webp",
+      "tint": "#2d1b0e",
+      "accent": "#dd7c33"
+    },
+    {
+      "slug": "canyon-ball",
+      "title": "Canyon Ball NELA",
+      "shelf": "sports",
+      "kind": "Neighborhood baseball",
+      "tagline": "The original golden-hour rally: six batters, tee-ball or timed pitching.",
+      "poster": "posters/canyon-ball.webp",
+      "backdrop": "posters/canyon-ball-wide.webp",
+      "tint": "#2d2113",
+      "accent": "#e5a151"
+    },
+    {
+      "slug": "corked-screw",
+      "title": "Corked Screw",
+      "shelf": "sports",
+      "kind": "3D waterslide racer",
+      "tagline": "Bank the walls, dodge pool junk and corkscrew all the way to the deep end.",
+      "poster": "posters/corked-screw.webp",
+      "backdrop": "posters/corked-screw-wide.webp",
+      "tint": "#272d0f",
+      "accent": "#d4fb42"
+    },
+    {
+      "slug": "hollow-reach",
+      "title": "Hollow Reach",
+      "shelf": "adventure",
+      "kind": "Frontier mystery",
+      "tagline": "Explore the town beneath. Bargain with a fox, ring the old bell and ride the ghost train.",
+      "poster": "posters/hollow-reach.webp",
+      "backdrop": "posters/hollow-reach-wide.webp",
+      "tint": "#05262d",
+      "accent": "#039ebf"
+    },
+    {
+      "slug": "dragons-lair-26",
+      "title": "Dragon’s Lair ’26",
+      "shelf": "adventure",
+      "kind": "Cinematic action",
+      "tagline": "The Last Ember. Read the danger, make your move and stay in one piece.",
+      "poster": "posters/dragons-lair-26.webp",
+      "backdrop": "posters/dragons-lair-26-wide.webp",
+      "tint": "#2d1a0c",
+      "accent": "#bf6725"
+    },
+    {
+      "slug": "tunnel-to-china",
+      "title": "Tunnel to China",
+      "shelf": "adventure",
+      "kind": "3D beach adventure",
+      "players": [
+        1,
+        2
+      ],
+      "tagline": "A day at El Pescador: dig in wet sand, haul buckets and channel the waves before sunset.",
+      "poster": "posters/tunnel-to-china.webp",
+      "backdrop": "posters/tunnel-to-china-wide.webp",
+      "tint": "#2d1f13",
+      "accent": "#e49452"
+    },
+    {
+      "slug": "cozy-hut",
+      "title": "Cozy Hut",
+      "shelf": "adventure",
+      "kind": "3D snow world",
+      "tagline": "A hand-drawn mountain. Gather wood and snacks with Pip the bird, toast marshmallows and sled home.",
+      "poster": "posters/cozy-hut.webp",
+      "backdrop": "posters/cozy-hut-wide.webp",
+      "tint": "#16182d",
+      "accent": "#545cbf"
+    },
+    {
+      "slug": "wheres-my-gate",
+      "title": "Where’s My Gate?",
+      "shelf": "adventure",
+      "kind": "Airport comedy",
+      "tagline": "You landed at LAX, allegedly. Now taxi to the gate.",
+      "poster": "posters/wheres-my-gate.webp",
+      "backdrop": "posters/wheres-my-gate-wide.webp",
+      "tint": "#2d2714",
+      "accent": "#d2b052"
+    },
+    {
+      "slug": "liegenkrieg",
+      "title": "Liegenkrieg",
+      "shelf": "adventure",
+      "kind": "Resort comedy",
+      "tagline": "All inclusive. Dawn sunbed raids, beach parties and a dash for the airport coach.",
+      "poster": "posters/liegenkrieg.webp",
+      "backdrop": "posters/liegenkrieg-wide.webp",
+      "tint": "#2d160a",
+      "accent": "#da5d1d"
+    },
+    {
+      "slug": "brainiac",
+      "title": "Brainiac",
+      "shelf": "party",
+      "kind": "Plasma duel",
+      "players": [
+        1,
+        2
+      ],
+      "tagline": "Jax and Quinn charge up on a plasma globe. Hold, release and shield, solo or head to head.",
+      "poster": "posters/brainiac.webp",
+      "backdrop": "posters/brainiac-wide.webp",
+      "tint": "#141b2d",
+      "accent": "#4968bf"
+    },
+    {
+      "slug": "teed-off",
+      "title": "Tee’d Off",
+      "shelf": "party",
+      "kind": "Graphic tee brawler",
+      "players": [
+        1,
+        2
+      ],
+      "tagline": "Battle of the graphic tees: an eight-tee fight night or a two-player heat-press brawl for the Golden Hanger.",
+      "poster": "posters/teed-off.webp",
+      "backdrop": "posters/teed-off-wide.webp",
+      "tint": "#242d24",
+      "accent": "#6abf69"
+    },
+    {
+      "slug": "fat-chance",
+      "title": "Fat Chance",
+      "shelf": "party",
+      "kind": "3D game show",
+      "tagline": "The messiest game show on TV. Bounce on jello, belly-slide cakes and race for the Golden Spoon.",
+      "poster": "posters/fat-chance.webp",
+      "backdrop": "posters/fat-chance-wide.webp",
+      "tint": "#2d1d0d",
+      "accent": "#ee9032"
+    },
+    {
+      "slug": "side-door-1990",
+      "title": "Side Door ’90",
+      "shelf": "party",
+      "kind": "Rhythm game",
+      "tagline": "New York, 1990. Build the groove across six rooms and take the block.",
+      "poster": "posters/side-door-1990.webp",
+      "backdrop": "posters/side-door-1990-wide.webp",
+      "tint": "#2d2115",
+      "accent": "#c18650"
+    },
+    {
+      "slug": "beans-musical-fruit",
+      "title": "Beans! The Musical Fruit",
+      "shelf": "party",
+      "kind": "Musical arcade",
+      "tagline": "Eat beans, toot to fly and mind your table manners across three chaotic dinner courses.",
+      "poster": "posters/beans-musical-fruit.webp",
+      "backdrop": "posters/beans-musical-fruit-wide.webp",
+      "tint": "#2d120b",
+      "accent": "#d54922"
+    },
+    {
+      "slug": "tagesgaehn",
+      "title": "Tagesgähn",
+      "shelf": "party",
+      "kind": "3D couch comedy",
+      "tagline": "Survive fifteen minutes of the 8 pm news without anyone noticing you nodding off.",
+      "poster": "posters/tagesgaehn.webp",
+      "backdrop": "posters/tagesgaehn-wide.webp",
+      "tint": "#2d1422",
+      "accent": "#bf4a8b"
+    },
+    {
+      "slug": "palm-springs",
+      "title": "Palm Springs",
+      "shelf": "party",
+      "kind": "Design trivia",
+      "tagline": "Nice lines, big egos. Inspect desert-modern landmarks and outsmart the design snobs.",
+      "poster": "posters/palm-springs.webp",
+      "backdrop": "posters/palm-springs-wide.webp",
+      "tint": "#252b2d",
+      "accent": "#69a5bf"
+    },
+    {
+      "slug": "map-room",
+      "title": "All Hands",
+      "shelf": "puzzles",
+      "kind": "3D chart puzzle",
+      "players": [
+        1,
+        4
+      ],
+      "tagline": "The Map Room. Roll a brass ball across sea charts of familiar waters, crack three brainteasers and open the vault.",
+      "poster": "posters/map-room.webp",
+      "backdrop": "posters/map-room-wide.webp",
+      "tint": "#2d2518",
+      "accent": "#bf995b"
+    },
+    {
+      "slug": "opening-day",
+      "title": "Opening Day",
+      "shelf": "puzzles",
+      "kind": "Traffic sim",
+      "tagline": "Run the Chavez Ravine traffic desk and get every fan seated before first pitch at 7:10.",
+      "poster": "posters/opening-day.webp",
+      "backdrop": "posters/opening-day-wide.webp",
+      "tint": "#2d2d2d",
+      "accent": "#bf6969"
+    },
+    {
+      "slug": "sugarfin",
+      "title": "Sugarfin",
+      "shelf": "puzzles",
+      "kind": "3D fishing kitchen",
+      "tagline": "Fish, cook, mutate. Reel in weird candy fish, sear them, sample their DNA and dip them in sugar.",
+      "poster": "posters/sugarfin.webp",
+      "backdrop": "posters/sugarfin-wide.webp",
+      "tint": "#1d2d2a",
+      "accent": "#69bfae"
+    },
+    {
+      "slug": "one-more-ride",
+      "title": "One More Ride",
+      "shelf": "puzzles",
+      "kind": "Family strategy",
+      "tagline": "Conquer eight rides at Wonder Vale while you juggle queues, snacks, patience and phone battery.",
+      "poster": "posters/one-more-ride.webp",
+      "backdrop": "posters/one-more-ride-wide.webp",
+      "tint": "#232d28",
+      "accent": "#69bf95"
+    },
+    {
+      "slug": "quinns-arcade",
+      "title": "Quinn’s Arcade",
+      "shelf": "kids",
+      "kind": "Robots and circuits",
+      "tagline": "Program robot paths, rotate glowing circuits and explore space across three worlds.",
+      "poster": "posters/quinns-arcade.webp",
+      "backdrop": "posters/quinns-arcade-wide.webp",
+      "tint": "#0f2d2b",
+      "accent": "#34bfb3"
+    },
+    {
+      "slug": "square-wave",
+      "title": "Square Wave",
+      "shelf": "kids",
+      "kind": "Crayon surfing",
+      "players": [
+        1,
+        2
+      ],
+      "tagline": "Made from Quinn’s crayon drawing. Draw the wave ahead of the surfer, then hop and spin to the beach.",
+      "poster": "posters/square-wave.webp",
+      "backdrop": "posters/square-wave-wide.webp",
+      "tint": "#2d2a1f",
+      "accent": "#f3d785"
+    },
+    {
+      "slug": "color-cruise",
+      "title": "Color Cruise",
+      "shelf": "kids",
+      "kind": "Road-trip card game",
+      "players": [
+        2,
+        4
+      ],
+      "tagline": "Match color, shape or number, with sleepy Zzz cards, U-turns and rainbow wilds.",
+      "poster": "posters/color-cruise.webp",
+      "backdrop": "posters/color-cruise-wide.webp",
+      "tint": "#2d2413",
+      "accent": "#e2ac4f"
+    },
+    {
+      "slug": "treadmill-cake",
+      "title": "Treadmill Cake",
+      "shelf": "kids",
+      "kind": "Paper breakfast arcade",
+      "tagline": "Pancakes on a runaway treadmill. Slide your plate to catch them and balance a tall stack.",
+      "poster": "posters/treadmill-cake.webp",
+      "backdrop": "posters/treadmill-cake-wide.webp",
+      "tint": "#2d2118",
+      "accent": "#bf865d"
+    },
+    {
+      "slug": "el-pescador-beach-dig",
+      "title": "El Pescador Beach Dig",
+      "shelf": "kids",
+      "kind": "3D cozy beach",
+      "tagline": "Dig three scoops, flip your bucket to build a castle and see what washes up.",
+      "poster": "posters/el-pescador-beach-dig.webp",
+      "backdrop": "posters/el-pescador-beach-dig-wide.webp",
+      "tint": "#2d2817",
+      "accent": "#f9d66f"
+    },
+    {
+      "slug": "unfold-and-play",
+      "title": "Unfold & Play",
+      "shelf": "kids",
+      "kind": "3D pop-up book",
+      "tagline": "Turn the pages, unfold the map and explore eight illustrated family worlds, with Read to Me.",
+      "poster": "posters/unfold-and-play.webp",
+      "backdrop": "posters/unfold-and-play-wide.webp",
+      "tint": "#171d2d",
+      "accent": "#5772bf"
+    },
+    {
+      "slug": "mario-forgiveness",
+      "title": "Mario and the Kingdom of Forgiveness",
+      "shelf": "kids",
+      "kind": "Storybook",
+      "tagline": "A ten-scene Sunday storybook about forgiveness, with Read to Me narration.",
+      "poster": "posters/mario-forgiveness.webp",
+      "backdrop": "posters/mario-forgiveness-wide.webp",
+      "tint": "#0e2d12",
+      "accent": "#31ce46"
+    },
+    {
+      "slug": "griffith-canopy",
+      "title": "Griffith Canopy",
+      "shelf": "kids",
+      "kind": "Park concept",
+      "tagline": "A little wild, way up high. A treetop park idea for the LA Zoo with rope courses and a canopy deck.",
+      "status": "concept",
+      "poster": "posters/griffith-canopy.webp",
+      "backdrop": "posters/griffith-canopy-wide.webp",
+      "tint": "#2d1f0e",
+      "accent": "#bf7b2f"
+    }
+  ]
+}

@@ -22,6 +22,15 @@ Do **not** create duplicate studio status or architecture docs; consolidate stat
 4. **Preserve browser game standards.**
    Follow the studio rules in `START-HERE.md`: single-file standalone HTML deployments, no React Three Fiber in live games, no separate Godot production track, and record physical Pixel / Chromecast checks separately from browser previews.
 
+## Launcher and catalog (`games.json`)
+
+- `games.json` is the only list of games. `index.html` and `sw.js` read it; never hard-code a game in either.
+- Adding or changing a game: follow `ADDING-GAMES.md`, then run `node tools/check-catalog.mjs` and fix every ERROR before pushing.
+- Posters live in `posters/<slug>.webp` (640x360) and `posters/<slug>-wide.webp` (1280x720). Make them with `python3 tools/make_poster.py`.
+- Never rename a slug that has shipped; Keep playing and saved progress key off it.
+- Bump `CACHE_NAME` in `sw.js` only when the worker's own logic changes, not when games change.
+- Storage keys stay as they are: `mcnamara_arcade_played_v1`, `mcnamara_arcade_recent_v1` (local), `mcnamara_arcade_last_slug` (session).
+
 ## Repository Snapshot
 
 - **Live Arcade:** https://jlmcnamara.github.io/games/

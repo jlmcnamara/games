@@ -38,22 +38,35 @@ The launcher (`index.html`) and the offline worker (`sw.js`) read every game fro
 | `shelf` | yes | One of the `id` values in `shelves`. Order in the file is order on screen. |
 | `kind` | yes | Two to four words under the title, like "3D pickleball". |
 | `tagline` | yes | One sentence for the big header. No long dashes. |
-| `players` | no | `[min, max]`. A max of 2 or more puts the game in Play together. |
-| `updated` | no | Date of the last real change. Within 45 days it gets an Updated badge, and two or more recent dates open a New and updated row. |
+| `players` | no | `[min, max]`. A max of 2 or more puts a 2P, 3P or 4P badge on the tile, and Search finds it under "together". |
+| `updated` | no | Date of the last real change. Within 45 days it gets an Updated badge, and three or more recent dates open a New and updated row. |
 | `status` | no | `"concept"` for ideas that are not full games yet. |
 | `poster`, `backdrop` | no | Image paths. Without them the tile shows the title on a color card. |
 | `tint`, `accent` | no | The page glow and focus ring color for this game. |
 | `url` | no | Use when the game lives somewhere else (a full https link) or at another path. |
 | `hidden` | no | `true` keeps the entry in the file but off the launcher. |
+| `versionOf` | no | Slug of the main game when this is an earlier build or remake. It gets no tile of its own; Search still finds it. |
 
 ## Change, move or retire a game
 
 - New version: replace the folder's `index.html`, set `updated` to today, swap the poster if it looks different.
+- Keeping an older build playable: give it its own folder and entry with `"versionOf": "<main slug>"`. Never list two builds of one game as two tiles.
 - Move shelves: change `shelf`.
 - Feature it in the big header on first load: set `"featured"` at the top of the file to its slug.
 - Retire it: delete its entry (or set `"hidden": true`). The folder can stay.
 - New shelf: add `{ "id": "racing", "title": "Racing" }` to `shelves` where you want it to appear.
 
+## Catalog rules
+
+The launcher follows the same rules as a good streaming app. `node tools/check-catalog.mjs` enforces the ones marked (checked).
+
+1. One tile per game. Rows claim games from the top down, so a game in Keep playing or New and updated leaves its shelf for that visit. Nothing shows twice.
+2. One title per game (checked). Two entries with the same title, or one title that starts with another (Canyon Ball, Canyon Ball NELA), fail the check. Keep the newest build as the game and mark the older one `versionOf`.
+3. Every game lives on exactly one shelf (checked). Shelves are genres. Cross-cutting facts, like how many can play or what is new, are badges, not extra rows.
+4. New and updated needs three games to show, and a shelf with fewer than three gets a note to fold it into another one. Keep playing shows from the first game played.
+5. The big header previews whatever is in focus. It is not a listing, so the featured game also keeps its tile.
+6. The featured game must be a main game, not an earlier version (checked).
+
 ## Rows the launcher builds by itself
 
-Keep playing (from this device's history), New and updated (two or more recent dates), Play together (max players 2 or more), then your shelves in order.
+Keep playing (from this device's history, up to 10), then New and updated (three or more games updated in the last 45 days), then your shelves in order. Games on a shelf not in the list go to More games.

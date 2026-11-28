@@ -131,6 +131,7 @@ a { color: inherit; }
 .art.noart img { display: none; }
 .art.noart .fb { display: grid; }
 .art .tag { position: absolute; top: 0.55em; left: 0.55em; font-size: clamp(10px, 0.68vw, 14px); }
+.art .ptag { position: absolute; top: 0.55em; right: 0.55em; padding: 0.2em 0.55em; border-radius: 6px; font-size: clamp(10px, 0.68vw, 14px); font-weight: 700; letter-spacing: 0.04em; color: #fff; background: rgba(9, 10, 20, 0.62); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18); }
 .tile:hover .art { transform: scale(1.03); }
 .tile:active .art { transform: scale(0.97); }
 .kb .tile.is-focus .art, .tile:focus-visible .art {
@@ -246,6 +247,7 @@ a { color: inherit; }
   const LIVE_BASE = 'https://jlmcnamara.github.io/games/';
   const BASE = LIVE ? './' : LIVE_BASE;
   const NEW_DAYS = 45;
+  const MIN_COLLECTION = 3;
 
   /* ---------- Storage (same keys as the old launcher, plus a recent list) ---------- */
   const KEY_PLAYED = 'mcnamara_arcade_played_v1';
@@ -308,7 +310,8 @@ a { color: inherit; }
       tint: typeof g.tint === 'string' ? g.tint : '#1a1d33',
       accent: typeof g.accent === 'string' ? g.accent : '#8f9bff',
       url: typeof g.url === 'string' ? g.url : null,
-      hidden: g.hidden === true
+      hidden: g.hidden === true,
+      versionOf: typeof g.versionOf === 'string' ? g.versionOf : null
     };
   }
   function hrefFor(g) {
@@ -332,8 +335,13 @@ a { color: inherit; }
   }
   function norm(s) { return (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
 
+  // Catalog rule: every game shows once on the home screen. Rows claim games top to bottom,
+  // and an earlier build of a game (versionOf) never gets a tile of its own; Search finds it.
+  function onHome(g) { return !g.versionOf || !bySlug.has(g.versionOf); }
   function buildRows() {
     const out = [];
+    const taken = new Set();
+    const claim = (list) => list.filter((g) => g && !taken.has(g.slug) && (taken.add(g.slug), true));
     const recent = (Array.isArray(readJSON(KEY_RECENT, [])) ? readJSON(KEY_RECENT, []) : [])
       .map((r) => r && bySlug.get(r.slug)).filter(Boolean);
     let keep = [...new Set(recent)];
@@ -341,19 +349,19 @@ a { color: inherit; }
       const played = Array.isArray(readJSON(KEY_PLAYED, [])) ? readJSON(KEY_PLAYED, []) : [];
       keep = played.map((s) => bySlug.get(s)).filter(Boolean);
     }
-    if (keep.length) out.push({ id: 'keep', title: 'Keep playing', items: keep.slice(0, 10) });
-    const fresh = games.filter(isRecent).sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
-    if (fresh.length >= 2) out.push({ id: 'new', title: 'New and updated', items: fresh });
-    const together = games.filter((g) => g.players && g.players[1] >= 2);
-    if (together.length >= 3) out.push({ id: 'together', title: 'Play together', items: together });
+    keep = claim(keep.slice(0, 10));
+    if (keep.length) out.push({ id: 'keep', title: 'Keep playing', items: keep });
+    const home = games.filter(onHome);
+    const fresh = home.filter((g) => isRecent(g) && !taken.has(g.slug)).sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
+    if (fresh.length >= MIN_COLLECTION) out.push({ id: 'new', title: 'New and updated', items: claim(fresh) });
     const known = new Set();
     for (const shelf of catalog.shelves || []) {
       if (!shelf || typeof shelf.id !== 'string') continue;
       known.add(shelf.id);
-      const items = games.filter((g) => g.shelf === shelf.id);
+      const items = claim(home.filter((g) => g.shelf === shelf.id));
       if (items.length) out.push({ id: shelf.id, title: shelf.title || shelf.id, items });
     }
-    const rest = games.filter((g) => !known.has(g.shelf));
+    const rest = claim(home.filter((g) => !known.has(g.shelf)));
     if (rest.length) out.push({ id: 'more', title: 'More games', items: rest });
     return out;
   }
@@ -368,7 +376,7 @@ a { color: inherit; }
     a.dataset.row = rowIndex;
     a.dataset.col = colIndex;
     a.tabIndex = -1;
-    a.setAttribute('aria-label', g.title + (g.kind ? ', ' + g.kind : ''));
+    a.setAttribute('aria-label', g.title + (g.kind ? ', ' + g.kind : '') + (playersText(g) ? ', ' + playersText(g) : ''));
     a.style.setProperty('--a', g.accent);
     a.style.setProperty('--t', g.tint);
     const art = document.createElement('div');
@@ -394,6 +402,13 @@ a { color: inherit; }
       tag.className = 'badge tag' + (g.status === 'concept' ? ' soft' : '');
       tag.textContent = g.status === 'concept' ? 'Concept' : 'Updated';
       art.appendChild(tag);
+    }
+    if (g.players && g.players[1] >= 2) {
+      const pt = document.createElement('span');
+      pt.className = 'ptag';
+      pt.textContent = g.players[1] + 'P';
+      pt.title = playersText(g);
+      art.appendChild(pt);
     }
     const meta = document.createElement('div');
     meta.className = 'meta';
@@ -590,11 +605,10 @@ a { color: inherit; }
   }
   function surprise() {
     if (sheetOpen() || !rows.length) return;
-    const pool = games.filter((g) => g.status !== 'concept' && g !== heroGame);
+    const pool = rows.flatMap((row) => row.items).filter((g) => g.status !== 'concept' && g !== heroGame);
     const g = pool[Math.floor(Math.random() * pool.length)];
     if (!g) return;
-    let r = rows.findIndex((row) => row.id === g.shelf);
-    if (r < 0) r = rows.findIndex((row) => row.items.includes(g));
+    const r = rows.findIndex((row) => row.items.includes(g));
     focusTile(r, rows[r].items.indexOf(g), { now: true });
     toast('How about ' + g.title + '?');
   }
@@ -716,7 +730,8 @@ a { color: inherit; }
   }
   function runSearch() {
     const term = norm(q.value.trim());
-    const hits = games.filter((g) => !term || norm(g.title + ' ' + g.kind + ' ' + g.tagline).includes(term));
+    const hay = (g) => norm(g.title + ' ' + g.kind + ' ' + g.tagline + ' ' + playersText(g) + (g.players && g.players[1] >= 2 ? ' together multiplayer' : '') + (g.versionOf ? ' earlier version original' : ''));
+    const hits = games.filter((g) => !term || hay(g).includes(term)).sort((a, b) => (onHome(a) ? 0 : 1) - (onHome(b) ? 0 : 1));
     results.textContent = '';
     resultTiles = hits.map((g, i) => { const el = tileEl(g, 99, i); delete el.dataset.row; results.appendChild(el); return el; });
     resultIdx = -1;

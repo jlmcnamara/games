@@ -43,6 +43,31 @@ for (const [i, g] of games.entries()) {
   }
   for (const [k, v] of Object.entries(g)) if (typeof v === 'string' && /[—–]/.test(v)) warnings.push(at + ': ' + k + ' has a long dash; use a comma or period');
 }
+// Catalog rules: one tile per game on the home screen.
+const bySlug = new Map(games.filter((g) => g && g.slug).map((g) => [g.slug, g]));
+const home = [];
+for (const g of games) {
+  if (!g || !g.slug) continue;
+  if (g.versionOf !== undefined) {
+    const main = bySlug.get(g.versionOf);
+    if (!main) errors.push(g.slug + ': versionOf "' + g.versionOf + '" is not a slug in the list');
+    else if (main.versionOf) errors.push(g.slug + ': versionOf must point to the main game, not to another version');
+    else if (main.slug === g.slug) errors.push(g.slug + ': a game cannot be a version of itself');
+    continue;
+  }
+  home.push(g);
+}
+if (bySlug.get(catalog.featured) && bySlug.get(catalog.featured).versionOf) errors.push('featured "' + catalog.featured + '" is an earlier version; feature the main game');
+const key = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+for (let i = 0; i < home.length; i++) for (let j = i + 1; j < home.length; j++) {
+  const a = key(home[i].title), b = key(home[j].title);
+  if (!a || !b) continue;
+  if (a === b) errors.push(home[i].slug + ' and ' + home[j].slug + ': same title on the home screen; rename one or mark the older one versionOf the other');
+  else if (b.startsWith(a + ' ') || a.startsWith(b + ' ')) errors.push(home[i].slug + ' and ' + home[j].slug + ': titles look like two copies of one game; mark the older one versionOf the other, or rename it');
+}
+const homeShelf = new Map();
+for (const g of home) homeShelf.set(g.shelf, (homeShelf.get(g.shelf) || 0) + 1);
+for (const [s, n] of homeShelf) if (n < 3) warnings.push('shelf "' + s + '" shows only ' + n + ' game' + (n === 1 ? '' : 's') + '; fold it into another shelf or add games');
 if (!slugs.has(catalog.featured)) errors.push('featured "' + catalog.featured + '" is not a slug in the list');
 const used = new Set(games.map((g) => g && g.shelf));
 for (const s of shelves) if (!used.has(s)) warnings.push('shelf "' + s + '" has no games and will not show');

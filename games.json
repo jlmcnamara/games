@@ -384,18 +384,6 @@
       "backdrop": "posters/mario-forgiveness-wide.webp",
       "tint": "#0e2d12",
       "accent": "#31ce46"
-    },
-    {
-      "slug": "griffith-canopy",
-      "title": "Griffith Canopy",
-      "shelf": "kids",
-      "kind": "Park concept",
-      "tagline": "A little wild, way up high. A treetop park idea for the LA Zoo with rope courses and a canopy deck.",
-      "status": "concept",
-      "poster": "posters/griffith-canopy.webp",
-      "backdrop": "posters/griffith-canopy-wide.webp",
-      "tint": "#2d1f0e",
-      "accent": "#bf7b2f"
     }
   ]
 }

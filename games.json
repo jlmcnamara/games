@@ -612,7 +612,8 @@
       "poster": "posters/el-pescador-beach-dig.webp",
       "backdrop": "posters/el-pescador-beach-dig-wide.webp",
       "tint": "#2d2817",
-      "accent": "#f9d66f"
+      "accent": "#f9d66f",
+      "versionOf": "tunnel-to-china"
     },
     {
       "slug": "unfold-and-play",

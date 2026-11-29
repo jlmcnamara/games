@@ -1175,7 +1175,7 @@ var Controller = class {
 // skipped quietly. Nothing in the game depends on hearing it. Plumbing follows Teed Off.
 var Sound = (function() {
   const A = globalThis.WMG_AUDIO || null, KEY = "wmg_sound_v1";
-  const LEVEL = { home: 0.34, playing: 0.2, pause: 0.13, result: 0.3, controls: 0.22 }, DUCK = 0.32;
+  const LEVEL = { home: 0.34, playing: 0.2, pause: 0.13, result: 0.3, controls: 0.22 }, DUCK = 0.2;
   let ctx = null, master = null, voiceGain = null, musicGain = null, fxGain = null;
   let voiceBuf = null, musicBuf = null, offV = 0, offM = 0, decoding = false;
   let vq = [], vSrc = null, mSrc = null, scene = "home", hidden = false, engOsc = null, engGain = null;
@@ -1188,7 +1188,7 @@ var Sound = (function() {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       ctx = new AC();
       master = ctx.createGain(); master.gain.value = on ? 0.8 : 0; master.connect(ctx.destination);
-      voiceGain = ctx.createGain(); voiceGain.gain.value = 1.15; voiceGain.connect(master);
+      voiceGain = ctx.createGain(); voiceGain.gain.value = 1.15; buildPA(voiceGain, master);
       musicGain = ctx.createGain(); musicGain.gain.value = LEVEL.home; musicGain.connect(master);
       fxGain = ctx.createGain(); fxGain.gain.value = 1; fxGain.connect(master);
       engOsc = ctx.createOscillator(); engGain = ctx.createGain();
@@ -1196,6 +1196,25 @@ var Sound = (function() {
       engOsc.connect(engGain).connect(fxGain); engOsc.start();
     } catch { ctx = null; }
     return ctx;
+  }
+  // the terminal PA: the announcer plays through small horn speakers, so the voice is band-limited to about
+  // 300 Hz to 3.5 kHz, given a horn honk around 1.8 kHz and a little speaker grit, then a short terminal echo.
+  // The lounge track does not go through it.
+  function buildPA(input, out) {
+    const f = (type, freq, q, gain) => { const b = ctx.createBiquadFilter(); b.type = type; b.frequency.value = freq; b.Q.value = q; if (gain !== undefined) b.gain.value = gain; return b; };
+    const hp1 = f("highpass", 300, 0.7), hp2 = f("highpass", 300, 0.7), lp1 = f("lowpass", 3500, 0.7), lp2 = f("lowpass", 3500, 0.7), horn = f("peaking", 1800, 1.1, 5);
+    const sat = ctx.createWaveShaper(), n = 1024, curve = new Float32Array(n), k = 2.2;
+    for (let i = 0; i < n; i++) { const x = (i / (n - 1)) * 2 - 1; curve[i] = Math.tanh(k * x) / Math.tanh(k); }
+    sat.curve = curve; sat.oversample = "2x";
+    const dry = ctx.createGain(); dry.gain.value = 1.35;
+    input.connect(hp1); hp1.connect(hp2); hp2.connect(lp1); lp1.connect(lp2); lp2.connect(horn); horn.connect(sat); sat.connect(dry); dry.connect(out);
+    // two slapback taps off the far walls of the concourse, each repeat darker than the last
+    const send = ctx.createGain(); send.gain.value = 0.26; sat.connect(send);
+    [[0.105, 0.3], [0.23, 0.22]].forEach(([d, fb]) => {
+      const dl = ctx.createDelay(1), loop = ctx.createGain(), tone = f("lowpass", 2400, 0.7), wet = ctx.createGain();
+      dl.delayTime.value = d; loop.gain.value = fb; wet.gain.value = 1;
+      send.connect(dl); dl.connect(tone); tone.connect(loop); loop.connect(dl); tone.connect(wet); wet.connect(out);
+    });
   }
   function unlock() {
     const c = ensure(); if (!c) return;
@@ -1294,7 +1313,7 @@ var Sound = (function() {
       osc.connect(gain).connect(fxGain); osc.start(t); osc.stop(t + 0.3);
     } catch {}
   }
-  function status() { return { on, context: ctx ? ctx.state : "none", voice: !!voiceBuf, music: !!musicBuf, playingMusic: !!mSrc, speaking: !!vSrc, queued: vq.length, scene, said: log.slice() }; }
+  function status() { return { on, pa: true, context: ctx ? ctx.state : "none", voice: !!voiceBuf, music: !!musicBuf, playingMusic: !!mSrc, speaking: !!vSrc, queued: vq.length, scene, said: log.slice() }; }
   return { unlock, say, stopVoice, setScene, setHidden, setOn, get on() { return on; }, engine, beep, status };
 })();
 

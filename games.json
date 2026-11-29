@@ -934,6 +934,28 @@
       "tint": "#1d2540",
       "accent": "#f9cb75",
       "updated": "2026-11-28"
+    },
+    {
+      "slug": "huell-and-the-rock",
+      "title": "Huell & the Rock",
+      "shelf": "adventure",
+      "kind": "3D photo adventure",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Explore a California roadside, frame curious little stories, and film a six-minute episode.",
+      "poster": "posters/huell-and-the-rock.webp",
+      "backdrop": "posters/huell-and-the-rock-wide.webp",
+      "tint": "#123d3a",
+      "accent": "#f8cc76",
+      "updated": "2026-11-29"
     }
   ]
 }

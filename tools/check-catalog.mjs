@@ -29,6 +29,10 @@ for (const [i, g] of games.entries()) {
   if (!g.tagline) warnings.push(at + ': no tagline');
   if (g.tagline && g.tagline.length > 150) warnings.push(at + ': tagline is ' + g.tagline.length + ' characters; keep it under 150 for the TV');
   if (g.players !== undefined && !(Array.isArray(g.players) && g.players.length === 2 && g.players.every(Number.isInteger) && g.players[0] <= g.players[1])) errors.push(at + ': players must look like [1, 2]');
+  if (g.play !== undefined && (typeof g.play !== 'string' || !g.play.trim())) errors.push(at + ': play must be a short phrase, like "1 player vs computer"');
+  const CONTROLS = ['gamepad', 'remote', 'touch', 'keyboard', 'mouse'];
+  if (g.controls !== undefined && !(Array.isArray(g.controls) && g.controls.every((c) => CONTROLS.includes(c)))) errors.push(at + ': controls must list only ' + CONTROLS.join(', '));
+  if (g.status !== 'concept' && (!Array.isArray(g.players) || !Array.isArray(g.controls))) warnings.push(at + ': add players (people, not computer opponents) and controls');
   if (g.updated !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(g.updated)) errors.push(at + ': updated must be a date like 2026-11-27');
   if (g.status !== undefined && !['live', 'concept'].includes(g.status)) errors.push(at + ': status must be "live" or "concept"');
   for (const key of ['tint', 'accent']) if (g[key] !== undefined && !/^#[0-9a-f]{6}$/i.test(g[key])) errors.push(at + ': ' + key + ' must be a color like #1a2b3c');

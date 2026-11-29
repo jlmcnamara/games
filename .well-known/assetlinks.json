@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.jlmcnamara.twa",
+        "sha256_cert_fingerprints": ["4C:F0:F4:3D:ED:7B:F1:1F:4E:C7:28:37:58:AA:90:9F:83:7B:A5:8C:92:27:0E:CA:85:E9:C7:1F:BC:C8:5E:91"]
+      }
+    }]

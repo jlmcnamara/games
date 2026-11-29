@@ -6704,7 +6704,7 @@ function wrap(makeNordic, ctx) {
 return { SIM, AI, make, wrap };
 
 })({get Scene(){return Tg},get Group(){return _A},get Mesh(){return dA},get DirectionalLight(){return xt},get HemisphereLight(){return aE},get BufferGeometry(){return XA},get BoxGeometry(){return OA},get CapsuleGeometry(){return qe},get CircleGeometry(){return rw},get ConeGeometry(){return wQ},get CylinderGeometry(){return GB},get LatheGeometry(){return sD},get PlaneGeometry(){return ge},get RingGeometry(){return ts},get SphereGeometry(){return aB},get Vector2(){return hA},get Vector3(){return d},get Matrix4(){return WA},get InstancedMesh(){return xB},get BufferAttribute(){return $A},get MeshStandardMaterial(){return uA},get MeshPhysicalMaterial(){return TB},get MeshBasicMaterial(){return bB},get ShaderMaterial(){return qB},get FogExp2(){return wE},get CanvasTexture(){return Xe},get Color(){return PA},get Quaternion(){return wB},get PMREMGenerator(){return dt}},{get athlete(){return Ss},get teams(){return Sg}});/*WCURL-END*/
-/*WBAL-BEGIN v64: ski ballet, Hermann Glitzer defends his gold. Readable source and the patch that wires it in are published beside this page: NOTES.md, source/ballet.js, source/patch_ballet.py*/var WBAL=(function(T,H){"use strict";
+/*WBAL-BEGIN v65: ski ballet, Hermann Glitzer defends his gold. Readable source and the patch that wires it in are published beside this page: NOTES.md, source/ballet.js, source/patch_ballet.py*/var WBAL=(function(T,H){"use strict";
 /* WBAL: ski ballet for Whistler Winter Games (v58, the champion's 1988 kit added in v61, his own model in v62,
    and in v64 they ski: carved figures on the beat, skis kept on the snow, tracks, shadows, spray, and a ring and sparks in each move's colour).
    John's picks from the pitch: 1 synth beat routine (each tap on the beat is a move, deadpan judges, giggling crowd,
@@ -7395,6 +7395,25 @@ function costume(rig, look) {
   return true;
 }
 
+/* ---------------------------------------------------------------- the champion's brows (v65)
+   The studio's November 19 expression study gave Hermann two brow shapes: his left brow raised and his right brow
+   furrowed. Only 36 points of his face move (39 values in all), each straight up or down, so the two shapes ride here
+   as a short table and not as a second copy of his model: [point, lift], in the mesh's own units, matched by position
+   to the 20,944-point model the page carries. A different sculpt fails the check below and he just keeps a straight face. */
+const BROWS = { n: 20944, probe: [8690, 0.02002, 0.74642, 0.17579],
+  raise: [[8690, 0.017058], [8692, 0.001692], [8693, 0.006595], [8694, 0.00114], [10995, 0.000456], [11008, 0.000122], [11010, 0.000122], [11011, 0.008203], [11013, 0.002624], [11641, 0.00114], [11642, 0.000456], [11643, 0.006595], [11646, 0.002624], [11648, 0.014258], [11649, 0.017058], [11651, 0.000034], [11653, 0.008203], [11654, 0.002624], [11655, 0.000122], [14395, 0.000122]],
+  furrow: [[3936, -0.002314], [3938, -0.006103], [8535, -0.002314], [8536, -0.006103], [8537, -0.003025], [8539, -0.002475], [8540, -0.000137], [8678, -0.000003], [8679, -0.006103], [8681, -0.008367], [8692, -0.001463], [8694, -0.000042], [8697, -0.00071], [8698, -0.003753], [8699, -0.003025], [8700, -0.006103], [8701, -0.002475], [8702, -0.000137], [11641, -0.000042]] };
+function browRig(rig) {
+  const K = findKid(rig); if (!K || K.id !== 'champ') return null; let sm = null;
+  K.model.traverse((o) => { if (!sm && o.isSkinnedMesh && o.geometry && o.geometry.attributes.position && o.geometry.attributes.position.count === BROWS.n) sm = o; }); if (!sm) return null;
+  const g = sm.geometry, a = g.attributes.position, p = BROWS.probe;
+  if (Math.abs(a.getX(p[0]) - p[1]) + Math.abs(a.getY(p[0]) - p[2]) + Math.abs(a.getZ(p[0]) - p[3]) > 2e-3) return null;
+  if (!g.morphAttributes.position) { const mk = (rows) => { const f = new Float32Array(a.count * 3); for (const r of rows) f[r[0] * 3 + 1] = r[1]; return new T.BufferAttribute(f, 3); };
+    g.morphAttributes.position = [mk(BROWS.raise), mk(BROWS.furrow)]; g.morphTargetsRelative = true; }
+  sm.updateMorphTargets(); if (!sm.morphTargetInfluences || sm.morphTargetInfluences.length < 2) return null;
+  sm.morphTargetInfluences[0] = 0; sm.morphTargetInfluences[1] = 0; return sm;
+}
+
 /* ---------------------------------------------------------------- a performer: rig in a pivot so flips turn about the hips */
 function performer(scene, rig, x, scale) {
   const base = new T.Group(), pivot = new T.Group(); base.add(pivot); pivot.add(rig); scene.add(base);
@@ -7497,7 +7516,8 @@ function make(ctx) {
     for (const p of [herm, kid]) { p.mood = 'ski'; p.dressed = false; }
     herm.id = 0; kid.id = 1; herm.shadow = fx.shadows[0]; kid.shadow = fx.shadows[1];
   }
-  function dress() { for (const p of [herm, kid]) if (p && !p.dressed && p.rig.userData.kid) { p.dressed = true; try { costume(p.rig, p.look); } catch (e) { N.err = 'costume: ' + (e && e.message); } try { p.poles = poles(p.rig, p.poleCol); } catch (e) { /* no poles */ } p.skiPts = null; } }
+  function dress() { for (const p of [herm, kid]) if (p && !p.dressed && p.rig.userData.kid) { p.dressed = true; try { costume(p.rig, p.look); } catch (e) { N.err = 'costume: ' + (e && e.message); } try { p.poles = poles(p.rig, p.poleCol); } catch (e) { /* no poles */ } p.skiPts = null;
+      if (p === herm && p.own) { try { p.brow = browRig(p.rig); } catch (e) { p.brow = null; } } } }
 
   /* ---------------------------------------------------------------- the overlay */
   function el(tag, cls, html, parent) { const e = document.createElement(tag); if (cls) e.className = cls; if (html) e.innerHTML = html; (parent || ui.root).appendChild(e); return e; }
@@ -7732,11 +7752,16 @@ function make(ctx) {
   function copyEnd() {
     for (let i = 0; i < G.seq.length; i++) if (!G.hits[i]) { G.hits[i] = 'miss'; G.tech.push(0); }
     const ok = G.hits.filter((h) => h === 'perfect' || h === 'good').length, all = ok === G.seq.length;
-    setPhase('react'); showBtns(false); herm.plan = park(-1.05, 0.8, 0.3, 3.6); kid.plan = park(1.05, 0.8, -0.3, 3.6);   // both slide to the middle for the verdict, briskly, so a tall phone screen holds them both
+    setPhase('react'); showBtns(false);
+    /* a clean copy cuts straight to Hermann's face (when his brows are rigged): he stays on his mark and turns to the front, where the light is.
+       Otherwise both slide to the middle for the verdict, briskly, so a tall phone screen holds them both */
+    G.faceCut = all && !!(herm && herm.brow) && !reduced;
+    if (G.faceCut) { snap = true; herm.plan = park(herm.px, herm.pz, 0.3, 3.6); } else herm.plan = park(-1.05, 0.8, 0.3, 3.6);
+    kid.plan = park(1.05, 0.8, -0.3, 3.6);
     /* the better the copy, the more seriously Hermann takes it, and the more the crowd giggles */
-    if (all) { doMove(herm, 'serious', 60 / G.bpm * 2.4); laughUp(0.04 + 0.015 * G.round, true); synth.giggle(5, 320); doMove(kid, 'cheer', 60 / G.bpm * 2); say('Hermann is not amused. The crowd is.', true, 1300); }
+    if (all) { doMove(herm, 'serious', 60 / G.bpm * 2.4); laughUp(0.04 + 0.015 * G.round, true); synth.giggle(5, 320); doMove(kid, 'cheer', 60 / G.bpm * 2); if (!G.faceCut) say('Hermann is not amused. The crowd is.', true, 1300); }   // in the face cut his brows say it, and big words would cover them
     else { doMove(kid, 'wobble', 60 / G.bpm * 1.8); herm.mood = 'fold'; say(ok ? ok + ' of ' + G.seq.length + ' copied' : 'Hermann sighs', false, 1100); }
-    hint(all ? 'Every move copied. Next round is faster' : 'Next round is faster. Watch his feet');
+    hint(G.faceCut ? 'Every move copied. Hermann is not amused' : all ? 'Every move copied. Next round is faster' : 'Next round is faster. Watch his feet');
     G.b0 = Math.ceil(G.bp) + 2;
   }
   function freeStart() {
@@ -7791,7 +7816,7 @@ function make(ctx) {
     G.burst = Math.max(0, G.burst - dt * 0.6); G.laugh = Math.max(0.1, G.laugh - dt * 0.006);
     if (G.burst > 0.3 && R() < dt * 4 * G.burst) bubbles.pop(crowd, R);
     perfTick(herm, dt, time); perfTick(kid, dt, time);
-    fx.tracks.tick(G.clock); fx.spray.tick(dt, camera); fx.rings.tick(dt); spotTick(dt); cue();
+    fx.tracks.tick(G.clock); fx.spray.tick(dt, camera); fx.rings.tick(dt); spotTick(dt); cue(); browTick(dt);
     if (G.capT > 0) { G.capT -= dt; if (G.capT <= 0) ui.cap.className = 'bCap'; }
     const kit = herm && herm.rig.userData.kit; if (kit && kit.silk) kit.silk.emissiveIntensity = reduced ? 0.6 : 0.6 + 0.5 * Math.sin(time * 6);   // the sequins catch the light
     judges.tick(dt, G.cardsUp); crowd.tick(time, G.laugh, G.burst * 0.6); bubbles.tick(dt, camera);
@@ -7802,6 +7827,16 @@ function make(ctx) {
   };
   /* captions are the event's own: they wrap and fit a phone, where the page's one-line callout ran off both sides */
   function say(text, gold, ms) { if (!ui || !ui.cap) return; ui.cap.textContent = text; ui.cap.className = 'bCap on' + (gold ? ' gold' : ''); G.capT = (ms || 1200) / 1000; }
+  /* Hermann's face: one brow climbs as his score is read, both come down when the kid copies him perfectly */
+  function browTick(dt) {
+    const sm = herm && herm.brow; if (!sm) return; const ph = G.phase; let up = 0, down = 0;
+    if (herm.move === 'serious') { down = 1.7; up = 0.1; }                                        // not amused
+    else if (ph === 'hjudge') { if (G.t > 2.7) { up = 1.6; down = 0.35; } }                        // naturally. It climbs once the camera is on him (the cut to his face starts at 2.2)
+    else if (ph === 'react') { up = 1.5; }                                                         // the kid slipped
+    else if (ph === 'end') { if (G.res && G.res.medal === 'gold') down = 1.7; else up = 1.5; }
+    else if (herm.mood === 'fold') down = 0.7;                                                     // watching, arms folded
+    const k = Math.min(1, dt * 7), m = sm.morphTargetInfluences; m[0] += (up - m[0]) * k; m[1] += (down - m[1]) * k;
+  }
   /* the ring that closes on the beat circle takes the colour of the move that beat wants */
   function cue() {
     const u = ui.ring; if (!u) return; let col = null; const nb = Math.ceil(G.bp), i = nb - G.b0;
@@ -7825,9 +7860,10 @@ function make(ctx) {
     else if (ph === 'hermann') { follow(herm, por ? 5.7 : 4.9, 1.5, por ? 0.72 : 1.05, sway * 0.22); }
     else if (ph === 'hjudge' || ph === 'judge') {
       if (G.t < 2.2) { const jg = judges.g; /* in front of the table, looking at three straight faces */ tv.set(0, 1.35, 0.2).applyQuaternion(jg.quaternion).add(jg.position); wantLook.copy(tv); wantPos.set(0.25, 1.65, 3.3).applyQuaternion(jg.quaternion).add(jg.position); fov = por ? 60 : 44; rate = 6; rateL = 6; }
-      else { const p = ph === 'hjudge' ? herm : kid, up = p === herm ? 0.12 : 0, c = Math.cos(p.heading), s = Math.sin(p.heading), big = /kid2/.test(String(p.rig.userData.kid) + p.rig.userData.kidName), d = p === herm ? 1.34 : big ? 1.55 : 0.95; /* Quinn's head is twice as wide as Jax's, so his shot stands further back */ headOf(p, tv); wantLook.set(tv.x, tv.y + up, tv.z); wantPos.set(tv.x + c * 0.25 + s * d, tv.y + 0.05 + up, tv.z - s * 0.25 + c * d); fov = por ? 48 : 34; rate = 5; rateL = 8; }   // the champion's shot sits higher and further back, to hold the perm
+      else { const p = ph === 'hjudge' ? herm : kid, up = p === herm ? (!por && a > 1.9 ? 0.05 : 0.12) : 0 /* on a sideways phone his face sits higher, clear of the line of words */, c = Math.cos(p.heading), s = Math.sin(p.heading), big = /kid2/.test(String(p.rig.userData.kid) + p.rig.userData.kidName), d = p === herm ? 1.34 : big ? 1.55 : 0.95; /* Quinn's head is twice as wide as Jax's, so his shot stands further back */ headOf(p, tv); wantLook.set(tv.x, tv.y + up, tv.z); wantPos.set(tv.x + c * 0.25 + s * d, tv.y + 0.05 + up, tv.z - s * 0.25 + c * d); fov = por ? 48 : 34; rate = 5; rateL = 8; }   // the champion's shot sits higher and further back, to hold the perm
     } else if (ph === 'show') { follow(herm, por ? 5.3 : 4.5, 1.45, por ? 0.68 : 1.0, sway * 0.15); }
     else if (ph === 'copy') { follow(kid, por ? 4.1 : 3.5, 1.15, por ? 0.28 : 0.6, sway * 0.12); }
+    else if (ph === 'react' && G.faceCut) { const an = herm.heading - 0.35, c = Math.cos(an), s = Math.sin(an), d = 1.34, up = !por && a > 1.9 ? 0.05 : 0.12; headOf(herm, tv); wantLook.set(tv.x, tv.y + up, tv.z); wantPos.set(tv.x + c * 0.25 + s * d, tv.y + 0.05 + up, tv.z - s * 0.25 + c * d); fov = por ? 48 : 34; rate = 5; rateL = 8; }   // straight to his face, framed like the judging shot; the serious pose turns him 0.35, so the camera goes with it
     else if (ph === 'react') { const mx = (herm.px + kid.px) / 2, mz = (herm.pz + kid.pz) / 2; wantPos.set(mx + sway * 0.3, 1.4, mz + (por ? 7.0 : 4.7)); wantLook.set(mx, por ? 0.7 : 0.95, mz); fov = por ? 64 : 46; }
     else if (ph === 'free') { const u = clamp((G.bp - G.b0) / RU().free, 0, 1); follow(kid, por ? 4.5 : 3.9, 1.15 + u * 0.25, por ? 0.28 : 0.6, reduced ? 0 : Math.sin(u * 2.4 - 1.2) * 0.5); }
     else { wantPos.set(-1.2, 2.3, por ? 7.4 : 7.0); wantLook.set(-0.4, por ? 0.6 : 0.9, 0.4); fov = por ? 62 : 46; rate = 2; rateL = 2; }
@@ -7848,7 +7884,7 @@ function make(ctx) {
   N.follow = function () { if (V && V.key) { /* the light is fixed over the stage */ } };
   N.idle = function (dt, time) { N.animate(time); };
   N.animate = function (time) { if (V) V.update(time, camera); try { H.sync && H.sync(); } catch (e) { /* kids keep their last pose */ } };
-  N._dbg = { G, In, get herm() { return herm; }, get kid() { return kid; }, synth, get fx() { return fx; }, lowestSki };
+  N._dbg = { G, In, get herm() { return herm; }, get kid() { return kid; }, synth, get fx() { return fx; }, lowestSki, get brows() { return herm && herm.brow ? Array.from(herm.brow.morphTargetInfluences) : null; } };
   /* test hook: how far the lowest point of each skier's skis is above the snow right now, in metres */
   N._contact = () => ({ herm: herm ? +herm.air.toFixed(4) : null, kid: kid ? +kid.air.toFixed(4) : null });
   try { window.__wbal = N; } catch (e) { /* no window */ }
@@ -8822,7 +8858,7 @@ lI="Z2xURgIAAACAQwAA/AsAAEpTT057ImFzc2V0Ijp7ImdlbmVyYXRvciI6Iktocm9ub3MgZ2xURiBC
 `+(e.triangles/1e3).toFixed(0)+`k tris
 pixel ratio `+Ng.toFixed(2)+(cQ?"":`
 shadows off`)+(Ig?`
-phone mode`:""),yw=0,en=0}}Fn();try{document.fonts.ready.then(()=>{for(let g of zB.gateTex||[]){let A=g.cv.getContext("2d");A.fillStyle=g.colr,A.fillRect(0,0,1024,160),A.fillStyle="#ffffff";let B=104;do A.font="800 "+B+'px "Saira Condensed", Arial Narrow, sans-serif',B-=4;while(B>40&&A.measureText(g.label).width>940);A.textAlign="center",A.textBaseline="middle",A.fillText(g.label,512,86),g.t.needsUpdate=!0}})}catch{}var DB={errs:[],ev:"",since:0,frames:0,secN:0,secT:0,fpsNow:0,minFps:0,toRange:!1,panel:null};function gn(g){if(hQ[g]){DB.toRange=!1,EB=null,nA.mode="easy",nA.fps=!0,K.ev=g,st();try{tB.unlock()}catch{}FQ(),DB.ev=g,DB.since=performance.now(),DB.frames=0,DB.minFps=0}}function Fa(){gn("biath"),DB.ev="biath (to the range)",DB.toRange=!0}function ah(){let g=XB.info.render,A=IB&&IB._dbg&&IB._dbg.B,B=IB&&IB._dbg&&IB._dbg.J,e="";try{let Q=XB.getContext(),E=Q.getExtension("WEBGL_debug_renderer_info");e=E?Q.getParameter(E.UNMASKED_RENDERER_WEBGL):""}catch{}let t=(performance.now()-DB.since)/1e3;return{version:"v64",event:DB.ev||"none",screen:K.screen,phase:K.ev==="slalom"&&IB&&IB.slalomState?IB.slalomState():K.ev==="ballet"&&IB&&IB.balletState?IB.balletState():K.ev==="curl"&&IB&&IB.curlState?IB.curlState():K.ev==="biath"&&A?A.phase+(A.phase==="ski"?", "+Math.round(A.s)+" m of "+Math.round(IB.V.sRange)+" to the range":""):K.ev==="jump"&&B?B.sim.state:K.phase,fps:Math.round(DB.fpsNow),avgFps:t>1?Math.round(DB.frames/t):0,minFps:Math.round(DB.minFps),seconds:Math.round(t),draws:g.calls,triangles:g.triangles,pixelRatio:+Ng.toFixed(2),shadows:cQ,effects:!!De,phoneMode:Ig,screenSize:innerWidth+"x"+innerHeight+" @"+devicePixelRatio,gpu:e,errors:DB.errs.slice(-5).concat(K.ev==="luge"&&WWG.dbg?[WWG.dbg()]:[])}}function Ph(){let g=/^#test(?:-([a-z]+))?$/.exec(location.hash);if(!g)return;if(!DB.panel){addEventListener("error",Q=>DB.errs.push(String(Q.message||Q))),addEventListener("unhandledrejection",Q=>DB.errs.push("promise: "+String(Q.reason&&Q.reason.message||Q.reason)));let B=document.createElement("div");B.id="testPanel",B.style.cssText="position:fixed;left:max(8px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:60;max-width:min(420px,calc(100vw - 16px));background:rgba(8,16,28,.82);color:#e8f1ff;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2)";let e=[["bob","Bobsled"],["luge","Luge"],["skel","Skeleton"],["jump","Ski jump"],["biath","Biathlon"],["curl","Curling"],["ballet","Ski ballet"],["slalom","Slalom"],["range","To the range"],["menu","Menu"]];B.innerHTML='<div style="font-weight:700;margin-bottom:4px">Test mode \xB7 records not saved</div><div id="testBtns" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">'+e.map(([Q,E])=>`<button data-tk="${Q}" style="font:inherit;padding:4px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit">${E}</button>`).join("")+'</div><pre id="testOut" style="margin:0;white-space:pre-wrap"></pre>',document.body.appendChild(B),DB.panel=B,B.querySelectorAll("[data-tk]").forEach(Q=>Q.addEventListener("click",E=>{E.stopPropagation();let w=Q.dataset.tk;w==="menu"?(_("menuBtn").click(),DB.ev=""):w==="range"?Fa():gn(w)}));for(let Q of["pointerdown","touchstart"])B.addEventListener(Q,E=>E.stopPropagation());let t=Q=>{if(DB.frames++,DB.secN++,DB.secT||(DB.secT=Q),Q-DB.secT>=1e3){DB.fpsNow=DB.secN*1e3/(Q-DB.secT),DB.ev&&Q-DB.since>3e3&&(DB.minFps=DB.minFps?Math.min(DB.minFps,DB.fpsNow):DB.fpsNow),DB.secN=0,DB.secT=Q;let E=ah();_("testOut").textContent=`event   ${E.event}
+phone mode`:""),yw=0,en=0}}Fn();try{document.fonts.ready.then(()=>{for(let g of zB.gateTex||[]){let A=g.cv.getContext("2d");A.fillStyle=g.colr,A.fillRect(0,0,1024,160),A.fillStyle="#ffffff";let B=104;do A.font="800 "+B+'px "Saira Condensed", Arial Narrow, sans-serif',B-=4;while(B>40&&A.measureText(g.label).width>940);A.textAlign="center",A.textBaseline="middle",A.fillText(g.label,512,86),g.t.needsUpdate=!0}})}catch{}var DB={errs:[],ev:"",since:0,frames:0,secN:0,secT:0,fpsNow:0,minFps:0,toRange:!1,panel:null};function gn(g){if(hQ[g]){DB.toRange=!1,EB=null,nA.mode="easy",nA.fps=!0,K.ev=g,st();try{tB.unlock()}catch{}FQ(),DB.ev=g,DB.since=performance.now(),DB.frames=0,DB.minFps=0}}function Fa(){gn("biath"),DB.ev="biath (to the range)",DB.toRange=!0}function ah(){let g=XB.info.render,A=IB&&IB._dbg&&IB._dbg.B,B=IB&&IB._dbg&&IB._dbg.J,e="";try{let Q=XB.getContext(),E=Q.getExtension("WEBGL_debug_renderer_info");e=E?Q.getParameter(E.UNMASKED_RENDERER_WEBGL):""}catch{}let t=(performance.now()-DB.since)/1e3;return{version:"v65",event:DB.ev||"none",screen:K.screen,phase:K.ev==="slalom"&&IB&&IB.slalomState?IB.slalomState():K.ev==="ballet"&&IB&&IB.balletState?IB.balletState():K.ev==="curl"&&IB&&IB.curlState?IB.curlState():K.ev==="biath"&&A?A.phase+(A.phase==="ski"?", "+Math.round(A.s)+" m of "+Math.round(IB.V.sRange)+" to the range":""):K.ev==="jump"&&B?B.sim.state:K.phase,fps:Math.round(DB.fpsNow),avgFps:t>1?Math.round(DB.frames/t):0,minFps:Math.round(DB.minFps),seconds:Math.round(t),draws:g.calls,triangles:g.triangles,pixelRatio:+Ng.toFixed(2),shadows:cQ,effects:!!De,phoneMode:Ig,screenSize:innerWidth+"x"+innerHeight+" @"+devicePixelRatio,gpu:e,errors:DB.errs.slice(-5).concat(K.ev==="luge"&&WWG.dbg?[WWG.dbg()]:[])}}function Ph(){let g=/^#test(?:-([a-z]+))?$/.exec(location.hash);if(!g)return;if(!DB.panel){addEventListener("error",Q=>DB.errs.push(String(Q.message||Q))),addEventListener("unhandledrejection",Q=>DB.errs.push("promise: "+String(Q.reason&&Q.reason.message||Q.reason)));let B=document.createElement("div");B.id="testPanel",B.style.cssText="position:fixed;left:max(8px,env(safe-area-inset-left,0px));bottom:max(8px,env(safe-area-inset-bottom,0px));z-index:60;max-width:min(420px,calc(100vw - 16px));background:rgba(8,16,28,.82);color:#e8f1ff;font:12px/1.35 ui-monospace,Menlo,Consolas,monospace;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.2)";let e=[["bob","Bobsled"],["luge","Luge"],["skel","Skeleton"],["jump","Ski jump"],["biath","Biathlon"],["curl","Curling"],["ballet","Ski ballet"],["slalom","Slalom"],["range","To the range"],["menu","Menu"]];B.innerHTML='<div style="font-weight:700;margin-bottom:4px">Test mode \xB7 records not saved</div><div id="testBtns" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px">'+e.map(([Q,E])=>`<button data-tk="${Q}" style="font:inherit;padding:4px 7px;border-radius:6px;border:1px solid rgba(255,255,255,.3);background:rgba(255,255,255,.1);color:inherit">${E}</button>`).join("")+'</div><pre id="testOut" style="margin:0;white-space:pre-wrap"></pre>',document.body.appendChild(B),DB.panel=B,B.querySelectorAll("[data-tk]").forEach(Q=>Q.addEventListener("click",E=>{E.stopPropagation();let w=Q.dataset.tk;w==="menu"?(_("menuBtn").click(),DB.ev=""):w==="range"?Fa():gn(w)}));for(let Q of["pointerdown","touchstart"])B.addEventListener(Q,E=>E.stopPropagation());let t=Q=>{if(DB.frames++,DB.secN++,DB.secT||(DB.secT=Q),Q-DB.secT>=1e3){DB.fpsNow=DB.secN*1e3/(Q-DB.secT),DB.ev&&Q-DB.since>3e3&&(DB.minFps=DB.minFps?Math.min(DB.minFps,DB.fpsNow):DB.fpsNow),DB.secN=0,DB.secT=Q;let E=ah();_("testOut").textContent=`event   ${E.event}
 screen  ${E.screen} \xB7 ${E.phase}
 fps     ${E.fps} now \xB7 ${E.avgFps} avg \xB7 ${E.minFps} low (${E.seconds} s)
 draws   ${E.draws} \xB7 ${Math.round(E.triangles/1e3)}k tris

@@ -396,6 +396,48 @@
       "backdrop": "posters/griffith-canopy-wide.webp",
       "tint": "#2d1f0e",
       "accent": "#bf7b2f"
+    },
+    {
+      "slug": "pocket-bowl",
+      "title": "Pocket Bowl",
+      "shelf": "sports",
+      "kind": "Retro football",
+      "tagline": "Call a play, find the gap, and chase the end zone.",
+      "tint": "#122f26",
+      "accent": "#86d574",
+      "updated": "2026-11-28"
+    },
+    {
+      "slug": "king-of-the-preppies-classic",
+      "title": "King of the Preppies Classic",
+      "shelf": "adventure",
+      "kind": "Arcade brawler",
+      "tagline": "Pop collars, toss pennies, and take on the country-club bosses.",
+      "tint": "#3d1632",
+      "accent": "#ffb491",
+      "updated": "2026-11-28",
+      "url": "king-of-the-preppies/classic/index.html"
+    },
+    {
+      "slug": "rodeo-royale",
+      "title": "Rodeo Royale",
+      "shelf": "adventure",
+      "kind": "Stunt adventure",
+      "tagline": "Suitcase-surf and bounce through six chapters of Beverly Hills chaos.",
+      "tint": "#4a2120",
+      "accent": "#fbc470",
+      "updated": "2026-11-28",
+      "url": "king-of-the-preppies/index.html"
+    },
+    {
+      "slug": "golden-hour-california",
+      "title": "Golden Hour California",
+      "shelf": "adventure",
+      "kind": "California adventure",
+      "tagline": "Ride Angels Flight, chase jacaranda stories, and brave Confusion Hill.",
+      "tint": "#422619",
+      "accent": "#ffc467",
+      "updated": "2026-11-28"
     }
   ]
 }

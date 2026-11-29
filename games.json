@@ -30,9 +30,16 @@
       "title": "Whistler Winter Games",
       "shelf": "sports",
       "kind": "3D winter sports",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 or 2 players, take turns",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Eight events across Whistler and the Callaghan Valley, from bobsled and ski jump to curling and ski ballet.",
       "updated": "2026-11-27",
       "poster": "posters/whistler.webp",
@@ -45,9 +52,16 @@
       "title": "Brewery Roof Club",
       "shelf": "sports",
       "kind": "3D pickleball",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player vs computer",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Rooftop pickleball at the Brewery Arts Complex. Start at golden hour and finish under the lights.",
       "poster": "posters/roof-club.webp",
       "backdrop": "posters/roof-club-wide.webp",
@@ -59,9 +73,16 @@
       "title": "Brewery Roof Run",
       "shelf": "sports",
       "kind": "3D parkour",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Vault and wall-run from the Brewery court to the smokestack catwalk, then beat your best time.",
       "poster": "posters/roof-run.webp",
       "backdrop": "posters/roof-run-wide.webp",
@@ -73,9 +94,16 @@
       "title": "Canyon Ball",
       "shelf": "sports",
       "kind": "3D baseball",
-      "players": [1, 4],
+      "players": [
+        1,
+        4
+      ],
       "play": "1 to 4 players, take turns",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Bishop Canyon baseball in 3D: tee-ball, a three-inning ballgame, head-to-head and the Snack Race.",
       "poster": "posters/canyon-ball-claude.webp",
       "backdrop": "posters/canyon-ball-claude-wide.webp",
@@ -88,9 +116,16 @@
       "shelf": "sports",
       "versionOf": "canyon-ball-claude",
       "kind": "Original 2D version",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "The original golden-hour rally: six batters, tee-ball or timed pitching.",
       "poster": "posters/canyon-ball.webp",
       "backdrop": "posters/canyon-ball-wide.webp",
@@ -102,9 +137,16 @@
       "title": "Corked Screw",
       "shelf": "sports",
       "kind": "3D waterslide racer",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Bank the walls, dodge pool junk and corkscrew all the way to the deep end.",
       "poster": "posters/corked-screw.webp",
       "backdrop": "posters/corked-screw-wide.webp",
@@ -116,9 +158,16 @@
       "title": "Hollow Reach",
       "shelf": "adventure",
       "kind": "Frontier mystery",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["touch", "keyboard", "mouse"],
+      "controls": [
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
       "tagline": "Explore the town beneath. Bargain with a fox, ring the old bell and ride the ghost train.",
       "poster": "posters/hollow-reach.webp",
       "backdrop": "posters/hollow-reach-wide.webp",
@@ -130,9 +179,16 @@
       "title": "Dragon’s Lair ’26",
       "shelf": "adventure",
       "kind": "Cinematic action",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["touch", "keyboard", "mouse"],
+      "controls": [
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
       "tagline": "The Last Ember. Read the danger, make your move and stay in one piece.",
       "poster": "posters/dragons-lair-26.webp",
       "backdrop": "posters/dragons-lair-26-wide.webp",
@@ -144,9 +200,16 @@
       "title": "Tunnel to China",
       "shelf": "adventure",
       "kind": "3D beach adventure",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 or 2 players together",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "A day at El Pescador: dig in wet sand, haul buckets and channel the waves before sunset.",
       "poster": "posters/tunnel-to-china.webp",
       "backdrop": "posters/tunnel-to-china-wide.webp",
@@ -158,9 +221,16 @@
       "title": "Cozy Hut",
       "shelf": "adventure",
       "kind": "3D snow world",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 or 2 players together",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "A hand-drawn mountain. Gather wood and snacks with Pip the bird, toast marshmallows and sled home.",
       "poster": "posters/cozy-hut.webp",
       "backdrop": "posters/cozy-hut-wide.webp",
@@ -172,9 +242,16 @@
       "title": "Where’s My Gate?",
       "shelf": "adventure",
       "kind": "Airport comedy",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "You landed at LAX, allegedly. Now taxi to the gate.",
       "poster": "posters/wheres-my-gate.webp",
       "backdrop": "posters/wheres-my-gate-wide.webp",
@@ -186,9 +263,16 @@
       "title": "Liegenkrieg",
       "shelf": "adventure",
       "kind": "Resort comedy",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player vs computer",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "All inclusive. Dawn sunbed raids, beach parties and a dash for the airport coach.",
       "poster": "posters/liegenkrieg.webp",
       "backdrop": "posters/liegenkrieg-wide.webp",
@@ -200,9 +284,16 @@
       "title": "Brainiac",
       "shelf": "party",
       "kind": "Plasma duel",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 vs computer or 2 head to head",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Jax and Quinn charge up on a plasma globe. Hold, release and shield, solo or head to head.",
       "poster": "posters/brainiac.webp",
       "backdrop": "posters/brainiac-wide.webp",
@@ -214,9 +305,16 @@
       "title": "Tee’d Off",
       "shelf": "party",
       "kind": "Graphic tee brawler",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 vs computer or 2 head to head",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Battle of the graphic tees: an eight-tee fight night or a two-player heat-press brawl for the Golden Hanger.",
       "poster": "posters/teed-off.webp",
       "backdrop": "posters/teed-off-wide.webp",
@@ -228,9 +326,16 @@
       "title": "Fat Chance",
       "shelf": "party",
       "kind": "3D game show",
-      "players": [1, 4],
+      "players": [
+        1,
+        4
+      ],
       "play": "1 to 4 players racing",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "The messiest game show on TV. Bounce on jello, belly-slide cakes and race for the Golden Spoon.",
       "poster": "posters/fat-chance.webp",
       "backdrop": "posters/fat-chance-wide.webp",
@@ -242,9 +347,16 @@
       "title": "Side Door ’90",
       "shelf": "party",
       "kind": "Rhythm game",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "New York, 1990. Build the groove across six rooms and take the block.",
       "poster": "posters/side-door-1990.webp",
       "backdrop": "posters/side-door-1990-wide.webp",
@@ -256,9 +368,16 @@
       "title": "Beans! The Musical Fruit",
       "shelf": "party",
       "kind": "Musical arcade",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Eat beans, toot to fly and mind your table manners across three chaotic dinner courses.",
       "poster": "posters/beans-musical-fruit.webp",
       "backdrop": "posters/beans-musical-fruit-wide.webp",
@@ -270,9 +389,16 @@
       "title": "Tagesgähn",
       "shelf": "party",
       "kind": "3D couch comedy",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Survive fifteen minutes of the 8 pm news without anyone noticing you nodding off.",
       "poster": "posters/tagesgaehn.webp",
       "backdrop": "posters/tagesgaehn-wide.webp",
@@ -284,9 +410,16 @@
       "title": "Palm Springs",
       "shelf": "party",
       "kind": "Design trivia",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Nice lines, big egos. Inspect desert-modern landmarks and outsmart the design snobs.",
       "poster": "posters/palm-springs.webp",
       "backdrop": "posters/palm-springs-wide.webp",
@@ -298,9 +431,16 @@
       "title": "All Hands",
       "shelf": "puzzles",
       "kind": "3D chart puzzle",
-      "players": [1, 4],
+      "players": [
+        1,
+        4
+      ],
       "play": "1 to 4 players together",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "The Map Room. Roll a brass ball across sea charts of familiar waters, crack three brainteasers and open the vault.",
       "poster": "posters/map-room.webp",
       "backdrop": "posters/map-room-wide.webp",
@@ -312,9 +452,16 @@
       "title": "Opening Day",
       "shelf": "puzzles",
       "kind": "Traffic sim",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Run the Chavez Ravine traffic desk and get every fan seated before first pitch at 7:10.",
       "poster": "posters/opening-day.webp",
       "backdrop": "posters/opening-day-wide.webp",
@@ -326,9 +473,16 @@
       "title": "Sugarfin",
       "shelf": "puzzles",
       "kind": "3D fishing kitchen",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Fish, cook, mutate. Reel in weird candy fish, sear them, sample their DNA and dip them in sugar.",
       "poster": "posters/sugarfin.webp",
       "backdrop": "posters/sugarfin-wide.webp",
@@ -340,9 +494,16 @@
       "title": "One More Ride",
       "shelf": "puzzles",
       "kind": "Family strategy",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Conquer eight rides at Wonder Vale while you juggle queues, snacks, patience and phone battery.",
       "poster": "posters/one-more-ride.webp",
       "backdrop": "posters/one-more-ride-wide.webp",
@@ -354,9 +515,15 @@
       "title": "Quinn’s Arcade",
       "shelf": "kids",
       "kind": "Robots and circuits",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["touch", "mouse"],
+      "controls": [
+        "touch",
+        "mouse"
+      ],
       "tagline": "Program robot paths, rotate glowing circuits and explore space across three worlds.",
       "poster": "posters/quinns-arcade.webp",
       "backdrop": "posters/quinns-arcade-wide.webp",
@@ -368,9 +535,16 @@
       "title": "Square Wave",
       "shelf": "kids",
       "kind": "Crayon surfing",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 or 2 players together",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Made from Quinn’s crayon drawing. Draw the wave ahead of the surfer, then hop and spin to the beach.",
       "poster": "posters/square-wave.webp",
       "backdrop": "posters/square-wave-wide.webp",
@@ -382,9 +556,16 @@
       "title": "Color Cruise",
       "shelf": "kids",
       "kind": "Road-trip card game",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player vs computer buddies",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Match color, shape or number, with sleepy Zzz cards, U-turns and rainbow wilds.",
       "poster": "posters/color-cruise.webp",
       "backdrop": "posters/color-cruise-wide.webp",
@@ -396,9 +577,16 @@
       "title": "Treadmill Cake",
       "shelf": "kids",
       "kind": "Paper breakfast arcade",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 or 2 players together",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Pancakes on a runaway treadmill. Slide your plate to catch them and balance a tall stack.",
       "poster": "posters/treadmill-cake.webp",
       "backdrop": "posters/treadmill-cake-wide.webp",
@@ -410,9 +598,16 @@
       "title": "El Pescador Beach Dig",
       "shelf": "kids",
       "kind": "3D cozy beach",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "remote", "touch"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch"
+      ],
       "tagline": "Dig three scoops, flip your bucket to build a castle and see what washes up.",
       "poster": "posters/el-pescador-beach-dig.webp",
       "backdrop": "posters/el-pescador-beach-dig-wide.webp",
@@ -424,9 +619,16 @@
       "title": "Unfold & Play",
       "shelf": "kids",
       "kind": "3D pop-up book",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 reader",
-      "controls": ["remote", "touch", "mouse"],
+      "controls": [
+        "remote",
+        "touch",
+        "mouse"
+      ],
       "tagline": "Turn the pages, unfold the map and explore eight illustrated family worlds, with Read to Me.",
       "poster": "posters/unfold-and-play.webp",
       "backdrop": "posters/unfold-and-play-wide.webp",
@@ -438,9 +640,16 @@
       "title": "Mario and the Kingdom of Forgiveness",
       "shelf": "kids",
       "kind": "Storybook",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 reader",
-      "controls": ["remote", "touch", "mouse"],
+      "controls": [
+        "remote",
+        "touch",
+        "mouse"
+      ],
       "tagline": "A ten-scene Sunday storybook about forgiveness, with Read to Me narration.",
       "poster": "posters/mario-forgiveness.webp",
       "backdrop": "posters/mario-forgiveness-wide.webp",
@@ -464,9 +673,17 @@
       "title": "Pocket Bowl",
       "shelf": "sports",
       "kind": "Retro football",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player vs computer",
-      "controls": ["gamepad", "touch", "keyboard", "mouse"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
       "tagline": "Call a play, find the gap, and chase the end zone.",
       "tint": "#122f26",
       "accent": "#86d574",
@@ -477,9 +694,16 @@
       "title": "King of the Preppies Classic",
       "shelf": "adventure",
       "kind": "Arcade brawler",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Pop collars, toss pennies, and take on the country-club bosses.",
       "tint": "#3d1632",
       "accent": "#ffb491",
@@ -491,9 +715,16 @@
       "title": "Rodeo Royale",
       "shelf": "adventure",
       "kind": "Stunt adventure",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Suitcase-surf and bounce through six chapters of Beverly Hills chaos.",
       "tint": "#4a2120",
       "accent": "#fbc470",
@@ -505,9 +736,17 @@
       "title": "Golden Hour California",
       "shelf": "adventure",
       "kind": "California adventure",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard", "mouse"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
       "tagline": "Ride Angels Flight, chase jacaranda stories, and brave Confusion Hill.",
       "tint": "#422619",
       "accent": "#ffc467",
@@ -518,9 +757,16 @@
       "title": "Disney Dash",
       "shelf": "kids",
       "kind": "Park runner",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Jump scooter traffic and collect tickets across four park lands.",
       "tint": "#223357",
       "accent": "#eecb67",
@@ -531,9 +777,15 @@
       "title": "Park Arcade",
       "shelf": "kids",
       "kind": "Guessing and trivia",
-      "players": [2, 4],
+      "players": [
+        2,
+        4
+      ],
       "play": "2 or more players, take turns",
-      "controls": ["touch", "mouse"],
+      "controls": [
+        "touch",
+        "mouse"
+      ],
       "tagline": "Play forehead guessing or team trivia with alternating difficulty.",
       "tint": "#182343",
       "accent": "#ffd447",
@@ -544,9 +796,16 @@
       "title": "Halloween on Carroll Avenue",
       "shelf": "adventure",
       "kind": "Trick-or-treat adventure",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Knock on Victorian doors, collect candy and watch for ghosts.",
       "tint": "#351a39",
       "accent": "#ffac63",
@@ -557,9 +816,16 @@
       "title": "ALARMSTUFE: WURST",
       "shelf": "party",
       "kind": "Household chaos",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Collect Pfand, work the windows, and survive the sausage drops.",
       "tint": "#2d1b1d",
       "accent": "#fbb769",
@@ -570,9 +836,16 @@
       "title": "Piaffe or Perish: Kevin Unleashed",
       "shelf": "sports",
       "kind": "Dressage comedy",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["gamepad", "touch", "keyboard"],
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
       "tagline": "Jump hay, collect carrots and dodge paparazzi, or ride the original Grand Prix.",
       "tint": "#293523",
       "accent": "#e9ce78",
@@ -583,12 +856,58 @@
       "title": "Bubble Shooter",
       "shelf": "puzzles",
       "kind": "Bubble matching",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player",
-      "controls": ["touch", "mouse"],
+      "controls": [
+        "touch",
+        "mouse"
+      ],
       "tagline": "Aim colorful bubbles and clear matching clusters before they pile up.",
       "tint": "#1a3057",
       "accent": "#ce79fc",
+      "updated": "2026-11-28"
+    },
+    {
+      "slug": "aufguss",
+      "title": "AUFGUSS: Heat of the Moment",
+      "shelf": "sports",
+      "kind": "Sauna timing",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Work seven towel techniques, manage heat and put on a sauna show.",
+      "tint": "#152e29",
+      "accent": "#eeae71",
+      "updated": "2026-11-28"
+    },
+    {
+      "slug": "mcginley-three-way",
+      "title": "The McGinley Three-Way",
+      "shelf": "adventure",
+      "kind": "Comedy action",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Play three roles across neighborhood rivalry, Love Boat photography and the Greek Games.",
+      "tint": "#1d2540",
+      "accent": "#f9cb75",
       "updated": "2026-11-28"
     }
   ]

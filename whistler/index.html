@@ -8545,7 +8545,8 @@ errors  ${E.errors.length?E.errors.join(" | "):"none"}`}if(DB.toRange&&IB&&IB._d
 
 /* Grok phone speed pass (Nov 28, 2026): view culling for large InstancedMeshes (forest, fans, signs).
    Only instances whose bounding sphere touches the camera view are drawn, so the picture is unchanged.
-   Skipped: meshes that cast shadows, custom shaders (some use gl_InstanceID), per-instance attributes.
+   Skipped: meshes that cast shadows, custom shaders, per-instance attributes. The one exception is a shader
+   that only uses gl_InstanceID (the track crowd bounce); it gets a fixed per-fan index so the bounce is unchanged.
    Game code keeps calling setMatrixAt/setColorAt as before; those calls land in a full copy that this
    pass compacts right before each render. Turn off with ?cull=0, or set window.__cullOff=true at runtime, for an A/B check. */
 (function(){
@@ -8561,7 +8562,11 @@ errors  ${E.errors.length?E.errors.join(" | "):"none"}`}if(DB.toRange&&IB&&IB._d
       for(var k in g.attributes){ if(g.attributes[k].isInstancedBufferAttribute) return false; }
       if(g.morphAttributes&&Object.keys(g.morphAttributes).length) return false;
       var ms=Array.isArray(o.material)?o.material:[o.material];
-      for(var i=0;i<ms.length;i++){ var m=ms[i]; if(!m||m.isShaderMaterial||m.isRawShaderMaterial||Object.prototype.hasOwnProperty.call(m,"onBeforeCompile")) return false; }
+      for(var i=0;i<ms.length;i++){ var m=ms[i]; if(!m||m.isShaderMaterial||m.isRawShaderMaterial) return false; }
+      if(ms.length===1&&Object.prototype.hasOwnProperty.call(ms[0],"onBeforeCompile")){
+        if(!/gl_InstanceID/.test(String(ms[0].onBeforeCompile))||matUse.get(ms[0])!==1) return false;
+        o.__grokIdx=true;
+      } else { for(var j=0;j<ms.length;j++){ if(Object.prototype.hasOwnProperty.call(ms[j],"onBeforeCompile")) return false; } }
       return true;
     }
     function arm(o){
@@ -8576,9 +8581,25 @@ errors  ${E.errors.length?E.errors.join(" | "):"none"}`}if(DB.toRange&&IB&&IB._d
         if(!e.col) e.col=new Float32Array(o.instanceColor.array);
         c.toArray(e.col,i*3); return o;
       };
+      if(o.__grokIdx) patchIdx(o,e);
       o.frustumCulled=false; meshes.set(o,e); stat.managed++;
     }
-    function scan(s){ s.traverse(function(o){ if(!meshes.has(o)&&okMesh(o)) arm(o); }); }
+    var matUse=new Map();
+    function scan(s){
+      matUse=new Map(); s.traverse(function(o){ if(o.material){ (Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){ matUse.set(m,(matUse.get(m)||0)+1); }); } });
+      s.traverse(function(o){ if(!meshes.has(o)&&okMesh(o)) arm(o); });
+    }
+    function patchIdx(o,e){
+      /* The fan bounce uses gl_InstanceID, which changes when instances are packed. Give each fan a fixed
+         index attribute and point the shader at it, so every fan keeps its own bounce. */
+      var m=o.material, ob=m.onBeforeCompile, key=m.customProgramCacheKey.call(m);
+      var IBA=o.instanceMatrix.constructor, a=new IBA(new Float32Array(e.cap),1);
+      e.idx=new Float32Array(e.cap); for(var i=0;i<e.cap;i++){ e.idx[i]=i; a.array[i]=i; }
+      o.geometry.setAttribute("grokIdx",a); e.idxAttr=a;
+      m.onBeforeCompile=function(sh,r){ ob.call(this,sh,r); sh.vertexShader="attribute float grokIdx;\n"+sh.vertexShader.replace(/gl_InstanceID/g,"int(grokIdx + 0.5)"); };
+      m.customProgramCacheKey=function(){ return key+"|grokIdx"; };
+      m.needsUpdate=true;
+    }
     function planes(cam){
       cam.updateMatrixWorld();
       var p=cam.projectionMatrix.elements, v=cam.matrixWorldInverse.elements, m=new Array(16);
@@ -8591,6 +8612,7 @@ errors  ${E.errors.length?E.errors.join(" | "):"none"}`}if(DB.toRange&&IB&&IB._d
       var bs=o.geometry.boundingSphere; if(!bs){ o.geometry.computeBoundingSphere(); bs=o.geometry.boundingSphere; }
       var c=bs.center, r0=bs.radius, w=o.matrixWorld.elements;
       var ws=Math.sqrt(Math.max(w[0]*w[0]+w[1]*w[1]+w[2]*w[2], w[4]*w[4]+w[5]*w[5]+w[6]*w[6], w[8]*w[8]+w[9]*w[9]+w[10]*w[10]));
+      var ia=e.idxAttr?e.idxAttr.array:null;
       var dst=o.instanceMatrix.array, src=e.mat, n=e.n, k=0, col=e.col, cd=(col&&o.instanceColor)?o.instanceColor.array:null;
       for(var i=0;i<n;i++){
         var b=i*16;
@@ -8599,16 +8621,16 @@ errors  ${E.errors.length?E.errors.join(" | "):"none"}`}if(DB.toRange&&IB&&IB._d
         var s=Math.sqrt(Math.max(src[b]*src[b]+src[b+1]*src[b+1]+src[b+2]*src[b+2], src[b+4]*src[b+4]+src[b+5]*src[b+5]+src[b+6]*src[b+6], src[b+8]*src[b+8]+src[b+9]*src[b+9]+src[b+10]*src[b+10]));
         var r=-(r0*s*ws*1.05+0.1), vis=true;
         for(var q=0;q<24;q+=4){ if(pl[q]*x+pl[q+1]*y+pl[q+2]*z+pl[q+3]<r){vis=false;break;} }
-        if(vis){ dst.set(src.subarray(b,b+16),k*16); if(cd) cd.set(col.subarray(i*3,i*3+3),k*3); k++; }
+        if(vis){ dst.set(src.subarray(b,b+16),k*16); if(cd) cd.set(col.subarray(i*3,i*3+3),k*3); if(ia) ia[k]=i; k++; }
       }
-      o.count=k; e.k=k; o.instanceMatrix.needsUpdate=true; if(cd) o.instanceColor.needsUpdate=true;
+      o.count=k; e.k=k; o.instanceMatrix.needsUpdate=true; if(ia) e.idxAttr.needsUpdate=true; if(cd) o.instanceColor.needsUpdate=true;
       stat.drawn+=k; stat.total+=n;
     }
     function restoreAll(){
       meshes.forEach(function(e,o){
         try{ delete o.setMatrixAt; delete o.getMatrixAt; delete o.setColorAt;
           o.instanceMatrix.array.set(e.mat); if(e.col&&o.instanceColor){ o.instanceColor.array.set(e.col); o.instanceColor.needsUpdate=true; }
-          o.count=e.n; o.instanceMatrix.needsUpdate=true; o.frustumCulled=e.fc; }catch(_){}
+          o.count=e.n; o.instanceMatrix.needsUpdate=true; o.frustumCulled=e.fc; if(e.idxAttr){ e.idxAttr.array.set(e.idx); e.idxAttr.needsUpdate=true; } }catch(_){}
       });
       meshes.clear(); stat.managed=0;
     }
@@ -8616,7 +8638,7 @@ errors  ${E.errors.length?E.errors.join(" | "):"none"}`}if(DB.toRange&&IB&&IB._d
       try{
         calls++;
         var t=scanAt.get(scene); if(t===undefined||calls-t>90){ scanAt.set(scene,calls); scan(scene); }
-        if(window.__cullOff){ meshes.forEach(function(e,o){ if(o.count!==e.k) e.n=Math.min(o.count,e.cap); o.instanceMatrix.array.set(e.mat); if(e.col&&o.instanceColor){ o.instanceColor.array.set(e.col); o.instanceColor.needsUpdate=true; } o.count=e.n; e.k=e.n; o.instanceMatrix.needsUpdate=true; }); }
+        if(window.__cullOff){ meshes.forEach(function(e,o){ if(o.count!==e.k) e.n=Math.min(o.count,e.cap); o.instanceMatrix.array.set(e.mat); if(e.col&&o.instanceColor){ o.instanceColor.array.set(e.col); o.instanceColor.needsUpdate=true; } o.count=e.n; e.k=e.n; o.instanceMatrix.needsUpdate=true; if(e.idxAttr){ e.idxAttr.array.set(e.idx); e.idxAttr.needsUpdate=true; } }); }
         else if(cam&&cam.projectionMatrix&&meshes.size){
           var havePl=false; stat.drawn=0; stat.total=0;
           meshes.forEach(function(e,o){

@@ -438,6 +438,66 @@
       "tint": "#422619",
       "accent": "#ffc467",
       "updated": "2026-11-28"
+    },
+    {
+      "slug": "disney-dash",
+      "title": "Disney Dash",
+      "shelf": "kids",
+      "kind": "Park runner",
+      "tagline": "Jump scooter traffic and collect tickets across four park lands.",
+      "tint": "#223357",
+      "accent": "#eecb67",
+      "updated": "2026-11-28"
+    },
+    {
+      "slug": "park-arcade",
+      "title": "Park Arcade",
+      "shelf": "kids",
+      "kind": "Guessing and trivia",
+      "tagline": "Play forehead guessing or team trivia with alternating difficulty.",
+      "tint": "#182343",
+      "accent": "#ffd447",
+      "updated": "2026-11-28"
+    },
+    {
+      "slug": "carroll-avenue-halloween",
+      "title": "Halloween on Carroll Avenue",
+      "shelf": "adventure",
+      "kind": "Trick-or-treat adventure",
+      "tagline": "Knock on Victorian doors, collect candy and watch for ghosts.",
+      "tint": "#351a39",
+      "accent": "#ffac63",
+      "updated": "2026-11-28"
+    },
+    {
+      "slug": "alarmstufe-wurst",
+      "title": "ALARMSTUFE: WURST",
+      "shelf": "party",
+      "kind": "Household chaos",
+      "tagline": "Collect Pfand, work the windows, and survive the sausage drops.",
+      "tint": "#2d1b1d",
+      "accent": "#fbb769",
+      "updated": "2026-11-28"
+    },
+    {
+      "slug": "piaffe-or-perish",
+      "title": "Piaffe or Perish: Kevin Unleashed",
+      "shelf": "sports",
+      "kind": "Dressage comedy",
+      "tagline": "Jump hay, collect carrots and dodge paparazzi, or ride the original Grand Prix.",
+      "tint": "#293523",
+      "accent": "#e9ce78",
+      "updated": "2026-11-28"
+    },
+    {
+      "slug": "bubble-shooter",
+      "title": "Bubble Shooter",
+      "shelf": "puzzles",
+      "kind": "Bubble matching",
+      "tagline": "Aim colorful bubbles and clear matching clusters before they pile up.",
+      "tint": "#1a3057",
+      "accent": "#ce79fc",
+      "updated": "2026-11-28"
     }
   ]
 }

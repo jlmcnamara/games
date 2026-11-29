@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#fff6da"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Park Arcade · Queue games</title><style>
+:root{--ink:#112d45;--navy:#153957;--pap:#fff7dd;--sun:#ffdc55;--blue:#0c5599;--aqua:#6ee0c9;--orange:#ff8b55;--violet:#c8b3fc;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--pap);color:var(--ink);font:600 16px/1.4 "Atkinson Hyperlegible Next","Avenir Next",system-ui,sans-serif;overflow-wrap:break-word}
+button{font:inherit;color:inherit;min-height:48px;cursor:pointer;border:0;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+button:focus-visible{outline:4px dashed #bb3d00;outline-offset:3px}
+button:active{transform:translateY(2px)}h1,h2,h3,p{margin:0}h1,h2,h3,.word{font-weight:950;line-height:1.02;letter-spacing:-.055em}
+header.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.brand{display:flex;align-items:center;gap:10px;text-transform:uppercase;font-weight:900;letter-spacing:.12em;font-size:12px}
+.brick{display:inline-grid;grid-template-columns:repeat(3,6px);gap:3px;padding:5px 6px;background:var(--sun);border:2px solid var(--ink);border-radius:5px;box-shadow:0 3px 0 var(--ink);transform:rotate(-7deg)}
+.brick i{width:6px;height:6px;border:1.3px solid var(--ink);border-radius:50%;background:#fff0a1}
+.home,.panel{max-width:780px;margin:0 auto;padding:20px clamp(14px,4vw,32px) 35px}
+.home h1{font-size:clamp(42px,9vw,80px)}.home h1 em{font-style:normal;color:var(--blue)}.lead{margin:7px 0 16px;font-size:16px;font-weight:600}
+.box{border:2px solid var(--ink);border-radius:22px;box-shadow:0 4px 0 var(--ink);padding:16px;margin-bottom:16px;background:var(--sun)}
+.box:nth-of-type(2){background:var(--aqua)}
+.box h2{font-size:clamp(26px,4vw,39px);margin:3px 0 6px}.box p{font-size:15px;font-weight:650;max-width:53ch}
+.label{font-size:12px;font-weight:900;letter-spacing:.11em;text-transform:uppercase}.boxtop,.scorehead,.qtop,.roundhead,.footrow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.iconstamp{font-size:26px;line-height:1}.buttons{display:flex;gap:8px;flex-wrap:wrap;margin-top:13px}
+.pill,.primary,.secondary,.quiet,.choice,.pilllight{border-radius:12px;padding:10px 13px;display:inline-flex;gap:.35em;align-items:center;justify-content:center;line-height:1.2;font-weight:850}
+.pill,.pilllight,.secondary{background:var(--pap);border:2px solid var(--ink)}.pill{flex:1 1 90px}.pilllight{background:white}
+.primary{background:var(--ink);color:white;border:2px solid var(--ink);padding:13px 20px}
+.quiet{background:transparent;border:1.5px solid currentColor;padding:8px 12px;font-size:14px}
+body[data-page=face]{background:var(--sun)}body[data-page=play]{background:var(--blue);color:var(--pap)}body[data-page=trivia]{background:#f7f1dc}
+.cover{min-height:100vh;min-height:100svh;padding:max(12px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;flex-direction:column;max-width:1400px;margin:auto}
+.roundhead{font-size:14px;font-weight:900}.roundhead .quiet{min-height:44px}
+.roundtag{display:flex;align-items:center;gap:8px}.meter{font-size:14px;display:inline-flex;align-items:center;gap:9px}.meter strong{font:900 20px/1 ui-monospace,monospace}
+.stage{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;justify-items:center;gap:clamp(12px,3vw,50px);width:100%;max-width:1100px;margin:auto;flex:1;padding:10px 4%;min-height:0}
+.poster{border:3px solid var(--ink);border-radius:22%;background:var(--pap);box-shadow:4px 5px 0 #0a315a;transform:rotate(-4deg);width:clamp(98px,34vmin,230px);aspect-ratio:1;display:grid;align-content:center;justify-content:center;color:var(--ink);position:relative}
+.poster:before,.poster:after{content:"";position:absolute;top:10%;left:11%;width:6px;height:6px;border-radius:50%;background:#bbaf8a}.poster:after{top:auto;left:auto;right:11%;bottom:10%}
+#picture{display:block;text-align:center;font-family:"Noto Color Emoji","Apple Color Emoji",emoji,sans-serif;font-size:clamp(52px,21vmin,140px);line-height:1.15}.poster.double #picture{font-size:clamp(29px,12vmin,75px);white-space:nowrap}
+.facecopy{justify-self:start}.facecopy .label{color:#d4f5fa}.word{font-size:clamp(40px,8.2vw,125px);text-wrap:balance;margin-top:.07em}
+.controls{display:grid;grid-template-columns:1fr 1fr;gap:12px}.control{border-radius:14px;font-size:clamp(17px,2.5vw,24px);font-weight:950;padding:12px;border:2px solid var(--ink);box-shadow:0 3px 0 #082947;color:var(--ink);min-height:55px}
+#pass{background:var(--orange)}#correct{background:var(--aqua)}.control small{font-weight:700;font-size:.75em}
+.status{font-size:13px;font-weight:800;text-align:center;padding:8px 2px 4px;min-height:31px;color:inherit}
+.cue{z-index:2;pointer-events:none;position:fixed;inset:0;display:grid;place-content:center;text-align:center;color:var(--ink);font-size:clamp(42px,10vw,120px);font-weight:1000;line-height:1;letter-spacing:-.06em}
+.cue.good{background:var(--aqua)}.cue.skip{background:var(--orange)}.cue[hidden]{display:none}
+.intro{margin:auto;text-align:center;max-width:760px;padding:8px 0 15px}.intro strong.count{font-size:clamp(55px,22vmin,175px);line-height:1;display:block}.intro h1{font-size:clamp(27px,6vmin,58px);margin:8px 0}.intro p{max-width:530px;margin:8px auto}
+.qshell{max-width:660px;margin:0 auto;padding:16px 16px 28px}
+.rail{height:12px;display:flex;gap:3px;margin:16px 0 13px}.rail span{flex:1;background:#ddd5b9;border-radius:2px}.rail span.done{background:var(--blue)}.rail span.current{background:#ed8e39}
+.qcard{border:2px solid var(--ink);border-radius:18px;background:#fffaf0;padding:18px;box-shadow:0 4px 0 var(--ink)}.qtop{flex-wrap:wrap;font-size:13px}
+.tag{font-weight:900;display:inline-flex;align-items:center;gap:6px;border-radius:10px;padding:7px 10px;background:var(--aqua)}.tag.senior{background:var(--violet)}
+.qcard h1{font-size:clamp(26px,5.8vw,39px);line-height:1.13;margin:18px 0}
+.choices{display:grid;gap:8px}.choice{justify-content:flex-start;text-align:left;border:2px solid var(--ink);min-height:52px;gap:12px;background:white;font-size:17px;width:100%}
+.choice .art{font-family:"Noto Color Emoji","Apple Color Emoji",emoji,sans-serif;font-size:27px;line-height:1.1;letter-spacing:-2px}
+.choice .letter{display:grid;place-items:center;width:28px;height:28px;border:1.5px solid var(--ink);border-radius:7px;background:#e7edff;font-size:14px;flex:none}
+.choice[disabled]{cursor:default;opacity:1}.choice.hit{background:var(--aqua)}.choice.miss{background:#ffceae}.choice .mark{margin-left:auto;font-size:15px;font-weight:900}
+.feedback{margin-top:14px;background:#f6edcd;padding:13px;border-radius:10px;font-weight:650}.feedback b{font-weight:950}.footrow{margin-top:16px}
+.passscreen{padding:22px 0 14px;display:grid;gap:14px;text-align:center;justify-items:center}.token{height:84px;width:84px;border-radius:19px;display:grid;place-items:center;background:var(--violet);border:2px solid var(--ink);box-shadow:3px 4px 0 var(--ink);font-size:43px;transform:rotate(-4deg)}
+.passscreen h1{font-size:clamp(40px,8vw,62px)}.passscreen p{max-width:38ch}.resultscore{font-size:clamp(64px,14vw,116px);font-weight:950;letter-spacing:-.08em;line-height:1;color:var(--blue)}
+@media(max-width:360px){.pill{flex-basis:120px}.brand{font-size:10px}.qcard{padding:12px}}
+@media(orientation:portrait){.stage{grid-template-columns:1fr;align-content:center;gap:15px}.facecopy{justify-self:center;text-align:center}.word{font-size:clamp(38px,11vw,70px)}.poster{width:35vw;max-width:155px}.home .pill{font-size:14px}.control small{display:block;margin-top:3px}}
+@media(max-height:370px) and (orientation:landscape){.cover{padding-top:5px;padding-bottom:4px}.roundhead .quiet{min-height:40px}.poster{width:22vmin}.control{min-height:48px;padding:7px}.status{padding:5px 0 2px;min-height:24px}.stage{padding-top:3px;padding-bottom:3px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+
+@media(orientation:portrait) and (min-height:590px){.choices.junior{gap:12px}.junior .choice{min-height:82px;gap:16px;padding:12px}.junior .art{font-size:clamp(36px,11vw,48px)}.junior .art.pattern{font-size:clamp(28px,8.6vw,39px)}}
+</style></head><body><main id="app"><section class="panel"><h1>Park riddles</h1><p>Take turns reading aloud. Tap an answer after guessing.</p><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">I have eight arms for hugs and a cloud of ink to hide in. Who am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Octopus</b> — Eight arms give the octopus away. Ink helps it slip out of sight.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">I’m eighth from the front of the line and eighth from the back. How many people are in line?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>15</b> — Seven ahead + you + seven behind = 15. Count yourself only once.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">I wear my house on my back. I paddle with flippers, and my house comes swimming with me. Who am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Sea turtle</b> — A sea turtle’s shell goes along for every swim.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">Three gears stand in a row. Each touches only its neighbor. If the first turns clockwise, which way does the third turn?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Clockwise</b> — The second reverses direction, then the third reverses it again.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">My horses gallop all day but never reach the barn. Which ride am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Carousel</b> — Carousel horses bob up and down as they go round and round.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">I’m a five-letter word for a line of people. Remove my last four letters and I sound exactly the same. What word am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Queue</b> — QUEUE and the letter Q sound alike. Four letters leave the line without making a sound.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">Give me air and I grow. Tie my tail so the air won’t go. What am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Balloon</b> — The knot at the end keeps a balloon puffed up.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">You pass the runner in second place just before the finish line. Nobody else changes places. Where do you finish?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Second</b> — You take second place. The leader is still ahead.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">I wear a tiny crown of leaves, have eyes all over my skin, and am yellow and juicy inside. What am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Pineapple</b> — Those little marks on a pineapple’s skin are called eyes.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">Two dads and two sons ride in three seats, one person per seat. How can that work?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Three generations ride</b> — Grandpa, Dad and a son fill three seats. Dad counts as both a father and a son.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">In sunshine I follow your feet. Jump and I jump. Stand under a light at night and I can come back. What am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Shadow</b> — Your body blocks the light and makes a shadow that moves with you.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">A brick tower has four levels. The top is one brick, and each level below uses one more. How many bricks hold up the top brick?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>9</b> — The three lower levels contain 2 + 3 + 4 = 9. The top brick is already on top!</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">My fluffy top sits on a crunchy cone. Lick me quickly or I’ll drip on your hand. What am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Ice cream</b> — A cold scoop starts to melt on a warm day.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">A four-car train enters a tunnel. After each car leaves, the next car leaves exactly one second later. How long from the first car leaving to the fourth?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>3 seconds</b> — Start the clock at car one. Cars two, three and four leave at 1, 2 and 3 seconds.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">I can carry a castle, a dragon and a road in my folds. Open me to find your way. What am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Park map</b> — The castle, dragon and roads are pictures on the map.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">A model boat has a rope ladder over the side. The tide lifts the boat one foot. What happens to the bottom rung’s height above the calm water?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>It stays the same</b> — The ladder is tied to the floating boat. The boat and water rise together.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Quinn’s turn</div><h2 style="font-size:24px;margin:12px 0">My two jaws open wide. When they close, a sheet of paper can become two. What am I?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>Scissors</b> — The two blades slide past each other to cut the paper.</p></details></article><article class="qcard" style="margin:16px 0"><div class="label">Jax’s turn</div><h2 style="font-size:24px;margin:12px 0">The hour hand on my round clock points at three. Turn the whole clock half a turn without moving its hands. Which number does the hand point at now?</h2><details><summary style="padding:14px 0">Reveal answer</summary><p><b>3</b> — The dial and hand turn together. The hand still points at the same printed number.</p></details></article></section></main><script>
+'use strict';
+const decks = {
+park: {title:'Park & bricks', icon:'🎢', cards:[
+['🧱🧍','LEGO minifigure'],['🎢','Roller coaster'],['🧱','Brick wall'],['🏰','Castle'],['🐉','Dragon'],['🏴‍☠️','Pirate ship'],['🎟️','Park ticket'],['🚦','Traffic light'],['🏎️','Race car'],['🚒','Fire engine'],['🗺️','Park map'],['🦖🌋','Dino Valley'],['🚁','Helicopter'],['🤖','Robot'],['🛞','Wheel'],['🍦','Ice cream cone'],['🚂','Steam train'],['🧱🛠️','Brick separator'],['🌉','Bridge'],['⛲','Fountain'],['🦺','Builder'],['🚗🚦','Driving School'],['🎡','Ferris wheel'],['🗼','Tower']]},
+ocean:{title:'Ocean animals',icon:'🐙',cards:[
+['🐙','Octopus'],['🐬','Dolphin'],['🦀','Crab'],['🦈','Shark'],['🐋','Whale'],['🪼','Jellyfish'],['🦐','Shrimp'],['🐢','Sea turtle'],['🦑','Squid'],['🦭','Seal'],['🦦','Sea otter'],['🐠','Clownfish'],['🐡','Pufferfish'],['🦞','Lobster'],['🐧','Penguin'],['⭐','Sea star'],['🦪','Oyster'],['🪸','Coral'],['🐚','Sea snail'],['🐍🌊','Sea snake']]},
+actions:{title:'Ridiculous actions',icon:'🕺',cards:[
+['🐧🕺','Dance like a penguin'],['🤖🤧','Sneeze like a robot'],['🦖🪥','Brush tiny T. rex teeth'],['🦀🛼','Roller-skate like a crab'],['🦸🧦','Pull on a giant sock'],['🐘🩰','Ballet like an elephant'],['🌙🚶','Walk on the moon'],['🦒🧣','Wrap a giraffe’s scarf'],['🍝🌀','Twirl giant spaghetti'],['🧊🕺','Dance on an ice cube'],['🐌🏁','Race like a snail'],['🦘🎸','Play kangaroo guitar'],['🍕🤹','Juggle flying pizzas'],['🦈🦷','Floss a shark’s teeth'],['🐙🥁','Play eight drums'],['🧱🥾','Step on a sneaky brick'],['🦩⚽','Kick like a flamingo'],['👽🛒','Push an alien cart'],['🐢🎒','Zip a turtle’s backpack'],['🎈🌪️','Catch a runaway balloon']]}
+};
+// For junior questions each answer is a picture and a spoken label.
+// Each senior problem has one defensible answer under its stated conditions.
+const bank = {junior:[
+['Ocean','Who can hold eight toy drums, one in each arm?','🐙|Octopus','🦀|Crab','🐬|Dolphin','An octopus has eight arms. Imagine the drum solo!'],
+['Build','A toy car has no wheels. Which piece could make it roll?','🛞|Wheel','🧱|Brick','🔺|Triangle','A round wheel keeps rolling because it has no corners.'],
+['Park','Our pirate ship needs a flag. Which one has the pirate symbol?','🏴‍☠️|Pirate flag','🏁|Racing flag','🚩|Red flag','Look for the skull and crossbones. Crew, hoist the flag!'],
+['Patterns','Red, blue, red, blue, red … which brick comes next?','🟦|Blue','🟨|Yellow','🟥|Red','Red and blue take turns. Blue gets the next spot.'],
+['Ocean','Which animal has flippers and carries its own shell?','🐢|Sea turtle','🦭|Seal','🦑|Squid','A sea turtle carries a shell on its back. Its flippers do the paddling.'],
+['Build','Pick the shape for a round castle window.','⚪|Circle','🔺|Triangle','🟪|Square','You can trace the whole circle without turning a corner.'],
+['Park','At Driving School, which light means stop?','🔴|Red','🟢|Green','🟡|Yellow','Red means stop. Hold your tiny race car still!'],
+['Patterns','Find the stack with exactly three blocks.','🟨🟩🟦|Three blocks','🟦🟩|Two blocks','🟥🟨🟦🟩|Four blocks','Touch and count them. One, two, three!'],
+['Ocean','Who blows air from a hole on top of its head?','🐋|Whale','🐠|Fish','🦞|Lobster','A whale surfaces and breathes air through its blowhole.'],
+['Build','Pretend a toy dinosaur walked through wet sand. Which clue says where it went?','🐾|Footprints','🪶|Feather','🪨|Stone','A row of footprints makes a trail. Follow it with two fingers!'],
+['Park','The track climbs, drops and curves. Which ride are we building?','🎢|Coaster','🎡|Ferris wheel','⛵|Sailboat','Follow the track with your finger. Up, over, wheee!'],
+['Patterns','A tower has two red blocks. Add one blue. Which picture matches?','🟥🟥🟦|Two red, one blue','🟥🟦🟦|One red, two blue','🟦🟦🟦|All blue','The two red blocks stay. The blue block makes three.'],
+['Ocean','Who scuttles sideways on legs and carries two claws?','🦀|Crab','🐬|Dolphin','🪼|Jellyfish','Try a sideways shuffle. Your hands can be the claws.'],
+['Build','Which picture has a point that could be a castle roof?','🔺|Triangle','⚫|Circle','🟦|Square','Two sloping sides meet at the top of a triangle.'],
+['Park','Two pirates each want a flag. Which pile lets each captain take exactly one?','🏴‍☠️🏴‍☠️|Two pirate flags','🏴‍☠️|One pirate flag','🏴‍☠️🏴‍☠️🏴‍☠️|Three pirate flags','One each means two flags for two captains.'],
+['Patterns','Big, little, little. Big, little … what size comes next?','🐭|Little mouse','🐘|Big elephant','🦒|Tall giraffe','Each group has one big friend followed by two little friends.'],
+['Ocean','Who can puff into a prickly ball when startled?','🐡|Pufferfish','🦦|Sea otter','🐧|Penguin','A pufferfish can gulp water and swell up. Suddenly it is a big mouthful!'],
+['Build','Which vehicle has wings for your brick airport?','✈️|Airplane','🚢|Ship','🚌|Bus','An airplane’s wings help lift it into the air.'],
+['Park','Your model has towers and a drawbridge. What did you build?','🏰|Castle','🎪|Circus tent','⛺|Camp tent','The drawbridge can lift up to guard the castle gate.'],
+['Patterns','Find the pair with the same shape and different colors.','🔴🔵|Two circles','🔴🔺|Circle and triangle','🟦🟦|Two blue squares','Both are circles. Only their colors changed.'],
+['Ocean','Which bird wears a black-and-white “suit” and swims with its wings?','🐧|Penguin','🦩|Flamingo','🦆|Duck','A penguin’s wings act like flippers underwater. Fancy suit included!'],
+['Build','To make a toy boat sail in the wind, which piece should catch the breeze?','⛵|Sail','⚓|Anchor','🛞|Wheel','Air pushes the sail, which helps the boat move.'],
+['Park','Your brick train needs somewhere to stop for passengers. What do you add?','🚉|Train station','🏟️|Stadium','🗼|Tower','At a station, people can get on or off the train.'],
+['Patterns','Choose the mirror of red then blue.','🟦🟥|Blue then red','🟥🟦|Red then blue','🟥🟥|Red then red','In a mirror the two blocks appear in the opposite order.']
+],senior:[
+['Brick lab','A 2 × 6 LEGO plate has two rows of six studs. Cover it with 2 × 2 bricks, one layer deep. How many fit?','3 bricks','4 bricks','6 bricks','Each brick covers four studs. Twelve divided by four makes three.'],
+['Ocean lab','A dolphin and a shark both swim into a dark tunnel. Which one must eventually surface for air?','The dolphin','The shark','Both at the same time','Dolphins breathe with lungs. Sharks get oxygen from water using gills.'],
+['Ride design','Your coaster rolls from rest. Ignoring friction, which change gives it more speed at the bottom?','Raise the first hill','Lengthen the flat track','Double the car’s mass','Starting higher gives each kilogram more gravitational energy to trade for speed.'],
+['Build challenge','Two towers tip in a gentle breeze. Keep the same height. Which redesign makes tipping harder?','A wider base','A taller flag','A narrower base','A wider base gives the tower farther to lean before its weight pulls it over.'],
+['Brick lab','A wall has a vertical crack between two columns. Which next layer locks them together?','A brick spanning the crack','Two bricks ending at the crack','A smooth tile beside the wall','The spanning brick grips studs on both sides. Bricklayers overlap joints for a similar reason.'],
+['Ocean lab','Sea otters eat urchins, and urchins eat kelp. If urchins multiply, what happens to kelp if all else stays equal?','More kelp gets eaten','Less kelp gets eaten','Kelp grazing stays the same','The extra grazers take extra bites. One hungry species can reshape a habitat.'],
+['Ride design','Build a MINILAND street at 1:20 scale. A real 10-meter bus becomes how long?','50 centimeters','20 centimeters','2 meters','Ten meters divided by 20 is half a meter. The wheels need shrinking too!'],
+['Build challenge','A square frame has hinges at all four corners. Which single beam stops it folding sideways?','A diagonal corner to corner','A rail along one edge','A short beam on one corner only','The diagonal divides the square into triangles whose side lengths fix their shape.'],
+['Brick lab','Which set covers a 4 × 4 plate exactly in a single layer?','Two 2 × 4 bricks','Three 2 × 2 bricks','Two 2 × 3 bricks','Two strips of eight studs cover all sixteen. The other sets only cover twelve.'],
+['Ocean lab','A small flatfish matches the sand. Which advantage does that give it?','Predators see it less easily','It can breathe air','It has no shadow at any angle','Blending into the bottom helps a flatfish hide from hungry eyes.'],
+['Ride design','Suppose Driving School sends eight drivers at a time. With 19 people ahead of you, which full group can you join?','Group three','Group two','Group four','You are driver 20. The first two groups take drivers 1–16. The third takes 17–24.'],
+['Build challenge','Your four-wheel cart drifts left on flat ground. What is the most informative first test?','Check that the axles are parallel','Add a spoiler and repaint it','Swap the roof for a taller one','Crooked axles point wheels in different directions. Check the cause before changing the body.'],
+['Brick lab','A LEGO mosaic repeats red, yellow, blue. Which color goes in space 14, counting from 1?','Yellow','Red','Blue','Twelve spaces make four complete groups. Thirteen is red. Fourteen is yellow.'],
+['Ocean lab','Two openings lead out of an octopus den. Which body part usually sets the tightest gap it can squeeze through?','Its hard beak','The spread of its arms','The width of its soft mantle','An octopus can bunch its arms and squish its soft body, but its hard beak has to fit.'],
+['Ride design','At Driving School, one model wheel rolls one full turn without slipping. How far did it travel?','One wheel circumference','One wheel radius','One wheel diameter','Imagine unwrapping the rim into a straight line. That length is one turn of travel.'],
+['Build challenge','A model crane tips forward when lifting. Where should a counterweight go?','Behind the pivot','Next to the load','Directly above the hook','Weight on the opposite side creates a turning effect in the opposite direction.'],
+['Brick lab','A model tower is 3, 5, then 7 bricks high across three versions. Keep the pattern. How high is version five?','11 bricks','9 bricks','12 bricks','Add two each time. Version four is nine. Version five is eleven.'],
+['Ocean lab','Why are many open-water fish darker on top and lighter underneath?','Camouflage from above and below','To guide food toward the gills','To keep their fins balanced','Dark backs blend with deep water. Pale bellies blend with the bright surface overhead.'],
+['Ride design','A boat floats in a ride channel. Add passengers and it settles lower. What must it do to stay afloat?','Push aside more water','Push aside less water','Stop pushing water aside','The heavier boat needs more buoyant force. Displacing more water provides it.'],
+['Build challenge','A drawbridge needs to swing up at one end while the other stays attached. Which connection works?','A hinge','Two rigid layers across the joint','A solid axle locked at both ends','A hinge keeps the parts together while allowing rotation about one line.'],
+['Brick lab','An 8-tooth gear drives a 24-tooth gear. After three turns of the small gear, how far has the large one turned?','One turn','Three turns','Nine turns','Three groups of eight teeth pass the contact point. That moves all 24 teeth of the large gear.'],
+['Ocean lab','A sea star has lost a living arm. Which adaptation can help many sea stars recover?','Regrow the missing arm','Cast off an outer skeleton','Replace it with a new shell','Many sea stars can regenerate an arm over time. Healing is much slower than instant game repair!'],
+['Ride design','You time the same coaster car on two ramps. Which test fairly compares the slopes?','Release from rest each time','Push only on the shallow ramp','Change wheels for each run','Keep the car and launch method the same so the slope is the variable you test.'],
+['Build challenge','Your brick bridge sags most in the middle. You have one new pillar and clear ground beneath it. Where does it help most?','Under the middle of the span','Beside an existing end support','On top of the bridge deck','A center support splits one long unsupported stretch into two shorter ones.']
+]};
+const app=document.getElementById('app');
+const el=id=>document.getElementById(id);
+const brick='<span class="brick" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>';
+const brand='<span class="brand">'+brick+'Park Arcade</span>';
+const riddleBank={"junior": [["Riddle", "I have eight arms for hugs and a cloud of ink to hide in. Who am I?", "🐙|Octopus", "🦀|Crab", "🐬|Dolphin", "Eight arms give the octopus away. Ink helps it slip out of sight."], ["Riddle", "I wear my house on my back. I paddle with flippers, and my house comes swimming with me. Who am I?", "🐢|Sea turtle", "🦭|Seal", "🦑|Squid", "A sea turtle’s shell goes along for every swim."], ["Riddle", "My horses gallop all day but never reach the barn. Which ride am I?", "🎠|Carousel", "🎢|Coaster", "🚂|Train", "Carousel horses bob up and down as they go round and round."], ["Riddle", "Give me air and I grow. Tie my tail so the air won’t go. What am I?", "🎈|Balloon", "🪁|Kite", "⚽|Soccer ball", "The knot at the end keeps a balloon puffed up."], ["Riddle", "I wear a tiny crown of leaves, have eyes all over my skin, and am yellow and juicy inside. What am I?", "🍍|Pineapple", "🍉|Watermelon", "🍌|Banana", "Those little marks on a pineapple’s skin are called eyes."], ["Riddle", "In sunshine I follow your feet. Jump and I jump. Stand under a light at night and I can come back. What am I?", "👤|Shadow", "👟|Sneaker", "🧦|Sock", "Your body blocks the light and makes a shadow that moves with you."], ["Riddle", "My fluffy top sits on a crunchy cone. Lick me quickly or I’ll drip on your hand. What am I?", "🍦|Ice cream", "🍿|Popcorn", "🥨|Pretzel", "A cold scoop starts to melt on a warm day."], ["Riddle", "I can carry a castle, a dragon and a road in my folds. Open me to find your way. What am I?", "🗺️|Park map", "🧱|Brick", "🎒|Backpack", "The castle, dragon and roads are pictures on the map."], ["Riddle", "My two jaws open wide. When they close, a sheet of paper can become two. What am I?", "✂️|Scissors", "🖍️|Crayon", "📏|Ruler", "The two blades slide past each other to cut the paper."]], "senior": [["Riddle", "I’m eighth from the front of the line and eighth from the back. How many people are in line?", "15", "16", "17", "Seven ahead + you + seven behind = 15. Count yourself only once."], ["Riddle", "Three gears stand in a row. Each touches only its neighbor. If the first turns clockwise, which way does the third turn?", "Clockwise", "Counterclockwise", "It cannot turn", "The second reverses direction, then the third reverses it again."], ["Riddle", "I’m a five-letter word for a line of people. Remove my last four letters and I sound exactly the same. What word am I?", "Queue", "Train", "Crowd", "QUEUE and the letter Q sound alike. Four letters leave the line without making a sound."], ["Riddle", "You pass the runner in second place just before the finish line. Nobody else changes places. Where do you finish?", "Second", "First", "Third", "You take second place. The leader is still ahead."], ["Riddle", "Two dads and two sons ride in three seats, one person per seat. How can that work?", "Three generations ride", "Two people share a seat", "The ride makes two trips", "Grandpa, Dad and a son fill three seats. Dad counts as both a father and a son."], ["Riddle", "A brick tower has four levels. The top is one brick, and each level below uses one more. How many bricks hold up the top brick?", "9", "10", "6", "The three lower levels contain 2 + 3 + 4 = 9. The top brick is already on top!"], ["Riddle", "A four-car train enters a tunnel. After each car leaves, the next car leaves exactly one second later. How long from the first car leaving to the fourth?", "3 seconds", "4 seconds", "5 seconds", "Start the clock at car one. Cars two, three and four leave at 1, 2 and 3 seconds."], ["Riddle", "A model boat has a rope ladder over the side. The tide lifts the boat one foot. What happens to the bottom rung’s height above the calm water?", "It stays the same", "It rises one foot", "It sinks one foot", "The ladder is tied to the floating boat. The boat and water rise together."], ["Riddle", "The hour hand on my round clock points at three. Turn the whole clock half a turn without moving its hands. Which number does the hand point at now?", "3", "9", "6", "The dial and hand turn together. The hand still points at the same printed number."]]};
+const riddleBags={junior:[],senior:[]};
+const modes={riddles:'Riddles',mixed:'Mixed team',junior:'Age 5',senior:'Age 10'};
+const who={junior:'Quinn',senior:'Jax'};
+let game=null, ticker=null, messageTimer=null, sensorsOff=()=>{}, launchId=0;
+function shuffle(values){const a=[...values];for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[j],a[i]]=[a[i],a[j]]}return a}
+const questionBags={junior:[],senior:[]},cardBags={};
+function pickFresh(pool,items,used){
+ if(!pool.length)pool.push(...shuffle(items));
+ let index=pool.findIndex(i=>!used.has(i));
+ if(index<0){const extra=shuffle(items.filter(i=>!used.has(i)));pool.unshift(...extra);index=0}
+ const item=pool.splice(index,1)[0];used.add(item);return item
+}
+function pts(n){return n+' '+(n===1?'pt':'pts')}
+function touch(id,fn){el(id).addEventListener('click',fn)}
+function cleanup(){
+ clearInterval(ticker);clearTimeout(messageTimer);sensorsOff();sensorsOff=()=>{};launchId++;
+}
+function exitFull(){try{screen.orientation?.unlock?.()}catch{}if(document.fullscreenElement)document.exitFullscreen?.().catch(()=>{})}
+function home(){
+ cleanup();exitFull();game=null;document.body.dataset.page='home';
+ app.innerHTML='<div class="home"><header class="top">'+brand+'</header><h1>Queue <em>games.</em></h1><p class="lead">Pick a deck or take turns on one team.</p>'+
+ '<section class="box" style="background:#e6dbff"><div class="label">Read aloud · 6 turns</div><h2>Riddles</h2><p>Quinn and Jax take turns. Make a guess before looking at the choices.</p><div class="buttons"><button class="primary" id="riddles">Play riddles →</button></div></section>'+
+ '<section class="box"><div class="boxtop"><span class="label">60 seconds · landscape</span><span class="iconstamp">🎭</span></div><h2>Forehead frenzy</h2><p>Mama holds the screen facing out. Everyone else gives clues or acts. Pick a deck to start the countdown.</p><div class="buttons">'+
+ Object.entries(decks).map(([id,d])=>'<button class="pill" id="'+id+'">'+d.icon+' '+d.title+'</button>').join('')+
+ '</div></section><section class="box"><div class="boxtop"><span class="label">6 turns · one team score</span><span class="iconstamp">🏆</span></div><h2>Brick brains</h2><p>Quinn points to pictures. Jax tackles puzzles. In mixed play, pass the phone after every answer.</p><div class="buttons">'+
+ Object.entries(modes).filter(([id])=>id!=='riddles').map(([id,name])=>'<button class="pill" id="'+id+'">'+name+'</button>').join('')+'</div></section></div>';
+ for(const id of Object.keys(decks))touch(id,()=>startFace(id));for(const id of Object.keys(modes))touch(id,()=>startTrivia(id));window.scrollTo(0,0)
+}
+function prepareScreen(){
+ try{const r=document.documentElement.requestFullscreen?.({navigationUI:'hide'});if(r)r.then(()=>screen.orientation?.lock?.('landscape')).catch(()=>{})}catch{}
+}
+function askSensors(){
+ const orientation=window.DeviceOrientationEvent, motion=window.DeviceMotionEvent;
+ function ask(kind){try{return !kind?Promise.resolve(false):typeof kind.requestPermission==='function'?kind.requestPermission().then(v=>v==='granted').catch(()=>false):Promise.resolve(true)}catch{return Promise.resolve(false)}}
+ return Promise.all([ask(orientation),ask(motion)])
+}
+function startFace(deck){
+ cleanup();const token=launchId;
+ const permission=askSensors();prepareScreen();
+ const now=performance.now();
+ game={type:'face',deck,phase:'count',countEnd:now+3300,end:0,used:new Set,score:0,passed:0,
+ samples:{orientation:[],motion:[]},baseline:null,source:null,armed:false,neutralSince:null,permitted:false,lastMove:-Infinity,sensorOffered:false};
+ cardBags[deck]??=[];document.body.dataset.page='face';
+ const title=decks[deck].title;
+ app.innerHTML='<div class="cover"><header class="roundhead"><span class="roundtag">'+brick+title+'</span><button class="quiet" id="back">Exit</button></header><div class="intro"><span class="label">Ready at your forehead</span><strong class="count" id="count">3</strong><h1>Screen out. Hold still.</h1><p>Hold the phone sideways, top edge level, before the countdown ends. Clue-givers can always tap.</p><b>Tip screen down ✓ Correct &nbsp;·&nbsp; Tip screen up ↷ Pass</b></div></div>';
+ touch('back',home);
+ permission.then(([orientation,motion])=>{
+ if(token!==launchId||!game||game.type!=='face')return;game.permitted=orientation||motion;
+ const orient=e=>{if(!Number.isFinite(e.beta)||!Number.isFinite(e.gamma))return;
+ const rad=Math.PI/180;const z=Math.cos(e.beta*rad)*Math.cos(e.gamma*rad);sample('orientation',Math.asin(Math.max(-1,Math.min(1,z)))/rad)};
+ const move=e=>{const a=e.accelerationIncludingGravity;if(!a||![a.x,a.y,a.z].every(Number.isFinite))return;const length=Math.hypot(a.x,a.y,a.z);if(length<7||length>13)return;
+ sample('motion',Math.asin(Math.max(-1,Math.min(1,a.z/length)))*180/Math.PI)};
+ if(orientation)window.addEventListener('deviceorientation',orient);
+ if(motion)window.addEventListener('devicemotion',move);
+ sensorsOff=()=>{window.removeEventListener('deviceorientation',orient);window.removeEventListener('devicemotion',move)}
+ });
+ tick();ticker=setInterval(tick,90)
+}
+function sample(source,angle){
+ if(!game||game.type!=='face')return;
+ const now=performance.now(),g=game;
+ if(g.phase==='count'){const list=g.samples[source];list.push([now,angle]);while(list.length && now-list[0][0]>1100)list.shift();return}
+ if(g.phase!=='round'||g.source!==source||g.baseline===null)return;
+ if(now>=g.end){finishFace();return}
+ const diff=angle-g.baseline;
+ if(!g.armed){
+  if(Math.abs(diff)<=12){g.neutralSince??=now;if(now-g.neutralSince>=160){g.armed=true;setSensorStatus()}}
+  else g.neutralSince=null;
+  return
+ }
+ if(now-g.lastMove<650)return;
+ if(diff<=-30)mark(true,true);else if(diff>=30)mark(false,true)
+}
+function calibrate(g){
+ if(!matchMedia('(orientation:landscape)').matches)return;
+ for(const source of ['orientation','motion']){
+ const now=performance.now(),slice=g.samples[source].filter(p=>now-p[0]<=850);
+ if(slice.length<3||slice.at(-1)[0]-slice[0][0]<170||now-slice.at(-1)[0]>350)continue;
+ const values=slice.map(p=>p[1]);if(Math.max(...values)-Math.min(...values)>10)continue;
+ const base=values.reduce((a,b)=>a+b,0)/values.length;if(Math.abs(base)>43)continue;
+ g.baseline=base;g.source=source;g.armed=true;break
+ }
+}
+function tick(){
+ if(!game||game.type!=='face')return;
+ const g=game,n=performance.now();
+ if(g.phase==='count'){
+  const t=g.countEnd-n;if(t>0){el('count').textContent=Math.min(3,Math.ceil(t/1000));return}
+  calibrate(g);g.phase='round';g.end=n+60000;faceBoard()
+ }else if(g.phase==='round'){if(g.source&&!g.armed&&g.neutralSince!==null&&n-g.neutralSince>=160){g.armed=true;setSensorStatus()}if(n>=g.end){finishFace();return}el('timer').textContent=Math.ceil((g.end-n)/1000)+'s'}
+}
+function faceBoard(){
+ const d=decks[game.deck];document.body.dataset.page='play';
+ app.innerHTML='<div class="cover"><header class="roundhead"><span class="roundtag">'+brick+d.title+'</span><span class="meter"><span id="points">0 pts</span><strong id="timer">60s</strong><button class="quiet" id="back">Exit</button></span></header><div class="stage"><div class="poster" id="poster"><span id="picture" aria-hidden="true"></span></div><div class="facecopy"><div class="label">Give clues for</div><h1 class="word" id="word"></h1></div></div><div class="controls"><button class="control" id="pass">↷ Pass <small>· tilt up</small></button><button class="control" id="correct">✓ Correct <small>· tilt down</small></button></div><div class="status" id="motion"></div><div class="cue" id="cue" aria-live="polite" hidden></div></div>';
+ touch('back',home);touch('pass',()=>mark(false,false));touch('correct',()=>mark(true,false));newCard();setSensorStatus()
+}
+function setSensorStatus(){if(!el('motion'))return;
+ el('motion').textContent=game.source?(game.armed?'Tilt ready · or tap a button':'Return phone to level · taps still work'):'Tap controls active · no calibrated tilt signal'}
+function newCard(){
+ const g=game,d=decks[g.deck];
+ if(g.used.size>=d.cards.length){finishFace(true);return}
+ const card=pickFresh(cardBags[g.deck],d.cards,g.used);
+ el('word').textContent=card[1];el('picture').textContent=card[0];
+ el('poster').classList.toggle('double',g.deck==='actions'||['🐍🌊','🧱🧍','🦖🌋','🧱🛠️','🚗🚦'].includes(card[0]))
+}
+function mark(correct,fromSensor){
+ const g=game,n=performance.now();if(!g||g.phase!=='round')return;if(n>=g.end){finishFace();return}if(n-g.lastMove<650)return;
+ if(fromSensor&&!g.armed)return;g.lastMove=n;g.armed=false;g.neutralSince=null;
+ if(correct)g.score++;else g.passed++;el('points').textContent=pts(g.score);
+ const cue=el('cue');cue.className='cue '+(correct?'good':'skip');cue.textContent=correct?'✓ Correct!':'↷ Passed';cue.hidden=false;
+ try{navigator.vibrate?.(correct?75:[35,40,35])}catch{}
+ setSensorStatus();
+ messageTimer=setTimeout(()=>{if(game===g&&g.phase==='round'){cue.hidden=true;newCard()}},525)
+}
+function finishFace(empty=false){
+ const g=game;if(!g||g.phase!=='round')return;g.phase='done';cleanup();document.body.dataset.page='face';
+ app.innerHTML='<section class="panel"><header class="top">'+brand+'</header><div class="passscreen"><span class="token">🎭</span><div class="label">'+decks[g.deck].title+' · '+(empty?'Deck cleared':'Time’s up')+'</div><h1>Round complete!</h1><div class="resultscore" id="result">'+pts(g.score)+'</div><p>'+g.score+' correct · '+g.passed+' passed</p><div class="buttons"><button class="primary" id="rematch">Instant rematch</button><button class="secondary" id="back">Game menu</button></div></div></section>';
+ touch('back',home);touch('rematch',()=>startFace(g.deck));window.scrollTo(0,0)
+}
+function startTrivia(mode){
+ cleanup();exitFull();document.body.dataset.page='trivia';
+ const used={junior:new Set,senior:new Set};const turns=[];
+ for(let i=0;i<6;i++){
+ const level=(mode==='mixed'||mode==='riddles')?(i%2?'senior':'junior'):mode;
+ const pool=mode==='riddles'?riddleBags:questionBags;
+ const questions=mode==='riddles'?riddleBank:bank;
+ const q=pickFresh(pool[level],questions[level],used[level]);turns.push({level,q,options:shuffle([2,3,4])})
+ }
+ game={type:'trivia',mode,turns,index:0,score:0,answered:false};question()
+}
+function qHeader(){const g=game;return '<header class="scorehead">'+brand+'<button class="quiet" id="back">Exit</button></header><div class="rail" aria-label="Turn '+(g.index+1)+' of 6">'+Array.from({length:6},(_,i)=>'<span class="'+(i<g.index?'done':i===g.index?'current':'')+'"></span>').join('')+'</div>'}
+function question(){
+ const g=game,t=g.turns[g.index],q=t.q;g.answered=false;
+ const options=t.options.map((num,i)=>{const parts=q[num].split('|');return '<button class="choice" data-num="'+num+'">'+
+ (t.level==='junior'?'<span class="art '+(parts[0].length>4?'pattern':'')+'" aria-hidden="true">'+parts[0]+'</span><span>'+parts[1]+'</span>':'<span class="letter" aria-hidden="true">'+String.fromCharCode(65+i)+'</span><span>'+parts[0]+'</span>')+'</button>'}).join('');
+ app.innerHTML='<div class="qshell">'+qHeader()+'<section class="qcard"><div class="qtop"><span class="tag '+t.level+'">'+(t.level==='junior'?'🌊 ':'⚙️ ')+who[t.level]+'’s turn</span><span id="qscore">'+modes[g.mode]+' · '+pts(g.score)+'</span></div><div class="label" style="margin-top:18px">'+q[0]+' · '+(g.index+1)+' / 6</div><h1>'+q[1]+'</h1><div class="choices '+t.level+'">'+options+'</div><div id="response" aria-live="polite"></div></section></div>';
+ touch('back',home);document.querySelectorAll('.choice').forEach(b=>b.onclick=()=>answer(b));window.scrollTo(0,0)
+}
+function answer(b){
+ const g=game;if(g.answered)return;g.answered=true;const t=g.turns[g.index],correct=b.dataset.num==='2';
+ if(correct)g.score++;
+ el('qscore').textContent=modes[g.mode]+' · '+pts(g.score);
+ document.querySelectorAll('.choice').forEach(row=>{
+ row.disabled=true;const hit=row.dataset.num==='2';if(hit||row===b){row.classList.add(hit?'hit':'miss');row.insertAdjacentHTML('beforeend','<span class="mark">'+(hit?'✓':'×')+'</span>')}
+ });
+ el('response').innerHTML='<div class="feedback"><b>'+(correct?'Team point! ':'Try this one. ')+'</b>'+t.q[5]+'</div><div class="footrow"><b>Team · '+pts(g.score)+'</b><button id="next" class="primary">'+(g.index===5?'See score':(g.mode==='mixed'||g.mode==='riddles')?'Pass to '+who[g.turns[g.index+1].level]+' →':'Next turn →')+'</button></div>';
+ touch('next',()=>{g.index++;if(g.index===6)finishTrivia();else if(g.mode==='mixed'||g.mode==='riddles')handoff();else question()});
+ el('next').scrollIntoView({block:'nearest'})
+}
+function handoff(){
+ const g=game,t=g.turns[g.index];
+ app.innerHTML='<div class="qshell">'+qHeader()+'<section class="qcard passscreen"><span class="token">'+(t.level==='junior'?'🌊':'⚙️')+'</span><div class="label">Turn '+(g.index+1)+' of 6 · Team '+pts(g.score)+'</div><h1>Over to '+who[t.level]+'.</h1><p>'+(t.level==='junior'?'Grown-up reads. Quinn points to a picture.':'Jax gets first guess on the puzzle.')+'</p><button class="primary" id="reveal">Show my question</button></section></div>';
+ touch('back',home);touch('reveal',question);window.scrollTo(0,0)
+}
+function finishTrivia(){
+ const g=game;app.innerHTML='<section class="panel"><header class="top">'+brand+'</header><div class="passscreen"><span class="token">🏆</span><div class="label">Brick brains · '+modes[g.mode]+'</div><h1>Team score</h1><div class="resultscore" id="result">'+g.score+' / 6</div><p>'+((g.mode==='mixed'||g.mode==='riddles')?'Three turns each. One shared finish.':'Six turns in the books.')+'</p><div class="buttons"><button class="primary" id="rematch">Instant rematch</button><button class="secondary" id="back">Game menu</button></div></div></section>';
+ touch('back',home);touch('rematch',()=>startTrivia(g.mode));window.scrollTo(0,0)
+}
+home();
+const entry=location.hash.slice(1);if(Object.hasOwn(modes,entry))startTrivia(entry);else if(Object.hasOwn(decks,entry)){el(entry)?.focus()}
+</script></body></html>

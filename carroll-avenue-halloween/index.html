@@ -1,0 +1,663 @@
+<!doctype html>
+<html lang="en">
+<head><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'unsafe-eval' data: blob:; style-src 'unsafe-inline' data: blob:; img-src data: blob:; media-src data: blob:; font-src data: blob:; connect-src data: blob:; worker-src blob:; frame-src data: blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#191d30">
+  <meta name="description" content="A hand-drawn Halloween trick-or-treat adventure on Carroll Avenue in Angelino Heights, Los Angeles.">
+  <title>Carroll Avenue — A Halloween Story</title>
+  <link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAgMTAwIj48cmVjdCB3aWR0aD0iMTAwIiBoZWlnaHQ9IjEwMCIgcng9IjIzIiBmaWxsPSIjMTkxZDMwIi8+PHBhdGggZD0iTTUwIDIzcS03LTE0IDgtMTUiIGZpbGw9Im5vbmUiIHN0cm9rZT0iI2M4ZDNhMiIgc3Ryb2tlLXdpZHRoPSI3Ii8+PGVsbGlwc2UgY3g9IjUwIiBjeT0iNTciIHJ4PSIzNSIgcnk9IjMxIiBmaWxsPSIjZWRhNjU3Ii8+PGVsbGlwc2UgY3g9IjUwIiBjeT0iNTciIHJ4PSIyMCIgcnk9IjMxIiBmaWxsPSIjZjNiNjZiIi8+PHBhdGggZD0ibTI3IDQ5IDE0LTEyIDMgMTd6bTQ2IDBMNTkgMzdsLTMgMTd6IiBmaWxsPSIjMjUyNTM1Ii8+PHBhdGggZD0ibTI3IDY2IDE0IDQgOS00IDkgNCAxNC00LTEzIDEzSDQweiIgZmlsbD0iIzI1MjUzNSIvPjwvc3ZnPgo=" type="image/svg+xml">
+  <style>:root{--ink:#282638;--muted:#685e56;--paper:#f3e9d5;--rule:#cbbdaa;--orange:#ad4c22;--orange-dark:#873d20;--night:#191d30;--cream:#f5ecd8;--gold:#f5c578;--panel-shadow:#080c1b88;--ui:system-ui,-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;color-scheme:dark}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden}body{font-family:var(--ui);color:var(--ink);font-size:16px;touch-action:manipulation;background:var(--night);-webkit-user-select:none;user-select:none}button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}button:disabled{cursor:default}button:focus-visible,button.pad-focus{outline:3px solid #397154;outline-offset:4px}button.icon-button:focus-visible,button.walk-button:focus-visible,button.action-button:focus-visible,button.boo-button:focus-visible{outline-color:var(--gold)}[hidden]{display:none!important}#world{position:fixed;inset:0;overflow:hidden}#scene{display:block;width:100%;height:100%;touch-action:none}.topbar{position:absolute;left:max(28px,env(safe-area-inset-left));right:max(26px,env(safe-area-inset-right));top:calc(21px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:center;gap:12px;z-index:4;pointer-events:none;color:var(--cream)}.wordmark{font-family:Georgia,serif;font-size:19px;letter-spacing:2.2px;font-weight:700;text-shadow:0 2px 10px #101424}.wordmark span{display:block;font-family:var(--ui);font-size:14px;font-weight:400;letter-spacing:1.1px;margin-top:8px;color:#e4d6c1}.top-actions{display:flex;gap:10px;pointer-events:auto}.icon-button{width:49px;height:49px;display:grid;place-items:center;border:1px solid #f4e2bd66;border-radius:50%;background:#1a203bbc;color:var(--cream);backdrop-filter:blur(8px)}.icon-button svg{width:23px;height:23px}.svg-icon{display:block}.hud{position:absolute;top:calc(94px + env(safe-area-inset-top));left:max(28px,env(safe-area-inset-left));display:flex;gap:26px;align-items:center;color:var(--cream);z-index:2;filter:drop-shadow(0 2px 5px #14182b)}.hud b{font:700 27px Georgia,serif;font-variant-numeric:tabular-nums}.hud small{display:block;font-size:14px;margin-top:3px;color:#e5d5c0}.bag-counter{display:flex;align-items:center;gap:12px;color:inherit;text-align:left;background:#151b32b0;border:1px solid #d8c29c63;border-radius:18px;padding:10px 15px;min-height:64px;backdrop-filter:blur(8px)}.bag-counter svg{width:34px;height:39px}.route{position:absolute;top:calc(113px + env(safe-area-inset-top));right:30px;z-index:2;color:#ead9bd;display:flex;align-items:center;gap:14px;font-size:14px;letter-spacing:1.2px}#route-dots{display:flex;gap:8px}#route-dots span{display:block;width:12px;height:12px;border:1.5px solid #e1cfac;border-radius:50%;background:#192139}#route-dots span.done{background:var(--gold);border-color:var(--gold)}#route-dots span.next{box-shadow:0 0 0 4px #f1cb8330}.overlay{position:absolute;inset:0;z-index:6;display:flex;padding:max(24px,env(safe-area-inset-top)) max(24px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(24px,env(safe-area-inset-left));pointer-events:none}.title-overlay{align-items:center;justify-content:flex-start;padding-top:86px;padding-left:clamp(30px,5vw,82px)}.paper{position:relative;background-color:var(--paper);background-image:repeating-linear-gradient(0deg,#5c422603 0,#5c422603 1px,transparent 1px,transparent 5px);color:var(--ink);border:1px solid #dacbb1;box-shadow:3px 5px 0 #d2c3a3,9px 15px 35px #070d2180;pointer-events:auto}.title-paper{width:422px;padding:30px 30px 24px;border-radius:5px 10px 5px 8px;transform:rotate(-.7deg)}.eyebrow{font-size:14px;letter-spacing:1.5px;font-weight:650;color:var(--muted);line-height:1.5}.little-star{color:var(--orange);font-size:18px;padding-right:5px}.title-prelude{font:italic 22px Georgia,serif;margin:17px 0 0;color:var(--muted)}h1{position:relative;font:normal clamp(54px,5.1vw,72px)/.97 Georgia,serif;letter-spacing:-2px;margin:8px 0 26px;display:inline-block;color:#3d3043}h1::after{content:'✦';position:absolute;font-size:32px;right:-46px;top:19px;color:var(--orange);transform:rotate(12deg)}.title-swish{position:absolute;width:104%;height:9px;bottom:-10px;left:-2px;border-bottom:3px solid var(--orange);border-radius:0 0 80% 35%;transform:rotate(-2deg)}.intro{font:19px/1.45 Georgia,serif;margin:0 0 21px}.costumes{border:0;margin:0 0 20px;padding:0}.costumes legend{font-size:14px;color:var(--muted);margin-bottom:10px}.costume-row{display:flex;gap:9px}.costume{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;padding:8px 3px 10px;border:1.5px solid #b6a894;border-radius:9px;background:#e9deca50;color:var(--ink)}.costume canvas{width:59px;height:70px;pointer-events:none}.costume span{font-size:14px;white-space:nowrap;margin-top:4px}.costume.selected{background:#decbb0;outline:2px solid var(--orange);outline-offset:-2px;border-color:var(--orange)}.button{display:flex;align-items:center;justify-content:center;gap:10px;min-height:53px;width:100%;border-radius:7px;border:1.5px solid var(--orange);padding:12px 18px;font-size:16px;font-weight:650;line-height:1.35;text-align:center;color:var(--ink);margin-top:12px}.button span{margin-left:auto;font-size:22px;font-weight:400}.primary{background:var(--orange);border-color:var(--orange);color:#fff4e1}.primary:hover{background:var(--orange-dark);border-color:var(--orange-dark)}.secondary{background:transparent;color:var(--ink);border-color:#9e8a73}.secondary:hover{background:#d3bd9650}.title-paper .button{justify-content:space-between}.title-foot{display:flex;gap:12px;align-items:center;justify-content:space-between;margin-top:10px}.text-button{min-height:48px;border:0;background:none;padding:9px 2px;text-decoration:underline;text-underline-offset:4px;color:var(--muted);font-size:14px}.title-foot>span{font-size:14px;color:var(--muted);max-width:205px;text-align:right}.scene-caption{position:absolute;right:6vw;bottom:40px;color:#f2dfbe;font:italic 17px/1.5 Georgia,serif;text-align:right;max-width:320px;text-shadow:0 2px 3px #192137}.scene-caption span{display:block;font:14px var(--ui);letter-spacing:3px;margin-bottom:7px}.modal-overlay{align-items:center;justify-content:center;background:#0e132256;backdrop-filter:blur(4px)}.modal{width:420px;max-width:100%;max-height:100%;overflow:auto;padding:29px 27px;border-radius:9px 5px 10px 6px}.modal h2{font:normal 35px/1.1 Georgia,serif;letter-spacing:-.8px;margin:15px 0 17px;color:#3d3043;text-wrap:balance}.modal p{font-size:16px;line-height:1.5;margin:0 0 15px}.close-button{position:absolute;right:7px;top:7px;width:48px;height:48px;border:none;background:none;font-size:29px;color:var(--muted);z-index:1}.door-paper .eyebrow{padding-right:35px}.host-row{display:flex;align-items:center;gap:13px;margin-top:-3px}.host-row canvas{width:66px;height:66px;flex-shrink:0}.small-label{display:block;font-size:14px;letter-spacing:1px;color:var(--muted);margin-bottom:5px}.host-row b{font-size:17px}.host-line{font-family:Georgia,serif;font-style:italic;border-top:1px solid #c8b898;border-bottom:1px solid #c8b898;padding:15px 0;margin-top:13px!important;color:#504344}.choice{width:100%;min-height:82px;padding:14px 17px;border:1.5px solid var(--orange);border-radius:7px;text-align:left;margin-top:12px;display:block}.choice span{font:normal 21px Georgia,serif;display:flex;justify-content:space-between;align-items:center}.choice b{font-size:20px}.choice small{display:block;font-size:14px;line-height:1.4;margin-top:6px}.choice.secondary{border-color:#a78c71}.modal .footnote{font-size:14px;line-height:1.45;color:var(--muted);margin:15px 0 0}.meter{height:64px;position:relative;overflow:hidden;background:#d7cbb7;border:1.5px solid #9a8974;border-radius:13px;margin-top:27px}.meter-zone{position:absolute;left:32%;width:36%;top:0;bottom:0;background:#bc7433;border-left:2px dashed #f5e9ce;border-right:2px dashed #f5e9ce}.meter-perfect{position:absolute;left:45%;width:10%;top:0;bottom:0;background:#e5b656}.meter-perfect::after{content:'✦';position:absolute;inset:0;display:grid;place-items:center;font-size:28px;color:#65472c}#meter-marker{position:absolute;top:5px;width:46px;height:51px;transform:translateX(-50%);filter:drop-shadow(0 2px 1px #614325)}#meter-marker svg{width:46px;height:51px}.meter-labels{display:flex;justify-content:space-between;font-size:14px;margin:9px 0 24px;color:var(--muted)}.meter-labels b{color:#885122;font-weight:600}.receipt-paper{text-align:center}.reward{display:flex;align-items:center;justify-content:center;gap:3px;margin:16px 0 11px}.reward canvas{width:105px;height:105px}.reward div{display:flex;flex-direction:column;text-align:left}.reward b{font:normal 68px/.95 Georgia,serif;color:var(--orange)}.reward span{font-size:14px;margin-top:7px;color:var(--muted)}.special-sweet{border-top:1px solid #c8b898;padding-top:17px}.special-sweet b{font:normal 24px Georgia,serif;display:block}.special-sweet span{display:block;color:var(--muted);font-size:14px;line-height:1.5;margin-top:5px}.receipt-paper .button{margin-top:23px}.bag-total b{font:normal 27px Georgia,serif;color:var(--orange)}.collection{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin:20px 0}.sweet{position:relative;text-align:center;min-height:109px}.sweet canvas{width:62px;height:62px;display:block;margin:0 auto 4px}.sweet span{font-size:14px;line-height:1.4;display:block}.sweet small{font-size:14px;color:var(--muted);display:block}.sweet.locked canvas{opacity:.24;filter:grayscale(1)}.sweet.locked span{color:var(--muted)}.block-progress{border-top:1px solid #c8b898;padding:16px 0 2px;font-size:16px}.block-progress>div{display:flex;gap:8px;margin-top:13px}.block-progress .porch-badge{width:30px;height:30px;display:grid;place-items:center;border:1px solid #9f8d75;border-radius:50%;font-size:14px;color:var(--muted)}.block-progress .porch-badge.done{background:#57765b;color:#fff3da;border-color:#57765b}.menu-stack .button{margin-top:13px}.menu-stack .text-button{display:block;margin:11px auto 0;font-size:16px}.instructions{padding-left:22px;font-size:16px;line-height:1.45;margin:0}.instructions li{margin-bottom:13px;padding-left:3px}.instructions b{display:block;margin-bottom:2px}.control-guide{border-top:1px solid #c8b898;padding-top:13px;margin-top:18px}.control-guide p{font-size:14px!important;line-height:1.55!important;margin-bottom:10px}.control-guide b{display:block;font-size:16px;color:var(--orange)}.help-paper{width:460px}.result-paper{text-align:center;width:440px}.result-haul{position:relative;padding:10px 0 17px}.result-haul>span:first-child{display:block;width:50px;margin:0 auto 4px}.result-haul svg{width:45px;height:49px}.result-haul b{font:normal 75px/1 Georgia,serif;color:var(--orange);display:block}.result-haul>span:last-child{display:block;font-size:16px;color:var(--muted);margin-top:8px}.ribbons{display:flex;gap:13px;justify-content:space-between;padding:20px 0;border-block:1px solid #c8b898}.ribbon{flex:1;color:var(--muted);font-size:14px;line-height:1.35}.ribbon b{display:block;font-size:28px;color:var(--muted);margin-bottom:6px}.ribbon.earned b{color:var(--orange)}.result-actions{display:flex;gap:10px}.result-actions .button{font-size:14px}.controls{position:absolute;bottom:calc(37px + env(safe-area-inset-bottom));left:max(28px,env(safe-area-inset-left));right:max(28px,env(safe-area-inset-right));display:flex;justify-content:space-between;align-items:flex-end;gap:16px;z-index:3;pointer-events:none}.movement,.action-controls{display:flex;gap:10px;align-items:center;pointer-events:auto}.walk-button{width:64px;height:64px;border:1.5px solid #e1c7a19c;background:#1a203bc9;color:var(--cream);border-radius:50%;font-size:27px;touch-action:none;backdrop-filter:blur(7px)}.walk-button:active,.walk-button.held{background:#606278;border-color:#f3d8b0}.action-button{min-width:170px;height:64px;border-radius:16px;background:var(--gold);border:1px solid #ffd998;color:#2b2634;font-weight:700;box-shadow:0 4px 0 #755433;font-size:16px;padding:8px 19px}.action-button span{display:block;font-size:14px;font-weight:400;color:#67503b;margin-top:3px}.action-button:hover{background:#ffd294}.boo-button{border:1.5px solid #e1c7a19c;background:#1a203bc9;color:var(--cream);width:64px;height:64px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.boo-button svg{width:24px;height:27px}.boo-button b{font-size:14px;font-weight:600}.boo-button:disabled{background:#24293b;color:#e2d3bf}.street-tip{position:absolute;bottom:calc(138px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:var(--cream);font:italic 18px Georgia,serif;text-align:center;width:calc(100% - 32px);max-width:660px;text-shadow:0 2px 8px #090e21;pointer-events:none}.desktop-hint{position:absolute;bottom:15px;left:50%;transform:translateX(-50%);font-size:14px;color:#e7d3b8;white-space:nowrap;z-index:2;pointer-events:none}.desktop-hint i{font-style:normal;opacity:.6;margin:0 9px}#toast{position:absolute;left:50%;top:calc(186px + env(safe-area-inset-top));transform:translate(-50%,-6px);max-width:calc(100% - 32px);width:max-content;color:var(--cream);background:#222a41ed;border:1px solid #c3b29b70;border-radius:13px;padding:12px 18px;opacity:0;pointer-events:none;z-index:12;font-size:16px;line-height:1.4;text-align:center;transition:opacity .18s,transform .18s}#toast.show{opacity:1;transform:translate(-50%,0)}.pad-status{position:absolute;bottom:calc(10px + env(safe-area-inset-bottom));right:16px;color:#eedec4;font-size:14px;z-index:8;max-width:250px;text-align:right}.no-js{position:absolute;inset:20% 10%;padding:30px}
+@media(prefers-color-scheme:light){:root{--paper:#fbf1dc;--ink:#292536;--muted:#675b50;--orange:#a94520;--orange-dark:#81371d;--rule:#cdbd9f}}
+@media(max-width:700px){.topbar{left:17px;right:16px;top:calc(15px + env(safe-area-inset-top))}.wordmark{font-size:16px;letter-spacing:1.45px}.wordmark span{font-size:14px;letter-spacing:.15px;margin-top:6px}.top-actions{gap:8px}.icon-button{width:48px;height:48px}.topbar:has(#pause:not([hidden])) .wordmark span{max-width:190px;font-size:14px;line-height:1.3}.hud{left:16px;right:16px;top:calc(90px + env(safe-area-inset-top));gap:0;justify-content:space-between}.hud b{font-size:24px}.hud small{font-size:14px}.bag-counter{padding:8px 12px;gap:9px;min-height:63px}.bag-counter svg{width:26px}.route{right:17px;top:calc(171px + env(safe-area-inset-top));gap:10px;font-size:14px}.route>span{display:none}#route-dots{gap:8px}#route-dots span{width:10px;height:10px}.title-overlay{padding:0 18px calc(20px + env(safe-area-inset-bottom));justify-content:center;align-items:flex-end}.title-paper{padding:20px 22px 14px;width:360px;transform:rotate(-.5deg)}.title-prelude{font-size:18px;margin:8px 0 0}h1{font-size:48px;line-height:.95;letter-spacing:-1.5px;margin:7px 0 20px}h1 br{display:none}h1::after{font-size:24px;right:-23px;top:-12px}.intro{font-size:17px;margin:0 0 14px}.intro br{display:none}.costumes{margin-bottom:13px}.costumes legend{margin-bottom:8px}.costume{padding:3px 2px 7px}.costume canvas{width:48px;height:57px}.costume-row{gap:7px}.costume span{font-size:14px;margin-top:1px}.title-paper>.button{font-size:16px;min-height:52px;margin-top:0;padding-inline:12px}.title-foot{margin-top:3px;gap:7px}.title-foot>span{font-size:14px;max-width:190px}.scene-caption{display:none}.modal-overlay{padding:19px 18px calc(20px + env(safe-area-inset-bottom))}.modal{padding:24px 23px;max-height:calc(100dvh - 58px);width:390px}.modal h2{font-size:32px}.controls{left:16px;right:16px;bottom:calc(25px + env(safe-area-inset-bottom));gap:9px}.movement{gap:8px}.walk-button{width:55px;height:58px}.action-controls{gap:8px}.action-button{min-width:133px;padding:7px 11px;font-size:16px;height:61px}.boo-button{width:53px;height:61px}.action-button span{font-size:14px}.desktop-hint{display:none}.street-tip{bottom:calc(108px + env(safe-area-inset-bottom));font-size:17px}.pad-status{bottom:calc(93px + env(safe-area-inset-bottom));font-size:14px;max-width:170px}.result-actions{gap:7px}.result-actions .button{padding:10px 8px;font-size:14px}.result-haul b{font-size:67px}.ribbons{gap:8px;padding:15px 0}.result-paper .footnote{margin-top:12px}#toast{top:calc(210px + env(safe-area-inset-top));font-size:16px;padding:11px 14px}}
+@media(max-height:650px) and (min-width:701px){.title-overlay{padding-top:74px;padding-bottom:15px}.title-paper{width:390px;padding:18px 23px 14px}.title-prelude{font-size:18px;margin-top:5px}h1{font-size:51px;margin-bottom:18px}.intro{font-size:17px;margin-bottom:11px}.costume canvas{width:43px;height:52px}.costumes{margin-bottom:10px}.costume{padding:2px 3px 6px}.title-foot{margin-top:3px}.modal{padding:22px 25px}.modal h2{font-size:29px;margin:11px 0 13px}.modal-overlay{padding-block:16px}.hud{top:85px}.route{top:108px}.topbar{top:14px}.controls{bottom:28px}.street-tip{bottom:108px}.scene-caption{bottom:28px}}
+@media(max-height:510px){.topbar{left:17px;right:17px;top:10px}.wordmark span{display:none}.title-overlay{align-items:center;padding:65px 26px 12px}.title-paper{width:355px;padding:15px 22px 9px}.title-paper .eyebrow{font-size:14px}.title-prelude{display:none}h1{font-size:40px;margin:4px 0 17px}h1 br{display:none}h1::after{font-size:22px;right:-22px;top:-7px}.intro{font-size:16px;margin-bottom:10px}.intro br{display:none}.costume canvas{width:35px;height:42px}.costumes legend{margin-bottom:4px}.costumes{margin-bottom:8px}.costume{padding:1px 3px 4px}.title-foot{margin:0}.button{min-height:48px;padding:10px 13px}.title-paper .button{margin-top:2px}.scene-caption{display:none}.hud{top:65px;gap:20px}.hud b{font-size:22px}.bag-counter{min-height:53px;padding:6px 12px}.route{top:87px;right:18px}.controls{bottom:13px;left:18px;right:18px}.walk-button{width:55px;height:55px}.action-button,.boo-button{height:56px}.street-tip{bottom:80px;font-size:16px}.desktop-hint{display:none}.modal-overlay{padding:12px 20px}.modal{max-height:calc(100dvh - 24px);padding:20px 25px}.modal h2{font-size:29px;margin:8px 0 11px}.host-line{padding:10px 0}.host-row canvas{width:48px;height:48px}.choice{min-height:72px;margin-top:9px;padding:10px 13px}.modal .footnote{margin-top:11px}.reward{margin:4px 0}.reward canvas{width:79px;height:79px}.reward b{font-size:56px}.special-sweet{padding-top:12px}.result-haul{padding:0 0 8px}.result-haul>span:first-child{display:none}.result-haul b{font-size:52px}.ribbons{padding:9px 0}.result-actions .button{margin-top:8px}.result-paper .eyebrow{font-size:14px}.pad-status{bottom:78px}#toast{top:160px}.bag-paper .collection{margin:12px 0;gap:7px}.sweet{min-height:80px}.sweet canvas{width:43px;height:43px}}
+/* Readable action labels in every viewport; costume names may wrap. */
+.costume span{font-size:16px;white-space:normal;line-height:1.2;min-height:38px;display:grid;place-items:center}.text-button{font-size:16px}.result-actions .button{font-size:16px}.control-guide p{font-size:16px!important}
+@media(max-width:700px){.title-prelude{display:none}h1{font-size:40px}.costume canvas{width:42px;height:50px}}
+@media(max-height:510px){.costume span{min-height:19px}.title-paper{width:385px}.costume canvas{width:35px;height:42px}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.title-paper{transform:none}}
+</style>
+</head>
+<body>
+  <main id="world">
+    <canvas id="scene" aria-label="A hand-drawn Halloween street of Victorian houses. Use the buttons or keyboard to explore and collect candy."></canvas>
+    <div class="topbar">
+      <div class="wordmark">CARROLL AVENUE<span>ANGELINO HEIGHTS · HALLOWEEN NIGHT</span></div>
+      <div class="top-actions">
+        <button id="sound" class="icon-button" aria-label="Turn sound off" aria-pressed="true" title="Sound"></button>
+        <button id="pause" class="icon-button" aria-label="Pause game" title="Pause" hidden></button>
+      </div>
+    </div>
+    <div id="hud" class="hud" hidden>
+      <button id="bag-open" class="bag-counter" aria-label="Open your candy bag"><span id="bag-icon" class="svg-icon"></span><span><b id="candy-count">0</b><small>treats</small></span></button>
+      <div class="porch-counter"><b id="porch-count">0 / 8</b><small>porches visited</small></div>
+      <div class="rare-counter"><b id="rare-count">0 / 5</b><small>special sweets</small></div>
+    </div>
+    <div id="route" class="route" hidden><span>THE BLOCK</span><div id="route-dots"></div></div>
+    <div id="street-tip" class="street-tip" hidden>Tap a porch or walk toward its light.</div>
+    <div id="controls" class="controls" hidden>
+      <div class="movement"><button id="left" class="walk-button" aria-label="Walk left"><span>←</span></button><button id="right" class="walk-button" aria-label="Walk right"><span>→</span></button></div>
+      <div class="action-controls"><button id="boo" class="boo-button" aria-label="Cast a friendly boo to shoo ghosts"><span id="boo-icon"></span><b>Boo!</b></button><button id="action" class="action-button">Knock on door<span>E / Space</span></button></div>
+    </div>
+    <div id="desktop-hint" class="desktop-hint" hidden>← → / A D to walk <i>·</i> E to knock <i>·</i> F to cast Boo <i>·</i> Esc to pause</div>
+    <div id="toast" role="status" aria-live="polite"></div>
+    <div id="pad-status" class="pad-status" hidden></div>
+
+    <section id="title" class="overlay title-overlay" aria-labelledby="game-title">
+      <div class="paper title-paper">
+        <div class="eyebrow"><span class="little-star">✦</span> A HALLOWEEN STORY</div>
+        <p class="title-prelude">Trick or treat on</p>
+        <h1 id="game-title">Carroll<br> Avenue<span class="title-swish" aria-hidden="true"></span></h1>
+        <p class="intro">Every porch has a story.<br>Every story has something sweet.</p>
+        <fieldset class="costumes"><legend>Pick your little night wanderer</legend><div class="costume-row">
+          <button class="costume selected" data-costume="witch" aria-pressed="true"><canvas width="92" height="116" data-costume-art="witch"></canvas><span>Little witch</span></button>
+          <button class="costume" data-costume="ghost" aria-pressed="false"><canvas width="92" height="116" data-costume-art="ghost"></canvas><span>Friendly ghost</span></button>
+          <button class="costume" data-costume="pumpkin" aria-pressed="false"><canvas width="92" height="116" data-costume-art="pumpkin"></canvas><span>Pumpkin kid</span></button>
+        </div></fieldset>
+        <button id="start" class="button primary">Let’s go trick-or-treating <span>→</span></button>
+        <div class="title-foot"><button id="title-help" class="text-button">How to play</button><span id="best">No rush. Just a little mischief.</span></div>
+      </div>
+      <div class="scene-caption"><span>OCTOBER 31</span>Moonlight, gingerbread, and a very good candy haul.</div>
+    </section>
+
+    <section id="door" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="door-name" hidden>
+      <div class="paper modal door-paper">
+        <button id="door-close" class="close-button" aria-label="Back to the street">×</button>
+        <div class="eyebrow" id="door-number">PORCH 1 OF 8</div>
+        <h2 id="door-name">The Pumpkin Parlour</h2>
+        <div class="host-row"><canvas id="door-candy" width="80" height="80" aria-hidden="true"></canvas><div><span class="small-label">AT THE DOOR</span><b id="host">Mrs. Marigold</b></div></div>
+        <p id="door-line" class="host-line">A little moonlight. A little magic.</p>
+        <div class="choices"><button id="treat" class="choice primary"><span>Take a treat <b>→</b></span><small>5 sweets. A very good choice.</small></button><button id="trick" class="choice secondary"><span>Try a trick <b>✦</b></span><small>A timing challenge. Win up to 14 sweets.</small></button></div>
+        <p class="footnote">Both choices add this porch’s special sweet to your bag.</p>
+      </div>
+    </section>
+
+    <section id="trick-panel" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="trick-heading" hidden>
+      <div class="paper modal">
+        <div class="eyebrow">A LITTLE TRICK FOR A BIGGER TREAT</div>
+        <h2 id="trick-heading">Catch the sweet spot.</h2>
+        <p>Stop the pumpkin inside the <b>golden patch</b>. Land in the center for a perfect 14!</p>
+        <div id="meter" class="meter" aria-hidden="true"><div class="meter-zone"></div><div class="meter-perfect"></div><div id="meter-marker"></div></div>
+        <div class="meter-labels"><span>2 treats</span><b>10–14 treats</b><span>2 treats</span></div>
+        <button id="catch" class="button primary">Catch it! <span>✦</span></button>
+        <p class="footnote" id="catch-hint">Tap the button or press Space. Take your time.</p>
+      </div>
+    </section>
+
+    <section id="receipt" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="receipt-heading" hidden>
+      <div class="paper modal receipt-paper">
+        <div class="eyebrow" id="receipt-kicker">SOMETHING SWEET FOR YOUR BAG</div>
+        <h2 id="receipt-heading">That’s the spirit.</h2>
+        <div class="reward"><canvas id="reward-candy" width="115" height="115" aria-hidden="true"></canvas><div><b id="reward-number">+5</b><span>treats in your bag</span></div></div>
+        <div class="special-sweet"><b id="reward-name">Pumpkin pop</b><span id="reward-description">Orange, sweet, and just a little spooky.</span></div>
+        <p id="reward-note" class="footnote">One porch down. A whole night of magic ahead.</p>
+        <button id="continue" class="button primary">Back to the street <span>→</span></button>
+      </div>
+    </section>
+
+    <section id="bag" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="bag-heading" hidden>
+      <div class="paper modal bag-paper">
+        <div class="eyebrow">YOUR HALLOWEEN HAUL</div><h2 id="bag-heading">The good stuff.</h2>
+        <p class="bag-total"><b id="bag-total">0</b> treats, and a few little treasures.</p>
+        <div id="collection" class="collection"></div><div class="block-progress"><b>Your stroll down the block</b><div id="bag-porches"></div></div>
+        <button id="bag-close" class="button primary">Back to the night <span>→</span></button>
+      </div>
+    </section>
+
+    <section id="pause-panel" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-heading" hidden>
+      <div class="paper modal"><div class="eyebrow">THE MOON CAN WAIT</div><h2 id="pause-heading">A little breather.</h2><p>Your candy and your place on the block are safe.</p><div class="menu-stack"><button id="resume" class="button primary">Keep wandering <span>→</span></button><button id="pause-bag" class="button secondary">Peek in your candy bag</button><button id="pause-help" class="button secondary">How to play</button><button id="restart-ask" class="text-button">Start a new night</button></div></div>
+    </section>
+
+    <section id="help" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="help-heading" hidden>
+      <div class="paper modal help-paper"><div class="eyebrow">A NEIGHBORHOOD FULL OF MAGIC</div><h2 id="help-heading">Follow the porch lights.</h2>
+        <ol class="instructions"><li><b>Explore all eight houses.</b> Tap a porch to walk there, or use the arrows on screen.</li><li><b>Choose treat or trick.</b> A treat gives 5 sweets. A well-timed trick wins 10 or 14. A miss still gives 2.</li><li><b>Make a little noise.</b> Cast Boo! near a ghost to shoo it away. A ghost’s surprise costs 2 treats.</li><li><b>Collect all five special sweets.</b> Every porch has one. No timer, no game over. Enjoy the stroll.</li></ol>
+        <div class="control-guide"><p><b>Keyboard</b> A/D or ←/→ walk. E/Space knocks. F casts Boo. C opens the bag. Esc pauses.</p><p id="controller-help"><b>Controller</b> Left stick walks. Lower face button knocks, left face button casts Boo, upper button opens the bag, Menu pauses.</p></div>
+        <button id="calibrate-open" class="button secondary" hidden>Set up this controller</button><button id="help-close" class="button primary">Got it. Let’s go. <span>→</span></button>
+        <p class="footnote">Inspired by the Victorian homes of Carroll Avenue, Angelino Heights. The porches and neighbors in this story are imagined.</p>
+      </div>
+    </section>
+
+    <section id="restart-panel" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="restart-heading" hidden><div class="paper modal"><div class="eyebrow">A FRESH CANDY BAG</div><h2 id="restart-heading">Start another night?</h2><p>This stroll’s candy will be left behind. Your best finished haul stays saved.</p><button id="restart-cancel" class="button primary">Keep this night</button><button id="restart-confirm" class="button secondary">Yes, start over</button></div></section>
+
+    <section id="result" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="result-heading" hidden>
+      <div class="paper modal result-paper"><div class="eyebrow">ALL THE PORCH LIGHTS, ALL THE WAY HOME</div><h2 id="result-heading">The sweetest night of the year.</h2><div class="result-haul"><span id="result-bag-art"></span><b id="result-candy">40</b><span>treats brought home</span></div><div id="ribbons" class="ribbons"></div><p id="result-record" class="footnote">A very good Halloween haul.</p><button id="replay" class="button primary">One more Halloween <span>→</span></button><div class="result-actions"><button id="postcard" class="button secondary">Save postcard</button><button id="share" class="button secondary">Share your haul</button></div></div>
+    </section>
+
+    <section id="calibrate" class="overlay modal-overlay" role="dialog" aria-modal="true" aria-labelledby="calibrate-heading" hidden><div class="paper modal"><div class="eyebrow">CONTROLLER SETUP</div><h2 id="calibrate-heading">Make yourself at home.</h2><p id="calibrate-instruction">Push the left stick to the right.</p><p id="calibrate-progress" class="footnote">Step 1 of 6</p><button id="calibrate-cancel" class="button secondary">Cancel setup</button></div></section>
+    <noscript><div class="paper no-js">This game needs JavaScript enabled to bring the neighborhood to life.</div></noscript>
+  </main>
+  <script>(function(root) {
+  'use strict';
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  function rng(seed) { return function() { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t ^= t + Math.imul(t ^ t >>> 7, 61 | t); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  const sweets = [
+    {name:'Moon drop',color:'#c9c6f4',shape:'moon',description:'A little piece of moonlight.'},
+    {name:'Pumpkin pop',color:'#f7b765',shape:'pumpkin',description:'Orange, sweet, and just a little spooky.'},
+    {name:'Ghostmallow',color:'#f6efd9',shape:'ghost',description:'The friendliest ghost in your bag.'},
+    {name:'Vampire bite',color:'#ec91a6',shape:'bat',description:'Dark chocolate with a raspberry heart.'},
+    {name:'Star bar',color:'#ead48c',shape:'star',description:'A golden ticket to a sugar rush.'}
+  ];
+  const houses = [
+    {name:'The Pumpkin Parlour',host:'Mrs. Marigold',line:'"A little moonlight. A little magic. And something sweet for your bag."',color:'#698c77',accent:'#c8dac0',roof:'#343a44',kind:0,candy:1,x:400},
+    {name:'Moonlit Manor',host:'The Moon Keeper',line:'"I make these once a year, when the moon is full. Mind the little ghosts."',color:'#9392ac',accent:'#e8d0b2',roof:'#3d3548',kind:1,candy:0,x:895},
+    {name:'The Cobweb Cottage',host:'Captain Cobweb',line:'"No tricks up my sleeves. Well… maybe one. Feeling brave?"',color:'#bb7d67',accent:'#efd5b5',roof:'#483940',kind:2,candy:2,x:1390},
+    {name:'The Velvet Victorian',host:'Count Candy',line:'"Welcome, little night owl. I promise these bites are perfectly harmless."',color:'#82728a',accent:'#dfc4bd',roof:'#37313f',kind:0,candy:3,x:1885},
+    {name:'Starlight House',host:'Miss Celeste',line:'"This porch is for dreamers. Catch a falling star, if you dare."',color:'#708b99',accent:'#e7d9b8',roof:'#333f49',kind:1,candy:4,x:2380},
+    {name:'The Haunted Haskins',host:'The Friendly Phantom',line:'"Boooo! Oh, sorry. I was practicing. Would you like a ghostmallow?"',color:'#a69273',accent:'#e7d8b7',roof:'#3e3a39',kind:2,candy:2,x:2875},
+    {name:'The Witch’s Workshop',host:'Auntie Hazel',line:'"A dash of pumpkin, a pinch of starlight. My best batch yet."',color:'#798d7d',accent:'#ddcbb0',roof:'#343e3c',kind:0,candy:1,x:3370},
+    {name:'The Last Light',host:'Mr. October',line:'"You made it all the way down Carroll Avenue! I saved the good stuff."',color:'#a17882',accent:'#edcbb8',roof:'#3d3340',kind:1,candy:4,x:3865}
+  ];
+  class Game {
+    constructor(seed=31) { this.seed=seed; this.reset(); }
+    reset(costume='witch') {
+      const random=rng(this.seed);
+      this.state={version:1,scene:'title',previous:'street',costume,x:235,facing:1,walking:false,candy:0,visited:Array(8).fill(false),collection:Array(5).fill(0),tricks:0,perfects:0,scares:0,time:0,walkTime:0,door:-1,trickTime:0,trickPosition:0,boo:0,booWave:0,immune:0,autoTarget:null,result:null,receipt:null,finished:false,
+        loose:Array.from({length:15},(_,i)=>({x:630+i*222+random()*60,collected:false,bob:random()*6.28})),
+        ghosts:Array.from({length:5},(_,i)=>({home:750+i*730,x:750+i*730,phase:random()*6.28,asleep:0})),events:[]};
+    }
+    start(costume=this.state.costume) { this.reset(costume); this.state.scene='street'; this.emit('start'); }
+    emit(type,data={}) { this.state.events.push(Object.assign({type},data)); }
+    events() { return this.state.events.splice(0); }
+    nearest() {
+      const s=this.state; let best=-1,distance=Infinity;
+      houses.forEach((h,i)=>{const d=Math.abs(h.x-s.x);if(!s.visited[i]&&d<distance){distance=d;best=i;}});
+      return {index:best,distance};
+    }
+    nextHouse() {
+      const s=this.state; let i=houses.findIndex((h,i)=>!s.visited[i]&&h.x>s.x+40);
+      if(i<0)i=this.nearest().index;
+      return i;
+    }
+    goTo(index) {
+      const s=this.state;if(s.scene!=='street'||s.visited[index]||!houses[index])return;
+      if(Math.abs(s.x-houses[index].x)<65)this.knock(index);else{s.autoTarget=index;this.emit('walkTo',{index});}
+    }
+    interact() {
+      const s=this.state;
+      if(s.scene==='street'){const n=this.nearest();this.goTo(n.distance<65?n.index:this.nextHouse());}
+      else if(s.scene==='trick')this.catchTrick();
+      else if(s.scene==='receipt')this.continue();
+    }
+    knock(index) {
+      const s=this.state;if(s.scene!=='street'||s.visited[index]||!houses[index]||Math.abs(s.x-houses[index].x)>=65)return false;
+      s.autoTarget=null;s.walking=false;s.door=index;s.scene='door';this.emit('knock',{index});return true;
+    }
+    treat() {if(this.state.scene==='door')this.reward(5,'treat');}
+    trick() {
+      const s=this.state;if(s.scene!=='door')return;
+      s.scene='trick';s.trickTime=0;s.trickPosition=0;this.emit('trick');
+    }
+    catchTrick() {
+      const s=this.state;if(s.scene!=='trick')return;
+      const p=s.trickPosition,perfect=p>=.45&&p<=.55,success=p>=.32&&p<=.68;
+      if(success)s.tricks++;if(perfect)s.perfects++;
+      this.reward(perfect?14:success?10:2,perfect?'perfect':success?'success':'miss');
+    }
+    reward(count,outcome) {
+      const s=this.state,i=s.door;if(i<0||s.visited[i]||!['door','trick'].includes(s.scene))return;
+      s.visited[i]=true;s.candy+=count;s.collection[houses[i].candy]++;
+      s.receipt={pieces:count,outcome,house:i,candy:houses[i].candy};s.scene='receipt';s.walking=false;
+      this.emit('reward',s.receipt);
+    }
+    continue() {
+      const s=this.state;if(s.scene!=='receipt')return;
+      if(s.visited.every(Boolean))this.finish();else{s.scene='street';s.door=-1;s.receipt=null;s.immune=2;}
+    }
+    finish() {
+      const s=this.state;if(s.finished)return;
+      s.finished=true;s.scene='result';s.result={candy:s.candy,porches:s.visited.filter(Boolean).length,rare:s.collection.filter(Boolean).length,tricks:s.tricks,perfects:s.perfects,scares:s.scares,
+        ribbons:[s.visited.every(Boolean),s.collection.every(v=>v>0),s.tricks>=4],title:s.tricks>=4?'A little Halloween legend.':'The sweetest night of the year.'};
+      s.autoTarget=null;s.walking=false;this.emit('finish',s.result);
+    }
+    boo() {
+      const s=this.state;if(s.scene!=='street'||s.boo>0)return;
+      s.boo=3;s.booWave=.65;
+      let count=0;s.ghosts.forEach(g=>{if(Math.abs(g.x-s.x)<185&&g.asleep<=0){g.asleep=6;count++;}});
+      this.emit('boo',{count});
+    }
+    pause() {
+      const s=this.state;if(['title','pause','result','restart','help','bag'].includes(s.scene))return;
+      s.previous=s.scene;s.scene='pause';s.walking=false;s.autoTarget=null;this.emit('pause');
+    }
+    resume() {const s=this.state;if(s.scene==='pause'){s.scene=s.previous;this.emit('resume');}}
+    back() {
+      const s=this.state;
+      if(s.scene==='door'){s.scene='street';s.door=-1;s.immune=1;}
+      else if(s.scene==='pause')this.resume();
+      else if(s.scene==='bag'||s.scene==='help'){s.scene=s.returnTo||'street';}
+      else if(s.scene==='restart')s.scene='pause';
+      else if(s.scene==='receipt')this.continue();
+      else if(s.scene==='trick')this.pause();
+    }
+    bag() {
+      const s=this.state;if(!['street','pause'].includes(s.scene))return;
+      s.returnTo=s.scene;s.scene='bag';s.walking=false;s.autoTarget=null;
+    }
+    help() {const s=this.state;s.returnTo=s.scene;s.scene='help';s.walking=false;}
+    update(dt,move=0) {
+      const s=this.state;
+      // A simulation-time stroll: long stalls suspend it; no real-world countdown.
+      dt=clamp(Number.isFinite(dt)?dt:0,0,.06);
+      if(s.scene==='trick') {s.trickTime+=dt;s.trickPosition=(1-Math.cos(s.trickTime*(2.65+s.door*.17)))/2;return;}
+      if(s.scene!=='street')return;
+      s.time+=dt;s.immune=Math.max(0,s.immune-dt);s.boo=Math.max(0,s.boo-dt);s.booWave=Math.max(0,s.booWave-dt);
+      move=clamp(move,-1,1);
+      if(Math.abs(move)>.08)s.autoTarget=null;
+      if(s.autoTarget!==null){const target=houses[s.autoTarget].x,d=target-s.x;if(Math.abs(d)<3){s.x=target;this.knock(s.autoTarget);return;}move=Math.sign(d)*Math.min(1,Math.abs(d)/(240*dt||1));}
+      s.walking=Math.abs(move)>.08;
+      if(s.walking){s.facing=Math.sign(move);s.x=clamp(s.x+move*240*dt,110,4100);s.walkTime+=dt;}
+      s.loose.forEach(c=>{if(!c.collected&&Math.abs(c.x-s.x)<29){c.collected=true;s.candy++;this.emit('pickup',{x:c.x});}});
+      s.ghosts.forEach(g=>{
+        g.x=g.home+Math.sin(s.time*.63+g.phase)*120;g.asleep=Math.max(0,g.asleep-dt);
+        if(g.asleep<=0&&s.immune<=0&&Math.abs(g.x-s.x)<34){s.candy=Math.max(0,s.candy-2);s.scares++;s.immune=2.8;this.emit('scare');}
+      });
+    }
+  }
+  root.CarrollCore={Game,houses,sweets,rng,clamp};
+})(typeof window!=='undefined'?window:globalThis);
+</script><script>(function(root){
+  'use strict';
+  const {houses,sweets,rng,clamp}=root.CarrollCore;
+  const INK='#252535',CREAM='#f1dfbe';
+  function line(g,x1,y1,x2,y2,color=INK,width=1.5){g.beginPath();g.strokeStyle=color;g.lineWidth=width;g.lineCap='round';g.moveTo(x1,y1);g.lineTo(x2,y2);g.stroke();}
+  function poly(g,pts,fill,stroke=INK,w=2){g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=w;g.stroke();}}
+  function rect(g,x,y,w,h,fill,stroke=INK,lw=1.6){g.fillStyle=fill;g.fillRect(x,y,w,h);if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.strokeRect(x,y,w,h);}}
+  function ellipse(g,x,y,rx,ry,fill,stroke=null,lw=1.5){g.beginPath();g.ellipse(x,y,rx,ry,0,0,Math.PI*2);if(fill){g.fillStyle=fill;g.fill();}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw;g.stroke();}}
+  function text(g,str,x,y,size,color=CREAM,align='center',font='Georgia'){g.fillStyle=color;g.font=size+'px '+font;g.textAlign=align;g.textBaseline='middle';g.fillText(str,x,y);}
+  function star(g,x,y,r,color){const pts=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5;pts.push([x+Math.cos(a)*r*(i%2?.44:1),y+Math.sin(a)*r*(i%2?.44:1)]);}poly(g,pts,color,null);}
+  function pumpkin(g,x,y,r=18,face=true){
+    g.save();g.translate(x,y);ellipse(g,0,0,r,r*.77,'#dd843e',INK,1.7);ellipse(g,-r*.3,0,r*.43,r*.74,'#eea04c',null);ellipse(g,r*.3,0,r*.43,r*.74,'#e38c3c',null);
+    line(g,0,-r*.72,3,-r*.95,'#b5be85',4);if(face){poly(g,[[-r*.58,-r*.22],[-r*.25,-r*.4],[-r*.2,-r*.05]],INK,null);poly(g,[[r*.18,-r*.06],[r*.26,-r*.4],[r*.58,-r*.22]],INK,null);poly(g,[[-r*.47,r*.2],[-r*.2,r*.34],[0,r*.24],[r*.2,r*.34],[r*.48,r*.17],[r*.3,r*.47],[-r*.3,r*.46]],'#ffe5a0',null);}g.restore();
+  }
+  function candy(g,x,y,type=0,size=21,glow=false){
+    g.save();g.translate(x,y);g.scale(size/21,size/21);const col=sweets[type].color;
+    if(glow){const r=g.createRadialGradient(0,0,2,0,0,36);r.addColorStop(0,col+'80');r.addColorStop(1,col+'00');g.fillStyle=r;g.fillRect(-38,-38,76,76);}
+    if(type===0){ellipse(g,0,0,14,14,col,INK);ellipse(g,5,-4,12,12,'#eee6d7',null);star(g,13,-13,5,'#e9be72');}
+    if(type===1){line(g,0,6,0,29,'#e8d9c1',3);pumpkin(g,0,-3,17,false);}
+    if(type===2){g.beginPath();g.moveTo(-15,14);g.lineTo(-15,-1);g.bezierCurveTo(-15,-24,15,-24,15,-1);g.lineTo(15,14);g.lineTo(7,9);g.lineTo(0,15);g.lineTo(-7,9);g.closePath();g.fillStyle=col;g.fill();g.strokeStyle=INK;g.lineWidth=1.5;g.stroke();ellipse(g,-5,-2,2.2,3,INK);ellipse(g,5,-2,2.2,3,INK);}
+    if(type===3){poly(g,[[-21,-10],[-7,-5],[-3,-12],[0,-6],[4,-12],[8,-5],[21,-10],[16,6],[8,1],[2,11],[-4,10],[-9,1],[-16,6]],col,INK);ellipse(g,0,-1,5,7,'#5a3648');ellipse(g,-2,-2,1,1,CREAM);ellipse(g,2,-2,1,1,CREAM);}
+    if(type===4){poly(g,[[-22,-6],[-15,-11],[-15,10],[-22,5],[-27,11],[-27,-12]],'#bc9061',INK);poly(g,[[22,-6],[15,-11],[15,10],[22,5],[27,11],[27,-12]],'#bc9061',INK);rect(g,-17,-11,34,23,col,INK);star(g,0,0,10,'#765440');}
+    g.restore();
+  }
+  function bat(g,x,y,scale=1){g.save();g.translate(x,y);g.scale(scale,scale);poly(g,[[-18,-6],[-12,-12],[-7,-3],[-3,-7],[0,-3],[4,-7],[7,-3],[13,-12],[18,-6],[11,4],[7,1],[2,9],[-3,8],[-8,0],[-12,3]],'#272334',null);g.restore();}
+  function windowArt(g,x,y,w,h,arched=false){
+    const glow=g.createRadialGradient(x+w/2,y+h/2,0,x+w/2,y+h/2,h);glow.addColorStop(0,'#fbc86b38');glow.addColorStop(1,'#fbc86b00');g.fillStyle=glow;g.fillRect(x-h/2,y-h/2,w+h,h*2);
+    if(arched){g.beginPath();g.moveTo(x,y+h);g.lineTo(x,y+w*.45);g.bezierCurveTo(x,y-w*.12,x+w,y-w*.12,x+w,y+w*.45);g.lineTo(x+w,y+h);g.closePath();g.fillStyle='#f2d494';g.fill();g.strokeStyle=INK;g.lineWidth=2;g.stroke();}else rect(g,x,y,w,h,'#f2ce83',INK,2);
+    rect(g,x+3,y+3,w/2-5,h-6,'#dca46a',null);line(g,x+w/2,y+2,x+w/2,y+h-2,'#514440',2);line(g,x,y+h*.49,x+w,y+h*.49,'#514440',2);
+    line(g,x-4,y+h+4,x+w+4,y+h+4,CREAM,4);line(g,x-3,y-3,x+w+3,y-3,CREAM,3);
+    poly(g,[[x+2,y+2],[x+w*.35,y+2],[x+5,y+h*.83]],'#785a575b',null);poly(g,[[x+w-2,y+2],[x+w*.7,y+2],[x+w-4,y+h*.84]],'#785a575b',null);
+  }
+  function scallop(g,x,y,w,count,color){for(let i=0;i<count;i++){g.beginPath();g.arc(x+(i+.5)*w/count,y,w/count*.5,0,Math.PI);g.strokeStyle=color;g.lineWidth=2;g.stroke();}}
+  function roof(g,pts,col,seed){poly(g,pts,col,INK,3);g.save();g.beginPath();pts.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();g.clip();const r=rng(seed);for(let y=30;y<390;y+=13){line(g,30,y,485,y,'#c9c1b02c',1);for(let x=40+(Math.floor(y/13)%2)*13;x<485;x+=28)line(g,x,y,x+3+r()*2,y+12,'#0e172a54',1);}g.restore();}
+  function houseArt(g,h,index){
+    const r=rng(index+830),body=h.color,trim=h.accent,roofcol=h.roof;
+    g.lineJoin='round';g.lineCap='round';
+    // Ground, foundations, clapboard, and asymmetrical Victorian massing.
+    ellipse(g,250,564,220,24,'#10172480');
+    rect(g,91,265,325,284,body,INK,3);rect(g,108,535,302,23,'#4c4347',INK,2);
+    for(let y=270;y<532;y+=12){line(g,94,y,414,y,'#1d263842',1);line(g,94,y+1,414,y+1,'#fff1cf18',1);}
+    rect(g,340,129,34,105,'#6c5658',INK,2);for(let y=141;y<230;y+=13){line(g,341,y,373,y,'#1d263840');line(g,355+(Math.floor(y/13)%2)*8,y,355+(Math.floor(y/13)%2)*8,y+13,'#1d263840');}rect(g,335,126,44,12,'#9b7b6f',INK);
+    roof(g,[[75,270],[134,192],[329,185],[438,270]],roofcol,index+90);
+    line(g,76,274,438,274,trim,6);scallop(g,84,279,345,23,trim);
+    // A prominent gable with pierced gingerbread and diamond decoration.
+    const gx=h.kind===2?277:267;
+    poly(g,[[gx-87,318],[gx-87,220],[gx,127],[gx+87,220],[gx+87,318]],body,INK,2.6);
+    poly(g,[[gx-96,224],[gx,115],[gx+96,224],[gx+89,231],[gx,133],[gx-89,231]],trim,INK,2);
+    for(let y=154;y<218;y+=10){const d=(y-129)*.81;line(g,gx-d,y,gx+d,y,'#25253550',1);}
+    for(let i=0;i<8;i++){const t=i/8;ellipse(g,gx-79+t*75,220-t*84,2.7,3.3,INK);ellipse(g,gx+79-t*75,220-t*84,2.7,3.3,INK);}
+    poly(g,[[gx,145],[gx+9,157],[gx,169],[gx-9,157]],'#e8c580',INK);
+    windowArt(g,gx-20,211,40,68,true);rect(g,gx-39,292,78,7,trim,INK);
+    // Bay tower: octagonal Queen Anne turrets, an Eastlake square bay, or double gables.
+    if(h.kind===0||h.kind===1){
+      const tx=126,ty=h.kind===1?104:147;
+      poly(g,[[tx-60,285],[tx-50,ty+73],[tx+49,ty+73],[tx+62,285],[tx+60,504],[tx-59,504]],body,INK,3);
+      poly(g,[[tx-55,ty+78],[tx,ty-10],[tx+54,ty+78]],roofcol,INK,3);
+      line(g,tx,ty-9,tx,ty-30,trim,2);ellipse(g,tx,ty-33,4,4,'#d7b579',INK);line(g,tx-53,ty+78,tx+54,ty+78,trim,6);
+      for(let y=ty+87;y<485;y+=12){line(g,tx-51,y,tx+52,y,'#20233547',1);}
+      line(g,tx-27,ty+81,tx-27,504,trim,3);line(g,tx+27,ty+81,tx+27,504,trim,3);
+      windowArt(g,tx-17,ty+102,34,67,true);windowArt(g,tx-18,331,36,73);windowArt(g,tx-18,439,36,55);
+      windowArt(g,tx-50,335,20,63);windowArt(g,tx+31,335,20,63);
+      rect(g,tx-60,415,120,9,trim,INK);scallop(g,tx-58,426,116,10,trim);rect(g,tx-60,506,120,14,trim,INK);
+      // Fish-scale shingles around the turret's upper belt.
+      for(let y=ty+81;y<ty+98;y+=7)scallop(g,tx-50,y,102,13,'#e7dbbb62');
+    }else{
+      rect(g,106,290,113,228,body,INK,3);
+      poly(g,[[96,291],[162,202],[228,291]],roofcol,INK,3);line(g,98,295,162,215,trim,5);line(g,162,215,226,295,trim,5);
+      windowArt(g,136,310,50,68,true);poly(g,[[99,408],[115,393],[208,393],[225,408]],roofcol,INK);
+      rect(g,99,409,127,109,body,INK);windowArt(g,106,429,27,62);windowArt(g,141,427,43,66);windowArt(g,193,429,26,62);rect(g,96,516,134,9,trim,INK);
+    }
+    windowArt(g,359,301,36,63,true);rect(g,352,376,52,6,trim,INK);
+    // Veranda roof, decorative spandrels, rails, door and steps.
+    poly(g,[[203,393],[407,393],[429,416],[193,416]],roofcol,INK,2.5);rect(g,192,417,238,13,trim,INK);
+    scallop(g,199,432,226,19,trim);
+    for(const x of [209,304,416]){rect(g,x-4,430,8,111,trim,INK);rect(g,x-8,433,16,7,trim,INK);rect(g,x-7,510,14,6,trim,INK);g.beginPath();g.moveTo(x,438);g.quadraticCurveTo(x+31,442,x+28,469);g.strokeStyle=trim;g.lineWidth=4;g.stroke();}
+    rect(g,249,447,48,89,'#34323c',trim,3);windowArt(g,260,456,27,30,true);ellipse(g,288,506,2,2,'#eab46c');rect(g,253,495,39,28,'#49404a',trim,1);
+    windowArt(g,346,446,34,66);
+    for(const range of [[199,238],[310,425]]){line(g,range[0],499,range[1],499,trim,5);line(g,range[0],536,range[1],536,trim,4);for(let x=range[0]+6;x<range[1];x+=10){line(g,x,502,x,535,trim,2.5);ellipse(g,x,517,2.4,4.5,trim);}}
+    for(let i=0;i<4;i++)rect(g,233-i*6,537+i*8,74+i*12,8,'#a69a88',INK,1.3);
+    // Festoon lights and a grapevine-thin pumpkin garland.
+    g.beginPath();g.moveTo(199,405);g.bezierCurveTo(250,445,350,443,420,405);g.strokeStyle=INK;g.lineWidth=1.3;g.stroke();
+    for(let i=0;i<13;i++){const t=i/12,x=199+t*221,y=406+Math.sin(t*Math.PI)*27;ellipse(g,x,y,2.6,4,i%3===0?'#e3baf1':'#ffce7a');}
+    pumpkin(g,219,552,20);pumpkin(g,332,552,17);pumpkin(g,348,556,11);pumpkin(g,185,548,14);
+    // Woodland beds and a wrought iron fence with an opening for the porch.
+    for(let i=0;i<19;i++){const x=58+i*23;if(x>219&&x<329)continue;ellipse(g,x,548,15+r()*7,10+r()*8,i%2?'#283a37':'#35473b',INK,1);}
+    for(const range of [[43,219],[330,461]]){line(g,range[0],549,range[1],549,'#18242d',3);line(g,range[0],567,range[1],567,'#18242d',3);for(let x=range[0];x<=range[1];x+=14){line(g,x,537,x,582,'#18242d',2);poly(g,[[x,530],[x+4,538],[x,542],[x-4,538]],'#18242d',null);}}
+    // Watercolor speckles and a pen's imperfect highlights, seeded and cached.
+    g.save();g.globalAlpha=.16;for(let i=0;i<140;i++){const x=94+r()*311,y=267+r()*258;line(g,x,y,x+3+r()*6,y-1,'#f7e2ba',.7);}g.restore();
+    // Lantern on the porch.
+    line(g,326,435,326,447,INK,2);rect(g,319,448,14,22,'#ffc676',INK,2);poly(g,[[316,448],[326,440],[336,448]],INK,null);
+    // Web on the right-hand eave.
+    g.save();g.globalAlpha=.6;for(let i=0;i<5;i++){const a=Math.PI*.5+i*Math.PI*.125;line(g,404,276,404+Math.cos(a)*36,276+Math.sin(a)*36,CREAM,.8);}for(let rad=11;rad<37;rad+=9){g.beginPath();g.arc(404,276,rad,Math.PI*.5,Math.PI);g.strokeStyle=CREAM;g.lineWidth=.8;g.stroke();}g.restore();
+  }
+  function character(g,x,y,costume,time,moving=false,dir=1,immune=0){
+    g.save();g.translate(x,y);g.scale(dir,1);if(immune>0&&Math.floor(time*10)%2)g.globalAlpha=.65;
+    const step=moving?Math.sin(time*13):0,bounce=moving?Math.abs(step)*2:Math.sin(time*2)*.8;
+    ellipse(g,0,0,24,6,'#13182465');g.translate(0,-bounce);
+    const skin='#dbad8b';
+    if(costume==='ghost'){
+      line(g,-7,-17,-7+step*5,-1,INK,6);line(g,8,-17,8-step*5,-1,INK,6);
+      g.beginPath();g.moveTo(-23,-14);g.bezierCurveTo(-25,-43,-19,-77,0,-78);g.bezierCurveTo(20,-77,25,-44,24,-14);for(let i=0;i<6;i++)g.lineTo(24-i*8,-14+(i%2?7:0));g.closePath();g.fillStyle='#ede5d4';g.fill();g.strokeStyle=INK;g.lineWidth=2;g.stroke();
+      ellipse(g,-7,-56,3,5,INK);ellipse(g,5,-56,3,5,INK);ellipse(g,0,-43,3,4,'#ac8d88');
+      line(g,17,-36,28,-23,CREAM,7);
+    }else{
+      line(g,-8,-21,-8+step*8,-2,'#ddd0b8',7);line(g,8,-21,8-step*8,-2,'#ddd0b8',7);line(g,-9+step*8,-1,-3+step*8,-1,INK,6);line(g,7-step*8,-1,14-step*8,-1,INK,6);
+      if(costume==='pumpkin'){ellipse(g,0,-35,23,23,'#c67537',INK,2);for(let i=-1;i<=1;i++)line(g,i*10,-54,i*10,-20,'#eb9f49',3);poly(g,[[-13,-41],[-4,-47],[-4,-36]],INK,null);poly(g,[[4,-36],[4,-47],[13,-41]],INK,null);poly(g,[[-12,-29],[0,-25],[12,-29],[7,-21],[-7,-21]],'#fbd28a',null);}
+      else {poly(g,[[-11,-54],[12,-54],[23,-19],[-23,-19]],'#706287',INK,2);poly(g,[[-9,-53],[-27,-27],[-9,-30]],'#3e3652',INK);star(g,-2,-36,5,'#d8bf79');}
+      ellipse(g,0,-64,14,15,skin,INK,1.8);poly(g,[[-15,-66],[-12,-80],[8,-80],[14,-65],[5,-75],[-6,-74]],'#52363e',null);ellipse(g,-5,-64,1.8,2.5,INK);ellipse(g,6,-64,1.8,2.5,INK);line(g,-2,-57,3,-55,'#9d615b',1);
+      if(costume==='witch'){poly(g,[[-23,-80],[-8,-99],[0,-126],[18,-88],[23,-79]],'#51445f',INK,2);ellipse(g,0,-79,30,6,'#51445f',INK,2);line(g,-10,-92,15,-87,'#c68c58',4);star(g,4,-104,5,'#d9bc78');}
+      else {ellipse(g,0,-83,17,7,'#dc8b41',INK);line(g,0,-88,3,-96,'#9baf7b',4);}
+      line(g,12,-49,26,-29,skin,7);line(g,-13,-46,-23,-31+step*4,skin,6);
+    }
+    // Pumpkin pail: animated but always readable.
+    g.beginPath();g.arc(31,-24,11,Math.PI,Math.PI*2);g.strokeStyle=INK;g.lineWidth=2;g.stroke();pumpkin(g,31,-13,14);
+    g.restore();
+  }
+  function ghost(g,x,y,t,asleep=0){
+    g.save();g.translate(x,y+Math.sin(t*2)*8);g.globalAlpha=asleep>0?.18:.72;
+    const glow=g.createRadialGradient(0,-16,1,0,-16,52);glow.addColorStop(0,'#d2e5dc24');glow.addColorStop(1,'#d2e5dc00');g.fillStyle=glow;g.fillRect(-60,-76,120,120);
+    g.beginPath();g.moveTo(-20,14);g.lineTo(-21,-13);g.bezierCurveTo(-22,-47,22,-47,21,-13);g.lineTo(20,14);g.quadraticCurveTo(11,3,5,14);g.quadraticCurveTo(-3,4,-8,15);g.quadraticCurveTo(-14,5,-20,14);g.closePath();g.fillStyle='#d7e4d8';g.fill();g.strokeStyle='#6b8e8b';g.lineWidth=1.5;g.stroke();ellipse(g,-7,-17,3,4,INK);ellipse(g,7,-17,3,4,INK);ellipse(g,0,-5,3,4,'#7e8790');g.restore();
+  }
+  function tree(g,x,y,size,seed,palm=false){
+    const r=rng(seed);g.save();g.translate(x,y);g.scale(size,size);g.strokeStyle='#202b34';g.lineCap='round';g.lineWidth=8;
+    g.beginPath();g.moveTo(0,0);g.bezierCurveTo(5,-70,-17,-150,-2,-232);g.stroke();
+    if(palm){for(let i=0;i<9;i++){const a=-Math.PI+Math.PI*2*i/9;g.beginPath();g.moveTo(-2,-232);g.quadraticCurveTo(Math.cos(a)*80,-232+Math.sin(a)*55,Math.cos(a)*94,-204+Math.sin(a)*65);g.strokeStyle='#223b3b';g.lineWidth=9;g.stroke();}}
+    else {for(let i=0;i<9;i++){const sy=-45-i*18,dir=i%2?1:-1;g.beginPath();g.moveTo(-3,sy);g.quadraticCurveTo(dir*35,sy-14,dir*(53+r()*28),sy-64);g.lineWidth=5-i*.3;g.stroke();line(g,dir*40,sy-38,dir*64,sy-48,'#202b34',2);line(g,dir*48,sy-46,dir*44,sy-70,'#202b34',2);}}
+    g.restore();
+  }
+  class Renderer{
+    constructor(canvas,createCanvas){
+      this.canvas=canvas;this.g=canvas.getContext('2d');this.makeCanvas=createCanvas||(()=>document.createElement('canvas'));this.width=1280;this.height=720;this.dpr=1;this.camera=0;this.time=0;this.reduced=false;
+      this.houseSprites=houses.map((h,i)=>{const c=this.makeCanvas();c.width=510;c.height=606;houseArt(c.getContext('2d'),h,i);return c;});
+      const r=rng(482);this.stars=Array.from({length:110},()=>({x:r(),y:r()*.65,r:r()*1.1+.45,a:.15+r()*.55}));
+      this.leaves=Array.from({length:18},()=>({x:r(),y:r(),speed:10+r()*12,phase:r()*6.28}));
+      const noise=this.makeCanvas();noise.width=128;noise.height=128;const ng=noise.getContext('2d'),pixels=ng.createImageData(128,128);for(let i=0;i<pixels.data.length;i+=4){const col=r()>.5?255:0;pixels.data[i]=col;pixels.data[i+1]=col;pixels.data[i+2]=col;pixels.data[i+3]=r()*15;}ng.putImageData(pixels,0,0);this.grain=ng.canvas;
+    }
+    resize(w,h,dpr=1){this.width=w;this.height=h;this.dpr=Math.min(2,dpr);this.canvas.width=Math.round(w*this.dpr);this.canvas.height=Math.round(h*this.dpr);}
+    metrics(){const w=this.width,h=this.height,portrait=h>w*1.1,scale=portrait?clamp(w/455,.78,1.02):clamp(h/740,.57,1.14);const base=portrait?h*.76:h*.82;return {scale,offsetY:base-690*scale,portrait};}
+    worldPoint(clientX,clientY){const m=this.metrics();return {x:clientX/m.scale+this.camera,y:(clientY-m.offsetY)/m.scale};}
+    draw(state,dt=0){
+      const g=this.g,w=this.width,h=this.height,m=this.metrics();this.time+=this.reduced?0:Math.min(dt,.05);
+      let desired;
+      if(state.scene==='title')desired=m.portrait?175:0;else desired=clamp(state.x-w/m.scale*.42,0,Math.max(0,4230-w/m.scale));
+      this.camera+= (desired-this.camera)*(dt===0?1:Math.min(1,dt*5.5));
+      g.setTransform(this.dpr,0,0,this.dpr,0,0);g.clearRect(0,0,w,h);
+      const sky=g.createLinearGradient(0,0,0,h);sky.addColorStop(0,'#15192d');sky.addColorStop(.52,'#34384b');sky.addColorStop(1,'#796055');g.fillStyle=sky;g.fillRect(0,0,w,h);
+      // A paper sky, warm moon, and faint notebook rules.
+      g.save();g.globalAlpha=.045;for(let y=35;y<h;y+=31)line(g,0,y,w,y,'#dfdcd2',1);g.restore();
+      for(const s of this.stars){g.globalAlpha=s.a*(.8+Math.sin(this.time*.7+s.x*20)*.2);ellipse(g,s.x*w,s.y*h, s.r,s.r,'#f2e5bf');}g.globalAlpha=1;
+      const mx=w*(m.portrait?.79:.78),my=h*(m.portrait?.145:.16),mr=m.portrait?37:48;
+      let moonGlow=g.createRadialGradient(mx,my,mr*.6,mx,my,mr*3.7);moonGlow.addColorStop(0,'#ecd9a240');moonGlow.addColorStop(1,'#ecd9a200');g.fillStyle=moonGlow;g.fillRect(mx-mr*4,my-mr*4,mr*8,mr*8);
+      ellipse(g,mx,my,mr,mr,'#e9d5a9');ellipse(g,mx-12,my+11,8,12,'#c4b99d38');ellipse(g,mx+13,my-9,12,8,'#c4b99d38');ellipse(g,mx+18,my+16,7,7,'#c4b99d38');
+      g.save();g.globalAlpha=.5;for(let i=0;i<3;i++)bat(g,mx-90+i*22+Math.sin(this.time+i)*9,my+65+Math.sin(this.time*1.3+i)*9,.45);g.restore();
+      // Hilltop skyline: DTLA is a distant silhouette rather than a location map.
+      const sy=m.offsetY+520*m.scale,pr=rng(133);g.fillStyle='#252d3c';g.beginPath();g.moveTo(0,sy+100);for(let x=-70;x<w+100;x+=80)g.lineTo(x,sy+45+Math.sin(x*.009-this.camera*.001)*20);g.lineTo(w,sy+110);g.closePath();g.fill();
+      g.save();g.globalAlpha=.52;for(let i=0;i<35;i++){const bx=i*57-(this.camera*.08%57),bh=27+pr()*75;rect(g,bx,sy-bh,39,bh+30,'#232b3c',null);if(i%8===0){rect(g,bx+8,sy-bh-21,22,25,'#232b3c',null);line(g,bx+19,sy-bh-21,bx+19,sy-bh-42,'#252d3c',2);}for(let yy=sy-bh+8;yy<sy;yy+=11)for(let xx=bx+7;xx<bx+36;xx+=10)if(pr()>.7)rect(g,xx,yy,2,3,'#d1ba8140',null);}g.restore();
+      // World-space layers.
+      g.save();g.translate(-this.camera*m.scale,m.offsetY);g.scale(m.scale,m.scale);
+      rect(g,-30,573,4300,58,'#464843',null);rect(g,-30,611,4300,40,'#827568',null);line(g,-30,614,4260,614,'#c6ab8863',2);line(g,-30,650,4260,650,'#b59d7d',4);
+      const road=g.createLinearGradient(0,650,0,950);road.addColorStop(0,'#4b4649');road.addColorStop(1,'#302f3a');rect(g,-30,652,4300,460,road,null);
+      for(let x=40;x<4300;x+=165)line(g,x,756,x+66,756,'#d7bc7754',3);
+      for(let x=0;x<4300;x+=82)line(g,x,616,x+9,648,'#30373d45',1);
+      for(let i=0;i<10;i++)tree(g,65+i*470,593,.74+i%3*.11,i+40,i%3===0);
+      const left=this.camera-280,right=this.camera+w/m.scale+280;
+      houses.forEach((house,i)=>{if(house.x<left||house.x>right)return;g.drawImage(this.houseSprites[i],house.x-273,25,510,606);
+        // A small path links each interactive porch to the walkable sidewalk.
+        poly(g,[[house.x-27,596],[house.x+25,596],[house.x+45,650],[house.x-44,650]],'#afa08b',null);line(g,house.x-32,624,house.x+34,624,'#716c61',1);
+        if(state.visited[i]){ellipse(g,house.x,611,15,15,'#718f74',INK,1.7);line(g,house.x-7,611,house.x-1,617,CREAM,2.6);line(g,house.x-1,617,house.x+8,605,CREAM,2.6);}else {const a=.65+Math.sin(this.time*2+i)*.12;g.globalAlpha=a;ellipse(g,house.x,613,18,18,'#f0bb6b');g.globalAlpha=1;text(g,String(i+1),house.x,614,20,INK,'center','Georgia');}
+        text(g,house.name,house.x,585,17,'#f5dfba');
+      });
+      // Lamps, an avenue sign, and chalk left by other trick-or-treaters.
+      for(let i=0;i<5;i++){const lx=135+i*960;if(lx<left||lx>right)continue;line(g,lx,620,lx,387,'#242d36',6);ellipse(g,lx,621,13,5,'#202a34');line(g,lx,389,lx+23,389,'#242d36',4);poly(g,[[lx+7,386],[lx+12,354],[lx+34,354],[lx+39,386]],'#dfb47c',INK,2);poly(g,[[lx+8,353],[lx+23,338],[lx+38,353]],'#29313a',INK,2);
+        const lg=g.createRadialGradient(lx+23,370,3,lx+23,370,92);lg.addColorStop(0,'#fad08822');lg.addColorStop(1,'#fad08800');g.fillStyle=lg;g.fillRect(lx-69,278,184,184);}
+      line(g,161,516,161,622,'#313b39',4);rect(g,106,510,145,34,'#495d51','#c9c6a4',1.3);text(g,'CARROLL AVE',179,528,15,'#efe2c0','center','sans-serif');
+      // Street visitors, cats, and candy are actually in the moving world.
+      character(g,1090+Math.sin(this.time*.13)*60,631,'ghost',this.time+3,true,-1);character(g,3160-Math.sin(this.time*.17)*65,628,'pumpkin',this.time+6,true,1);
+      g.save();g.translate(2040,638);ellipse(g,0,-7,12,9,'#202333');ellipse(g,10,-18,7,7,'#202333');poly(g,[[4,-22],[5,-31],[10,-25],[16,-31],[17,-22]],'#202333',null);g.beginPath();g.moveTo(-10,-8);g.quadraticCurveTo(-28,-5,-24,-27);g.strokeStyle='#202333';g.lineWidth=4;g.stroke();ellipse(g,8,-18,1.3,1.6,'#eccb77');ellipse(g,13,-18,1.3,1.6,'#eccb77');g.restore();
+      state.loose.forEach(c=>{if(!c.collected&&c.x>left&&c.x<right)candy(g,c.x,673+Math.sin(this.time*2+c.bob)*4,4,12,true);});
+      state.ghosts.forEach(gh=>{if(gh.x>left&&gh.x<right)ghost(g,gh.x,658,this.time+gh.phase,gh.asleep);});
+      if(state.booWave>0){g.save();g.globalAlpha=state.booWave;g.beginPath();g.ellipse(state.x,650,(.7-state.booWave)*270,45+(.7-state.booWave)*80,0,0,6.28);g.strokeStyle='#f3d799';g.lineWidth=3;g.stroke();star(g,state.x-45,602,8,'#f3d799');star(g,state.x+50,619,7,'#f3d799');g.restore();}
+      const px=state.scene==='title'?620:state.x;
+      character(g,px,699,state.costume,this.time+state.walkTime,state.walking,state.facing,state.immune);
+      if(state.scene==='street'&&!state.walking){const near=houses.findIndex((h,i)=>!state.visited[i]&&Math.abs(h.x-state.x)<65);if(near>=0){g.save();g.translate(state.x,547+Math.sin(this.time*3)*3);poly(g,[[-7,0],[0,8],[7,0]],'#f2c576',null);g.restore();}}
+      // Pencil doodles on the asphalt.
+      g.save();g.globalAlpha=.35;for(let i=0;i<8;i++){const cx=490+i*480;star(g,cx,723,10,'#edcba9');line(g,cx+14,725,cx+35,715,'#edcba9',1);}g.restore();
+      g.restore();
+      if(!this.reduced){g.save();g.globalAlpha=.45;for(const l of this.leaves){const yy=(l.y*h+this.time*l.speed)%(h+25),xx=l.x*w+Math.sin(this.time*.7+l.phase)*20;g.save();g.translate(xx,yy);g.rotate(this.time*.3+l.phase);ellipse(g,0,0,3.5,7,'#c59164');g.restore();}g.restore();}
+      g.save();g.globalAlpha=.2;g.fillStyle=g.createPattern(this.grain,'repeat');g.fillRect(0,0,w,h);g.restore();
+      // Soft vignette is inexpensive and keeps HUD contrast stable.
+      const vg=g.createLinearGradient(0,0,0,h);vg.addColorStop(0,'#10152588');vg.addColorStop(.26,'#10152500');vg.addColorStop(.7,'#10152500');vg.addColorStop(1,'#10152588');g.fillStyle=vg;g.fillRect(0,0,w,h);
+    }
+    postcard(state){const c=this.makeCanvas();c.width=1200;c.height=800;const g=c.getContext('2d');rect(g,0,0,1200,800,'#f4ead5',null);rect(g,30,30,1140,740,'#f4ead5','#948773',1);text(g,'HALLOWEEN ON',600,92,20,'#6c625a','center','sans-serif');text(g,'Carroll Avenue',600,146,60,INK);text(g,'Angelino Heights · Los Angeles',600,204,21,'#6c625a');g.save();g.translate(105,194);g.scale(.82,.82);g.drawImage(this.houseSprites[0],0,0);g.restore();g.save();g.translate(620,530);character(g,0,0,state.costume,2,false,1);g.restore();text(g,state.candy+' treats',840,310,56,INK);text(g,state.visited.filter(Boolean).length+'/8 porches · '+state.collection.filter(Boolean).length+'/5 special sweets',840,382,24,'#6c625a');for(let i=0;i<5;i++)if(state.collection[i])candy(g,710+i*65,455,i,28);text(g,'A little moonlight. A lot of candy.',830,560,25,INK);text(g,'A hand-drawn Halloween adventure',600,717,19,'#6c625a');return c;}
+  }
+  root.CarrollArt={Renderer,character,ghost,candy,houseArt,pumpkin};
+})(typeof window!=='undefined'?window:globalThis);
+</script><script>(function(){
+  'use strict';
+  const {Game,houses,sweets,clamp}=window.CarrollCore,{Renderer,character,candy}=window.CarrollArt;
+  const $=id=>document.getElementById(id),game=new Game(1031),renderer=new Renderer($('scene'));
+  const svg=body=>'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+body+'</svg>';
+  const icons={
+    bag:svg('<path d="M10 17h28l-2 25H12z" fill="#e4a15d" stroke="#352e3d"/><path d="M16 18v-6a8 8 0 0 1 16 0v6" stroke="#d9c3a2" stroke-width="3"/><path d="m18 26 3-4 2 6zm12 0-3-4-2 6z" fill="#352e3d" stroke="#352e3d"/><path d="m17 33 7 3 7-3-3 6h-8z" fill="#352e3d" stroke="#352e3d"/>'),
+    ghost:svg('<path d="M10 39V19a14 14 0 0 1 28 0v20l-7-5-7 6-7-6z" fill="#e4e2d1" stroke="#f3e6c9"/><ellipse cx="19" cy="21" rx="2" ry="3" fill="#343349" stroke="none"/><ellipse cx="29" cy="21" rx="2" ry="3" fill="#343349" stroke="none"/>'),
+    sound:svg('<path d="M7 19h8l11-9v28L15 29H7z"/><path d="M33 17a12 12 0 0 1 0 14m5-21a21 21 0 0 1 0 28"/>'),
+    mute:svg('<path d="M7 19h8l11-9v28L15 29H7z"/><path d="m33 19 9 10m0-10-9 10"/>'),
+    pause:svg('<path d="M17 12v24m14-24v24" stroke-width="5"/>'),
+    pumpkin:svg('<ellipse cx="24" cy="28" rx="19" ry="15" fill="#e99e50" stroke="#382d36"/><ellipse cx="24" cy="28" rx="10" ry="15" fill="#f6b86a" stroke="#cb793f" stroke-width="1"/><path d="M24 13q-5-8 5-9" stroke="#506048" stroke-width="4"/><path d="m13 25 6-6 2 8zm22 0-6-6-2 8zM14 32l10 4 10-4-6 8h-8z" fill="#352e3d" stroke="none"/>')
+  };
+  $('bag-icon').innerHTML=icons.bag;$('boo-icon').innerHTML=icons.ghost;$('pause').innerHTML=icons.pause;$('meter-marker').innerHTML=icons.pumpkin;$('result-bag-art').innerHTML=icons.bag;
+  const storage={
+    read(key,fallback=null){try{const v=localStorage.getItem(key);return v===null?fallback:JSON.parse(v);}catch{return fallback;}},
+    write(key,value){try{localStorage.setItem(key,JSON.stringify(value));return true;}catch{return false;}}
+  };
+  let costume=storage.read('carroll-costume-v1','witch');if(!['witch','ghost','pumpkin'].includes(costume))costume='witch';
+  game.state.costume=costume;
+  function validBest(v){return v&&v.version===1&&Number.isFinite(v.best)&&v.best>=0&&v.best<=10000;}
+  function bestText(){const v=storage.read('carroll-best-v1');$('best').textContent=validBest(v)?'Best haul: '+v.best+' treats':'No rush. Just a little mischief.';}
+  let soundOn=storage.read('carroll-sound-v1',true)!==false;
+  class Audio{
+    constructor(){this.context=null;this.enabled=soundOn;}
+    unlock(){if(!this.enabled)return;try{if(!this.context){const AC=window.AudioContext||window.webkitAudioContext;if(AC)this.context=new AC();}if(this.context&&this.context.state==='suspended'){const p=this.context.resume();if(p&&p.catch)p.catch(()=>{});}}catch{this.context=null;}}
+    note(freq,duration=.2,delay=0,type='sine',volume=.055){if(!this.enabled||!this.context||this.context.state!=='running')return;try{const a=this.context,t=a.currentTime+delay,osc=a.createOscillator(),gain=a.createGain();osc.type=type;osc.frequency.setValueAtTime(freq,t);gain.gain.setValueAtTime(0,t);gain.gain.linearRampToValueAtTime(volume,t+.008);gain.gain.exponentialRampToValueAtTime(.0001,t+duration);osc.connect(gain);gain.connect(a.destination);osc.start(t);osc.stop(t+duration+.02);}catch{}}
+    play(type){if(type==='knock'){this.note(117,.09,0,'triangle',.09);this.note(123,.09,.15,'triangle',.09);}if(['reward','pickup','start'].includes(type)){this.note(523,.32);this.note(659,.35,.07);if(type!=='pickup')this.note(784,.45,.15);}if(type==='boo'){this.note(146,.36,0,'triangle',.055);this.note(196,.45,.06,'sine',.045);}if(type==='scare'){this.note(277,.19,0,'triangle',.04);this.note(220,.21,.09,'triangle',.035);}if(type==='finish'){[523,659,784,1046].forEach((n,i)=>this.note(n,.55,i*.16,'sine',.06));}}
+  }
+  const audio=new Audio();
+  function soundUI(){$('sound').innerHTML=soundOn?icons.sound:icons.mute;$('sound').setAttribute('aria-pressed',String(soundOn));$('sound').setAttribute('aria-label',soundOn?'Turn sound off':'Turn sound on');}
+  soundUI();
+  let toastTimer=0;
+  function toast(message,duration=2400){$('toast').textContent=message;$('toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('toast').classList.remove('show'),duration);}
+  const keys=new Set(),touches=new Map();let last=0,activeMenu=null,menuIndex=0,inputKind='keyboard',lastScene=null,frameId=0;
+  let padIndex=null,padId='',padPrevious=[],padNeedsNeutral=true,padMapping=null,padLabels={confirm:'Lower button',back:'Right button',boo:'Left button',bag:'Upper button',pause:'Menu'};
+  let navigationDirection=0,nextNavigation=0,lastInputPad=false,calibration=null;
+  const sceneIds={title:'title',door:'door',trick:'trick-panel',receipt:'receipt',bag:'bag',pause:'pause-panel',help:'help',restart:'restart-panel',result:'result',calibrate:'calibrate'};
+  function clearHeld(){keys.clear();touches.clear();$('left').classList.remove('held');$('right').classList.remove('held');game.state.walking=false;}
+  function menuButtons(){if(!activeMenu)return [];return Array.from(activeMenu.querySelectorAll('button')).filter(b=>!b.hidden&&!b.disabled&&!b.closest('[hidden]'));}
+  function focusButton(index){const buttons=menuButtons();if(!buttons.length)return;menuIndex=(index+buttons.length)%buttons.length;buttons.forEach(b=>b.classList.remove('pad-focus'));const b=buttons[menuIndex];if(inputKind==='gamepad')b.classList.add('pad-focus');try{b.focus({preventScroll:true});}catch{b.focus();}if(b.scrollIntoView&&activeMenu.scrollHeight>activeMenu.clientHeight)b.scrollIntoView({block:'nearest'});}
+  function navigateMenu(direction){focusButton(menuIndex+direction);}
+  function primary(){if(['street','trick'].includes(game.state.scene))act(()=>game.interact());else{const buttons=menuButtons(),focused=buttons.find(b=>b===document.activeElement);(focused||buttons[menuIndex]||buttons[0])?.click();}}
+  function paintCandy(id,type,size=27){const c=$(id),g=c.getContext('2d');g.clearRect(0,0,c.width,c.height);candy(g,c.width/2,c.height/2,type,size,false);}
+  document.querySelectorAll('[data-costume-art]').forEach(c=>{const g=c.getContext('2d');g.scale(.77,.77);character(g,52,143,c.dataset.costumeArt,0,false,1);});
+  const costumeButtons=Array.from(document.querySelectorAll('[data-costume]'));
+  function setCostume(value){costume=value;game.state.costume=value;costumeButtons.forEach(b=>{const selected=b.dataset.costume===value;b.classList.toggle('selected',selected);b.setAttribute('aria-pressed',String(selected));});storage.write('carroll-costume-v1',value);}
+  setCostume(costume);bestText();
+  houses.forEach((h,i)=>{const dot=document.createElement('span');dot.setAttribute('aria-label','Porch '+(i+1));$('route-dots').appendChild(dot);});
+  const dots=Array.from($('route-dots').children);
+  function showCollection(){
+    $('bag-total').textContent=String(game.state.candy);$('collection').replaceChildren();
+    sweets.forEach((sweet,i)=>{const el=document.createElement('div');el.className='sweet'+(game.state.collection[i]?'':' locked');const c=document.createElement('canvas');c.width=78;c.height=78;candy(c.getContext('2d'),39,36,i,25,false);el.appendChild(c);const name=document.createElement('span');name.textContent=sweet.name;el.appendChild(name);const state=document.createElement('small');state.textContent=game.state.collection[i]?'Collected':'Find its porch';el.appendChild(state);$('collection').appendChild(el);});
+    $('bag-porches').replaceChildren();houses.forEach((h,i)=>{const dot=document.createElement('span');dot.className='porch-badge'+(game.state.visited[i]?' done':'');dot.textContent=game.state.visited[i]?'✓':String(i+1);dot.setAttribute('aria-label',h.name+': '+(game.state.visited[i]?'visited':'unvisited'));$('bag-porches').appendChild(dot);});
+  }
+  function saveResult(){
+    const s=game.state,old=storage.read('carroll-best-v1');if(old&&old.version>1){toast('This game can’t update a newer saved score.');return;}
+    const best=validBest(old)?old.best:0,plays=validBest(old)&&Number.isInteger(old.plays)&&old.plays>=0?old.plays:0;
+    const record=Object.assign({},old&&typeof old==='object'&&!Array.isArray(old)?old:{},{version:1,best:Math.max(best,s.candy),plays:plays+1});
+    if(!storage.write('carroll-best-v1',record)){$('result-record').textContent='Your browser could not save this haul.';return;}
+    $('result-record').textContent=s.candy>best?'Your best haul yet — saved on this device.':'Best haul on this device: '+record.best+' treats.';bestText();
+  }
+  function hud(){
+    const s=game.state,visited=s.visited.filter(Boolean).length;
+    $('candy-count').textContent=String(s.candy);$('porch-count').textContent=visited+' / 8';$('rare-count').textContent=s.collection.filter(Boolean).length+' / 5';$('bag-open').setAttribute('aria-label','Candy bag: '+s.candy+' treats');
+    const next=game.nextHouse();dots.forEach((d,i)=>{d.classList.toggle('done',s.visited[i]);d.classList.toggle('next',i===next);});
+    if(s.scene==='street'){
+      const n=game.nearest(),near=n.distance<65;
+      $('action').innerHTML=near?'Knock on door<span>'+(inputKind==='gamepad'?padLabels.confirm:'E / Space')+'</span>':'Next porch →<span>'+(inputKind==='gamepad'?padLabels.confirm:'Tap to walk there')+'</span>';
+      $('street-tip').textContent=s.autoTarget!==null?'Wandering to '+houses[s.autoTarget].name+'…':near?houses[n.index].name+' · The porch light is on.':'Tap a porch or follow the next light.';
+      $('boo').disabled=s.boo>0;$('boo').querySelector('b').textContent=s.boo>0?Math.ceil(s.boo)+'s':'Boo!';
+    }
+  }
+  function sync(){
+    const s=game.state;Object.entries(sceneIds).forEach(([scene,id])=>{$(id).hidden=scene!==s.scene;});
+    const street=s.scene==='street',started=s.scene!=='title'&&(s.scene!=='help'||s.returnTo!=='title')&&!(s.scene==='calibrate'&&calibration?.returnTo==='help'&&s.returnTo==='title');
+    $('hud').hidden=!started;$('pause').hidden=!started||['result','calibrate'].includes(s.scene);$('route').hidden=!street;$('controls').hidden=!street;$('street-tip').hidden=!street;$('desktop-hint').hidden=!street;
+    if(s.scene==='door'){
+      const h=houses[s.door];$('door-number').textContent='PORCH '+(s.door+1)+' OF 8';$('door-name').textContent=h.name;$('host').textContent=h.host;$('door-line').textContent=h.line;paintCandy('door-candy',h.candy,23);
+    }
+    if(s.scene==='receipt'){
+      const r=s.receipt,sweet=sweets[r.candy],messages={treat:'That’s the spirit.',perfect:'A perfectly little trick!',success:'Sweet timing!',miss:'A tiny trick. A little treat.'};
+      $('receipt-heading').textContent=messages[r.outcome];$('receipt-kicker').textContent=r.outcome==='perfect'?'RIGHT IN THE HEART OF THE GOLDEN PATCH':'SOMETHING SWEET FOR YOUR BAG';$('reward-number').textContent='+'+r.pieces;$('reward-name').textContent=sweet.name;$('reward-description').textContent=sweet.description;
+      $('reward-note').textContent=r.outcome==='miss'?'Missed the patch? There’s still a special sweet for you.':s.visited.every(Boolean)?'Eight porches. One very sweet night.':'Another porch, another little Halloween story.';
+      $('continue').innerHTML=s.visited.every(Boolean)?'Bring your haul home <span>→</span>':'Back to the street <span>→</span>';paintCandy('reward-candy',r.candy,37);
+    }
+    if(s.scene==='bag')showCollection();
+    if(s.scene==='trick')$('catch-hint').textContent=inputKind==='gamepad'?'Press '+padLabels.confirm+' in the golden patch. Take your time.':'Tap the button or press Space. Take your time.';
+    if(s.scene==='result'){
+      $('result-heading').textContent=s.result.title;$('result-candy').textContent=String(s.candy);$('ribbons').replaceChildren();['Porch explorer','Sweet collector','Trick master'].forEach((name,i)=>{const el=document.createElement('div');el.className='ribbon'+(s.result.ribbons[i]?' earned':'');const mark=document.createElement('b');mark.textContent=s.result.ribbons[i]?'✦':'☆';el.appendChild(mark);const label=document.createElement('span');label.textContent=name;el.appendChild(label);el.setAttribute('aria-label',name+': '+(s.result.ribbons[i]?'earned':'try four successful tricks next time'));$('ribbons').appendChild(el);});
+    }
+    hud();
+    if(lastScene!==s.scene){clearHeld();document.querySelectorAll('.pad-focus').forEach(b=>b.classList.remove('pad-focus'));activeMenu=sceneIds[s.scene]?$(sceneIds[s.scene]):null;menuIndex=0;
+      const defaultFocus={title:'start',door:'treat',trick:'catch',receipt:'continue',bag:'bag-close',pause:'resume',help:'help-close',restart:'restart-cancel',result:'replay',calibrate:'calibrate-cancel'}[s.scene];
+      const buttons=menuButtons();menuIndex=Math.max(0,buttons.findIndex(b=>b.id===defaultFocus));if(defaultFocus)focusButton(menuIndex);lastScene=s.scene;
+    }
+  }
+  function flush(){let changed=false;for(const event of game.events()){
+    changed=true;audio.play(event.type);
+    if(event.type==='scare')toast('Boo! −2 treats. Try your own Boo! next time.');
+    if(event.type==='boo')toast(event.count?'Shoo, little ghost!':'A little Halloween magic.',1500);
+    if(event.type==='pickup')toast('+1 extra treat',1000);
+    if(event.type==='finish')saveResult();
+  }if(changed||lastScene!==game.state.scene)sync();}
+  function act(callback){audio.unlock();callback();flush();sync();}
+  function start(){padNeedsNeutral=true;clearHeld();last=0;act(()=>game.start(costume));}
+  function pause(){clearHeld();act(()=>game.pause());last=0;padNeedsNeutral=true;}
+  function resume(){clearHeld();padNeedsNeutral=true;last=0;act(()=>game.resume());}
+  function back(){clearHeld();act(()=>game.back());}
+  function bind(id,fn){$(id).addEventListener('click',()=>{if(inputKind!=='gamepad')inputKind='touch';fn();});}
+  costumeButtons.forEach(b=>b.addEventListener('click',()=>setCostume(b.dataset.costume)));
+  bind('start',start);bind('sound',()=>{soundOn=!soundOn;audio.enabled=soundOn;audio.unlock();storage.write('carroll-sound-v1',soundOn);soundUI();});
+  bind('pause',()=>game.state.scene==='pause'?resume():pause());bind('bag-open',()=>act(()=>game.bag()));bind('boo',()=>act(()=>game.boo()));bind('action',()=>act(()=>game.interact()));
+  bind('title-help',()=>act(()=>game.help()));bind('door-close',back);bind('treat',()=>act(()=>game.treat()));bind('trick',()=>act(()=>game.trick()));bind('catch',()=>act(()=>game.catchTrick()));bind('continue',()=>act(()=>game.continue()));bind('bag-close',back);bind('resume',resume);bind('pause-bag',()=>act(()=>game.bag()));bind('pause-help',()=>act(()=>game.help()));bind('help-close',back);bind('replay',()=>{game.reset(costume);game.state.scene='title';lastScene=null;act(()=>{});bestText();});
+  bind('restart-ask',()=>act(()=>{game.state.scene='restart';}));bind('restart-cancel',back);bind('restart-confirm',start);
+  function pointerButton(id,dir){const b=$(id);b.addEventListener('pointerdown',e=>{if(game.state.scene!=='street')return;e.preventDefault();inputKind='touch';audio.unlock();try{b.setPointerCapture(e.pointerId);}catch{}touches.set(e.pointerId,{dir,id});b.classList.add('held');});
+    const release=e=>{const value=touches.get(e.pointerId);touches.delete(e.pointerId);if(value&&!Array.from(touches.values()).some(p=>p.id===value.id))$(value.id).classList.remove('held');};b.addEventListener('pointerup',release);b.addEventListener('pointercancel',release);b.addEventListener('lostpointercapture',release);}
+  pointerButton('left',-1);pointerButton('right',1);
+  window.addEventListener('pointerup',e=>{const p=touches.get(e.pointerId);touches.delete(e.pointerId);if(p&&!Array.from(touches.values()).some(v=>v.id===p.id))$(p.id).classList.remove('held');});
+  $('scene').addEventListener('pointerdown',e=>{if(game.state.scene!=='street')return;inputKind='touch';const box=$('scene').getBoundingClientRect(),p=renderer.worldPoint(e.clientX-box.left,e.clientY-box.top);if(p.y<35||p.y>658)return;let best=-1,dist=235;houses.forEach((h,i)=>{const d=Math.abs(h.x-p.x);if(d<dist&&!game.state.visited[i]){best=i;dist=d;}});if(best>=0)act(()=>game.goTo(best));});
+  const movementCodes=new Set(['ArrowLeft','ArrowRight','KeyA','KeyD']);
+  window.addEventListener('keydown',e=>{
+    if(e.ctrlKey||e.metaKey||e.altKey)return;inputKind='keyboard';lastInputPad=false;
+    if(e.code==='Tab'&&activeMenu){const buttons=menuButtons();if(buttons.length){e.preventDefault();const i=buttons.indexOf(document.activeElement);menuIndex=i<0?0:i;focusButton(menuIndex+(e.shiftKey?-1:1));}return;}
+    if(['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space','Escape','Enter'].includes(e.code))e.preventDefault();
+    if(game.state.scene==='street'&&movementCodes.has(e.code)){keys.add(e.code);return;}
+    if(e.repeat)return;
+    if(e.code==='Escape'){if(['street','door','trick','receipt'].includes(game.state.scene))pause();else if(game.state.scene==='calibrate')cancelCalibration();else back();return;}
+    if(activeMenu&&['ArrowLeft','ArrowUp','ArrowRight','ArrowDown'].includes(e.code)){navigateMenu(['ArrowLeft','ArrowUp'].includes(e.code)?-1:1);return;}
+    if(['Space','Enter','KeyE'].includes(e.code)){primary();return;}
+    if(e.code==='KeyF')act(()=>game.boo());if(e.code==='KeyC')act(()=>game.bag());
+    if(e.code==='KeyM')$('sound').click();
+  });
+  window.addEventListener('keyup',e=>keys.delete(e.code));
+  function suspend(){clearHeld();if(['street','door','trick','receipt'].includes(game.state.scene))pause();padNeedsNeutral=true;last=0;}
+  window.addEventListener('blur',suspend);document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
+  const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');renderer.reduced=reduced.matches;if(reduced.addEventListener)reduced.addEventListener('change',e=>renderer.reduced=e.matches);
+  function resize(){renderer.resize(window.innerWidth,window.innerHeight,window.devicePixelRatio||1);renderer.draw(game.state,0);}
+  window.addEventListener('resize',resize);if(window.visualViewport)window.visualViewport.addEventListener('resize',resize);
+  function validateMapping(mapping,pad){return mapping&&mapping.version===1&&['confirm','back','boo','bag','pause'].every(k=>Number.isInteger(mapping[k])&&mapping[k]>=0&&mapping[k]<pad.buttons.length)&&Number.isInteger(mapping.axis)&&mapping.axis>=0&&mapping.axis<pad.axes.length&&Math.abs(mapping.sign)===1;}
+  function labels(pad){const nintendo=/nintendo|joy-con|pro controller|057e/i.test(pad.id);return nintendo?{confirm:'B',back:'A',boo:'Y',bag:'X',pause:'+'}:{confirm:'A / ×',back:'B / ○',boo:'X / □',bag:'Y / △',pause:'Menu'};}
+  function findPad(){try{const all=Array.from(navigator.getGamepads?navigator.getGamepads():[]).filter(p=>p&&p.connected!==false),existing=all.find(p=>p.index===padIndex);return existing||all.find(p=>p.mapping==='standard')||all.find(p=>validateMapping(storage.read('carroll-pad-v1:'+p.id),p))||all[0]||null;}catch{return null;}}
+  function updateControllerHelp(){if(!padMapping){$('controller-help').innerHTML='<b>Controller</b> Left stick walks. Lower face button knocks, left face button casts Boo, upper button opens the bag, Menu pauses.';return;}$('controller-help').innerHTML='<b>Controller</b> Left stick walks. '+padLabels.confirm+' knocks. '+padLabels.boo+' casts Boo. '+padLabels.bag+' opens the bag. '+padLabels.pause+' pauses.';}
+  function pollGamepad(now){
+    const pad=findPad();
+    if(!pad){if(padIndex!==null){padIndex=null;padId='';padMapping=null;padPrevious=[];padNeedsNeutral=true;clearHeld();if(lastInputPad&&['street','door','trick','receipt'].includes(game.state.scene)){pause();toast('Controller disconnected. Touch and keyboard still work.');}if(calibration)cancelCalibration();}$('pad-status').hidden=true;return 0;}
+    if(pad.index!==padIndex||pad.id!==padId){padIndex=pad.index;padId=pad.id;padNeedsNeutral=true;padPrevious=pad.buttons.map(b=>!!b.pressed);const saved=storage.read('carroll-pad-v1:'+pad.id);padMapping=pad.mapping==='standard'?{version:1,confirm:0,back:1,boo:2,bag:3,pause:9,axis:0,sign:1}:validateMapping(saved,pad)?saved:null;padLabels=pad.mapping==='standard'?labels(pad):{confirm:'Confirm',back:'Back',boo:'Boo',bag:'Bag',pause:'Pause'};$('calibrate-open').hidden=pad.mapping==='standard';updateControllerHelp();}
+    const pressed=pad.buttons.map(b=>!!b.pressed),edges=pressed.map((v,i)=>v&&!padPrevious[i]);padPrevious=pressed;
+    $('pad-status').hidden=false;
+    if(calibration){pollCalibration(pad,edges);return 0;}
+    if(!padMapping){$('pad-status').textContent='Controller found · setup in How to play';return 0;}
+    const rawAxis=(pad.axes[padMapping.axis]||0)*padMapping.sign,axis=Math.abs(rawAxis)>.2?clamp(rawAxis,-1,1):0;
+    if(padNeedsNeutral){$('pad-status').textContent='Release the controller to continue';if(!pressed.some(Boolean)&&Math.abs(axis)<.1)padNeedsNeutral=false;return 0;}
+    $('pad-status').textContent=inputKind==='gamepad'?padLabels.confirm+' knock · '+padLabels.boo+' Boo!':'Controller ready';
+    const b=i=>!!edges[i],held=i=>!!pressed[i];
+    const standard=pad.mapping==='standard';
+    let direction=0;if(activeMenu){if(axis<-.6||(standard&&(held(12)||held(14))))direction=-1;else if(axis>.6||(standard&&(held(13)||held(15))))direction=1;if(standard&&pad.axes[1]<-.6)direction=-1;else if(standard&&pad.axes[1]>.6)direction=1;}
+    if(direction&&(direction!==navigationDirection||now>=nextNavigation)){inputKind='gamepad';lastInputPad=true;navigateMenu(direction);nextNavigation=now+260;}
+    navigationDirection=direction;
+    const hasAction=edges.some(Boolean)||Math.abs(axis)>.2;if(hasAction){inputKind='gamepad';lastInputPad=true;}
+    // Only one edge may act in one frame; transitions never reuse held buttons.
+    if(b(padMapping.pause)){if(game.state.scene==='pause')resume();else if(['street','door','trick','receipt'].includes(game.state.scene))pause();else if(['bag','help'].includes(game.state.scene))back();return 0;}
+    if(b(padMapping.back)){if(game.state.scene==='street')pause();else back();return 0;}
+    if(b(padMapping.confirm)){primary();return 0;}
+    if(b(padMapping.bag)){act(()=>game.bag());return 0;}
+    if(b(padMapping.boo)){act(()=>game.boo());return axis;}
+    if(game.state.scene==='street')return standard&&held(14)?-1:standard&&held(15)?1:axis;
+    return 0;
+  }
+  const calibrationSteps=[{label:'Push the left stick to the right.',key:'axis'},{label:'Press your confirm / knock button.',key:'confirm'},{label:'Press your back button.',key:'back'},{label:'Press your Boo! button.',key:'boo'},{label:'Press your candy bag button.',key:'bag'},{label:'Press your pause / menu button.',key:'pause'}];
+  function calibrationUI(){const step=calibrationSteps[calibration.step];$('calibrate-instruction').textContent=step.label;$('calibrate-progress').textContent='Step '+(calibration.step+1)+' of 6 · Release each input after pressing it.';}
+  function beginCalibration(){const pad=findPad();if(!pad)return;calibration={step:0,mapping:{version:1},neutralAxes:Array.from(pad.axes),waitNeutral:true,returnTo:game.state.scene};game.state.scene='calibrate';calibrationUI();sync();}
+  function cancelCalibration(){if(!calibration)return;game.state.scene=calibration.returnTo;calibration=null;padNeedsNeutral=true;sync();}
+  function pollCalibration(pad,edges){
+    if(calibration.waitNeutral){if(!pad.buttons.some(b=>b.pressed)&&pad.axes.every((a,i)=>Math.abs(a-calibration.neutralAxes[i])<.25))calibration.waitNeutral=false;return;}
+    const step=calibrationSteps[calibration.step];let accepted=false;
+    if(step.key==='axis'){const i=pad.axes.findIndex((a,i)=>Math.abs(a-calibration.neutralAxes[i])>.7);if(i>=0){calibration.mapping.axis=i;calibration.mapping.sign=Math.sign(pad.axes[i]-calibration.neutralAxes[i]);accepted=true;}}
+    else{const i=edges.findIndex(Boolean);if(i>=0){if(['confirm','back','boo','bag','pause'].some(k=>calibration.mapping[k]===i)){toast('Choose a different button for this action.');return;}calibration.mapping[step.key]=i;accepted=true;}}
+    if(!accepted)return;calibration.step++;calibration.waitNeutral=true;
+    if(calibration.step===calibrationSteps.length){padMapping=calibration.mapping;storage.write('carroll-pad-v1:'+pad.id,padMapping);cancelCalibration();updateControllerHelp();toast('Controller ready. Your buttons are saved on this device.');}else calibrationUI();
+  }
+  bind('calibrate-open',beginCalibration);bind('calibrate-cancel',cancelCalibration);
+  window.addEventListener('gamepaddisconnected',e=>{if(e.gamepad.index===padIndex){clearHeld();padNeedsNeutral=true;}});
+  async function savePostcard(){
+    const c=renderer.postcard(game.state);if(!c.toBlob){toast('Postcard saving is unavailable in this browser.');return;}
+    c.toBlob(blob=>{if(!blob){toast('The postcard could not be created.');return;}try{const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Carroll-Avenue-Halloween'+'.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);toast('Postcard download started.');}catch{toast('The browser could not start the postcard download.');}},'image/png');
+  }
+  async function shareHaul(){
+    const s=game.state,text='My Halloween on Carroll Avenue: '+s.candy+' treats, '+s.visited.filter(Boolean).length+'/8 porches, and '+s.collection.filter(Boolean).length+'/5 special sweets. A little moonlight. A lot of candy.',url=location.protocol==='https:'?location.origin:undefined;
+    if(navigator.share){try{await navigator.share({title:'Halloween on Carroll Avenue',text,url});return;}catch(e){if(e.name==='AbortError')return;}}
+    if(navigator.clipboard?.writeText){try{await navigator.clipboard.writeText(text+(url?' '+url:''));toast('Your Halloween haul is copied.');return;}catch{}}
+    toast(text,6000);
+  }
+  bind('postcard',savePostcard);bind('share',shareHaul);
+  function frame(now){
+    let dt=last?Math.max(0,(now-last)/1000):0;last=now;
+    // A dropped frame cannot fast-forward a stroll or a timing challenge.
+    if(dt>.35)dt=0;
+    const padMove=pollGamepad(now),keyMove=(keys.has('KeyD')||keys.has('ArrowRight')?1:0)-(keys.has('KeyA')||keys.has('ArrowLeft')?1:0),touchMove=Array.from(touches.values()).reduce((sum,p)=>sum+p.dir,0);
+    game.update(dt,clamp(keyMove+touchMove+padMove,-1,1));flush();hud();if(game.state.scene==='trick')$('meter-marker').style.left=(game.state.trickPosition*100)+'%';renderer.draw(game.state,dt);frameId=requestAnimationFrame(frame);
+  }
+  resize();sync();frameId=requestAnimationFrame(frame);
+  // Small inspectable contract for deterministic input and renderer verification.
+  window.CarrollGame={game,renderer,frame,storage,validateMapping,pollGamepad,clearHeld,pause,resume,getInput:()=>({keys:Array.from(keys),touches:Array.from(touches.values()),padNeedsNeutral}),stop:()=>cancelAnimationFrame(frameId),version:'1.0.0'};
+})();
+</script>
+</body>
+</html>

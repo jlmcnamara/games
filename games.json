@@ -48,7 +48,8 @@
       "accent": "#bf313d"
     },
     {
-      "slug": "roof-club", "updated": "2026-11-29",
+      "slug": "roof-club",
+      "updated": "2026-11-29",
       "title": "Brewery Roof Club",
       "shelf": "sports",
       "kind": "3D pickleball",
@@ -955,6 +956,30 @@
       "backdrop": "posters/huell-and-the-rock-wide.webp",
       "tint": "#123d3a",
       "accent": "#f8cc76",
+      "updated": "2026-11-29"
+    },
+    {
+      "slug": "little-tokyo-noir",
+      "title": "Little Tokyo Noir",
+      "shelf": "adventure",
+      "kind": "3D Dark Deco adventure",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "Glide and grapple across a rain-slick Dark Deco Little Tokyo, restore 12 Golden Lanterns, and take down the Clockwork Zeppelin.",
+      "poster": "posters/little-tokyo-noir.webp",
+      "backdrop": "posters/little-tokyo-noir-wide.webp",
+      "tint": "#2b0c12",
+      "accent": "#e6b354",
       "updated": "2026-11-29"
     }
   ]

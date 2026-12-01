@@ -26,6 +26,28 @@
   ],
   "games": [
     {
+      "slug": "crash-cymbal-kid",
+      "title": "Crash Cymbal Kid",
+      "shelf": "party",
+      "kind": "Drum rhythm game",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Drum along to a SoCal pop-punk anthem and your fills launch twelve-ton monster trucks into backflips. Melodrama included.",
+      "updated": "2026-12-01",
+      "poster": "posters/crash-cymbal-kid.webp",
+      "backdrop": "posters/crash-cymbal-kid-wide.webp",
+      "tint": "#2a1030",
+      "accent": "#ffd23f"
+    },
+    {
       "slug": "whistler",
       "title": "Whistler Winter Games",
       "shelf": "sports",

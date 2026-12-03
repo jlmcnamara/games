@@ -1,0 +1,651 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+  <meta name="pillowfort:mobile-ready">
+  <title>Crayon Surf Slide</title>
+  <script src="https://www.gstatic.com/pillowfort/storage/v1.js" crossorigin="anonymous"></script><script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.186.1/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.1/examples/jsm/",
+      "@dimforge/rapier3d-compat": "https://cdn.jsdelivr.net/npm/@dimforge/rapier3d-compat@0.21.0/dist/rapier.mjs"
+    }
+  }
+  </script>
+  <script src="https://www.gstatic.com/pillowfort/touch-gamepad/v1.js" crossorigin="anonymous"></script>
+  <style>
+    @font-face {
+      font-family: 'LilitaOne';
+      src: url('assets/fonts/LilitaOne-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: 'VarelaRound';
+      src: url('assets/fonts/VarelaRound-Regular.ttf') format('truetype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      --paper: #fffaf0;
+      --paper-dark: #f4ebd8;
+      --ink: #243044;
+      --crayon-red: #e84438;
+      --crayon-yellow: #ffd13b;
+      --crayon-blue: #1e88e5;
+      --crayon-teal: #27b899;
+      --crayon-coral: #ff7644;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #9ad8f8;
+      font-family: 'VarelaRound', sans-serif;
+      color: var(--ink);
+    }
+
+    #game-root {
+      position: relative;
+      width: 100vw;
+      height: 100dvh;
+      overflow: hidden;
+    }
+
+    #game-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    .controller-hint {
+      margin: 10px 0 0;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #536075;
+    }
+
+    .controller-focused {
+      outline: 4px solid var(--crayon-blue);
+      outline-offset: 4px;
+    }
+
+    /* Overlay container */
+    #ui-layer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 16px;
+      z-index: 10;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .paper-pill {
+      background: rgba(255, 250, 240, 0.93);
+      border: 3px solid var(--ink);
+      border-radius: 16px 14px 18px 13px;
+      box-shadow: 4px 4px 0px rgba(36, 48, 68, 0.85);
+      padding: 8px 14px;
+      pointer-events: auto;
+    }
+
+    .hud-stats {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .stat-block {
+      display: flex;
+      flex-direction: column;
+      line-height: 1.1;
+    }
+
+    .stat-label {
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #54647a;
+      font-weight: 700;
+    }
+
+    .stat-value {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 24px;
+      color: var(--ink);
+    }
+
+    .hearts-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+      font-size: 20px;
+    }
+
+    .heart-pip {
+      display: inline-block;
+      width: 22px;
+      height: 22px;
+      line-height: 22px;
+      text-align: center;
+      border-radius: 50%;
+      background: var(--crayon-red);
+      color: #fff;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      border: 2px solid var(--ink);
+      transition: transform 0.18s ease, opacity 0.18s ease;
+    }
+
+    .heart-pip.lost {
+      background: #d8d0c0;
+      color: #8b8374;
+      opacity: 0.55;
+      transform: scale(0.85);
+    }
+
+    .hud-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    .crayon-icon-btn {
+      background: var(--paper);
+      border: 3px solid var(--ink);
+      border-radius: 12px;
+      box-shadow: 3px 3px 0 var(--ink);
+      color: var(--ink);
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      padding: 8px 12px;
+      cursor: pointer;
+      pointer-events: auto;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+
+    .crayon-icon-btn:hover {
+      background: #fff3c8;
+      transform: translate(-1px, -1px);
+      box-shadow: 4px 4px 0 var(--ink);
+    }
+
+    .crayon-icon-btn:active {
+      transform: translate(2px, 2px);
+      box-shadow: 1px 1px 0 var(--ink);
+    }
+
+    /* Dynamic center alerts */
+    .hud-alerts {
+      position: absolute;
+      top: 78px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      pointer-events: none;
+      width: min(92vw, 480px);
+      text-align: center;
+    }
+
+    .alert-banner {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 20px;
+      padding: 8px 18px;
+      border-radius: 16px;
+      border: 3px solid var(--ink);
+      box-shadow: 4px 4px 0 var(--ink);
+      letter-spacing: 0.03em;
+      display: none;
+    }
+
+    .alert-whirlpool {
+      background: var(--crayon-red);
+      color: #fff;
+      animation: pulseWarn 0.38s infinite alternate;
+    }
+
+    .alert-boost {
+      background: var(--crayon-yellow);
+      color: var(--ink);
+    }
+
+    @keyframes pulseWarn {
+      from { transform: scale(1); }
+      to { transform: scale(1.06); }
+    }
+
+    /* Bottom boost meter */
+    .hud-bottom {
+      display: flex;
+      justify-content: center;
+      align-items: flex-end;
+      width: 100%;
+      pointer-events: none;
+    }
+
+    .boost-meter-wrap {
+      pointer-events: auto;
+      background: rgba(255, 250, 240, 0.94);
+      border: 3px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 4px 4px 0 var(--ink);
+      padding: 8px 14px;
+      min-width: 240px;
+      max-width: min(74vw, 340px);
+      cursor: pointer;
+    }
+
+    .boost-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 5px;
+      gap: 8px;
+    }
+
+    .boost-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 15px;
+      letter-spacing: 0.04em;
+    }
+
+    .boost-track {
+      height: 14px;
+      background: #e7decb;
+      border: 2px solid var(--ink);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .boost-fill {
+      height: 100%;
+      width: 50%;
+      background: linear-gradient(90deg, #ffd13b 0%, #ff7644 100%);
+      transition: width 0.08s linear;
+    }
+
+    /* Modal Screens (Title, Pause, Game Over) */
+    .screen-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      pointer-events: auto;
+      z-index: 20;
+      background: radial-gradient(circle at center, rgba(255, 250, 240, 0.08) 0%, rgba(22, 58, 94, 0.22) 100%);
+    }
+
+    #title-screen {
+      justify-content: flex-end;
+      padding-right: clamp(16px, 4vw, 48px);
+    }
+
+    @media (max-width: 860px) {
+      #title-screen {
+        justify-content: center;
+        align-items: flex-end;
+        padding-bottom: 16px;
+      }
+    }
+
+    .screen-overlay.hidden {
+      display: none;
+    }
+
+    .crayon-card {
+      background: rgba(255, 250, 240, 0.96);
+      border: 4px solid var(--ink);
+      border-radius: 24px 20px 26px 19px;
+      box-shadow: 8px 8px 0 rgba(36, 48, 68, 0.92);
+      padding: 18px 20px;
+      width: min(94vw, 600px);
+      max-height: 90dvh;
+      overflow-y: auto;
+      text-align: center;
+    }
+
+    .game-title {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: clamp(32px, 5.5vw, 52px);
+      line-height: 1.02;
+      margin: 0 0 6px 0;
+      color: var(--crayon-red);
+      text-shadow: 3px 3px 0 var(--crayon-yellow), 5px 5px 0 var(--ink);
+      letter-spacing: 0.02em;
+    }
+
+    .subtitle {
+      font-size: 14px;
+      color: #465870;
+      margin: 0 0 14px 0;
+    }
+
+    .board-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 12px 0 16px 0;
+    }
+
+    @media (max-width: 600px) {
+      .board-grid {
+        grid-template-columns: 1fr;
+      }
+      .stat-value {
+        font-size: 19px;
+      }
+      .crayon-card {
+        padding: 14px 14px;
+      }
+    }
+
+    .board-card {
+      background: var(--paper-dark);
+      border: 3px solid var(--ink);
+      border-radius: 16px;
+      padding: 10px;
+      cursor: pointer;
+      text-align: left;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background 0.12s ease;
+      box-shadow: 3px 3px 0 var(--ink);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .board-card:hover {
+      transform: translateY(-2px);
+      background: #fff6df;
+    }
+
+    .board-card.selected {
+      background: #fff5cc;
+      border-color: var(--crayon-red);
+      box-shadow: 4px 4px 0 var(--crayon-red);
+    }
+
+    .board-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .board-swatch {
+      width: 24px;
+      height: 14px;
+      border-radius: 8px;
+      border: 2px solid var(--ink);
+      flex-shrink: 0;
+    }
+
+    .board-name {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 16px;
+      line-height: 1.1;
+      color: var(--ink);
+    }
+
+    .board-tag {
+      font-size: 12px;
+      color: #54647a;
+      line-height: 1.25;
+    }
+
+    .stat-bars {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-top: 2px;
+    }
+
+    .stat-bar-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 700;
+      gap: 6px;
+    }
+
+    .pips {
+      display: flex;
+      gap: 3px;
+    }
+
+    .pip {
+      width: 11px;
+      height: 7px;
+      border-radius: 3px;
+      border: 1.5px solid var(--ink);
+      background: #dfd6c3;
+    }
+
+    .pip.on {
+      background: var(--crayon-blue);
+    }
+
+    .primary-cta {
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 24px;
+      letter-spacing: 0.03em;
+      background: var(--crayon-yellow);
+      color: var(--ink);
+      border: 4px solid var(--ink);
+      border-radius: 18px;
+      box-shadow: 5px 5px 0 var(--ink);
+      padding: 12px 28px;
+      cursor: pointer;
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+      display: inline-block;
+    }
+
+    .primary-cta:hover {
+      background: #ffe066;
+      transform: translate(-1px, -2px);
+      box-shadow: 6px 7px 0 var(--ink);
+    }
+
+    .primary-cta:active {
+      transform: translate(3px, 3px);
+      box-shadow: 2px 2px 0 var(--ink);
+    }
+
+    .controls-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 12px;
+      font-size: 12px;
+      color: #4b5d75;
+    }
+
+    .key-cap {
+      display: inline-block;
+      background: #fff;
+      border: 2px solid var(--ink);
+      border-radius: 6px;
+      padding: 1px 6px;
+      font-weight: 700;
+      color: var(--ink);
+      box-shadow: 1px 2px 0 var(--ink);
+    }
+
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin: 10px 0 14px 0;
+    }
+
+    .summary-box {
+      background: var(--paper-dark);
+      border: 3px solid var(--ink);
+      border-radius: 14px;
+      padding: 8px;
+    }
+
+    .new-best-tag {
+      display: inline-block;
+      background: var(--crayon-red);
+      color: #fff;
+      font-family: 'LilitaOne', sans-serif;
+      font-size: 13px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      border: 2px solid var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-root">
+    <canvas id="game-canvas"></canvas>
+
+    <!-- In-Game HUD -->
+    <div id="ui-layer" class="hidden">
+      <div class="hud-top">
+        <div class="paper-pill hud-stats">
+          <div class="stat-block">
+            <span class="stat-label">Score</span>
+            <span class="stat-value" id="hud-score">0</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Distance</span>
+            <span class="stat-value" id="hud-distance">0m</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Best</span>
+            <span class="stat-value" id="hud-best">0</span>
+          </div>
+          <div class="stat-block">
+            <span class="stat-label">Balance</span>
+            <div class="hearts-row" id="hud-hearts">
+              <span class="heart-pip">1</span>
+              <span class="heart-pip">2</span>
+              <span class="heart-pip">3</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="hud-actions">
+          <button type="button" class="crayon-icon-btn" id="btn-mute">Sound: ON</button>
+          <button type="button" class="crayon-icon-btn" id="btn-pause">Pause</button>
+        </div>
+      </div>
+
+      <div class="hud-alerts">
+        <div class="alert-banner alert-whirlpool" id="alert-whirlpool">WHIRLPOOL PULL! CARVE HARD OR BOOST!</div>
+        <div class="alert-banner alert-boost" id="alert-boost">WAVE BOOST!</div>
+      </div>
+
+      <div class="hud-bottom">
+        <button type="button" class="boost-meter-wrap" id="hud-boost-btn" title="Tap or press Space to Boost">
+          <div class="boost-header">
+            <span class="boost-title">BOOST METER</span>
+            <span id="hud-boost-hint">SPACE / TAP</span>
+          </div>
+          <div class="boost-track">
+            <div class="boost-fill" id="hud-boost-fill"></div>
+          </div>
+        </button>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-screen" class="screen-overlay">
+      <div class="crayon-card">
+        <h1 class="game-title">CRAYON SURF SLIDE</h1>
+        <p class="subtitle">Carve the endless crayon wave, hit golden boost rings, and escape swirling whirlpools!</p>
+        <div id="title-best-badge" class="new-best-tag hidden">BEST SCORE: 0</div>
+        <div class="board-grid" id="title-board-grid"></div>
+        <button type="button" class="primary-cta" id="start-btn">RIDE THE WAVE!</button>
+        <div class="controls-strip">
+          <span><span class="key-cap">A / D</span> or <span class="key-cap">← / →</span> Carve</span>
+          <span><span class="key-cap">SPACE</span> or <span class="key-cap">W</span> Boost / Escape</span>
+          <span><span class="key-cap">DRAG</span> Touch Steer</span>
+        </div>
+        <p class="controller-hint">Controller: stick / D-pad steer · bottom button start / boost · Start pause</p>
+      </div>
+    </div>
+
+    <!-- Pause Modal -->
+    <div id="pause-screen" class="screen-overlay hidden">
+      <div class="crayon-card" style="max-width: 400px;">
+        <h2 class="game-title" style="font-size: 36px;">PAUSED</h2>
+        <p class="subtitle">Catch your breath on the wave crest!</p>
+        <div style="display:flex; gap:12px; justify-content:center; flex-wrap:wrap; margin-top:12px;">
+          <button type="button" class="primary-cta" id="resume-btn">RESUME</button>
+          <button type="button" class="crayon-icon-btn" id="pause-restart-btn" style="padding:12px 18px; font-size:18px;">NEW RUN</button>
+        </div>
+        <p class="controller-hint">Controller: stick / D-pad choose · bottom button select · Start resume</p>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="screen-overlay hidden">
+      <div class="crayon-card">
+        <div id="go-new-best" class="new-best-tag hidden">NEW HIGH SCORE!</div>
+        <h2 class="game-title" style="font-size: 38px;">WIPEOUT!</h2>
+        <p class="subtitle" id="go-reason">Pulled into a swirling whirlpool!</p>
+        <div class="summary-grid">
+          <div class="summary-box">
+            <div class="stat-label">Score</div>
+            <div class="stat-value" id="go-score">0</div>
+          </div>
+          <div class="summary-box">
+            <div class="stat-label">Distance</div>
+            <div class="stat-value" id="go-distance">0m</div>
+          </div>
+          <div class="summary-box">
+            <div class="stat-label">Best</div>
+            <div class="stat-value" id="go-best">0</div>
+          </div>
+        </div>
+        <div style="font-family:'LilitaOne',sans-serif; font-size:15px; margin-bottom:4px;">SWAP CUSTOM BOARD FOR NEXT RUN</div>
+        <div class="board-grid" id="gameover-board-grid"></div>
+        <button type="button" class="primary-cta" id="restart-btn">SURF AGAIN!</button>
+        <p class="controller-hint">Controller: left / right choose a board · bottom button surf again</p>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="dist/bundle.js"></script>
+</body>
+</html>

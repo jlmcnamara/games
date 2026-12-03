@@ -71,21 +71,21 @@
     },
     {
       "slug": "roof-club",
-      "updated": "2026-11-30",
+      "updated": "2026-12-02",
       "title": "Brewery Roof Club",
       "shelf": "sports",
       "kind": "3D pickleball",
       "players": [
         1,
-        1
+        2
       ],
-      "play": "1 player vs computer",
+      "play": "1 vs computer or 2 taking turns in the Circuit",
       "controls": [
         "gamepad",
         "touch",
         "keyboard"
       ],
-      "tagline": "Rooftop pickleball at the Brewery Arts Complex. Start at golden hour and finish under the lights.",
+      "tagline": "Play rooftop pickleball under the lights, or pass the paddle to chase eight targets on the daily Rooftop Circuit.",
       "poster": "posters/roof-club.webp",
       "backdrop": "posters/roof-club-wide.webp",
       "tint": "#1c2d21",

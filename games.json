@@ -1014,6 +1014,51 @@
       "tint": "#2b0c12",
       "accent": "#e6b354",
       "updated": "2026-11-29"
+    },
+    {
+      "slug": "skyguard-vanguard",
+      "title": "Skyguard Vanguard",
+      "shelf": "adventure",
+      "kind": "3D flight shooter",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player vs computer",
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Fly escort through Granite Canyon, blast interceptor waves and the ace Razorback, and get Vanguard One home to LAX.",
+      "poster": "posters/skyguard-vanguard.webp",
+      "backdrop": "posters/skyguard-vanguard-wide.webp",
+      "tint": "#12304f",
+      "accent": "#7fd8ff",
+      "updated": "2026-12-05"
+    },
+    {
+      "slug": "skyguard-vanguard-godot",
+      "title": "Operation LAX (Godot build)",
+      "shelf": "adventure",
+      "kind": "Godot version",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player vs computer",
+      "controls": [
+        "gamepad",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "The original Godot web build: fly escort into LAX and fend off interceptor waves. Big download, best on a computer.",
+      "poster": "posters/skyguard-vanguard-godot.webp",
+      "backdrop": "posters/skyguard-vanguard-godot-wide.webp",
+      "tint": "#12304f",
+      "accent": "#7fd8ff",
+      "updated": "2026-12-05",
+      "versionOf": "skyguard-vanguard"
     }
   ]
 }

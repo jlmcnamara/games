@@ -1014,6 +1014,28 @@
       "tint": "#2b0c12",
       "accent": "#e6b354",
       "updated": "2026-11-29"
+    },
+    {
+      "slug": "skyguard-vanguard",
+      "title": "Skyguard Vanguard",
+      "shelf": "adventure",
+      "kind": "3D flight shooter",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player vs computer",
+      "controls": [
+        "gamepad",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "Fly escort into LAX and fend off interceptor waves.",
+      "poster": "posters/skyguard-vanguard.webp",
+      "backdrop": "posters/skyguard-vanguard-wide.webp",
+      "tint": "#12304f",
+      "accent": "#7fd8ff",
+      "updated": "2026-12-05"
     }
   ]
 }

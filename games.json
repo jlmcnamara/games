@@ -839,6 +839,28 @@
       "updated": "2026-11-28"
     },
     {
+      "slug": "trading-places",
+      "title": "Trading Places",
+      "shelf": "kids",
+      "kind": "3D co-op story",
+      "players": [
+        1,
+        2
+      ],
+      "play": "1 or 2 players together",
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Billy Ray and Louis swap lives, then team up to bankrupt the Duke brothers on the orange juice trading floor.",
+      "updated": "2026-12-05",
+      "poster": "posters/trading-places.webp",
+      "backdrop": "posters/trading-places-wide.webp",
+      "tint": "#14213d",
+      "accent": "#ffd84d"
+    },
+    {
       "slug": "carroll-avenue-halloween",
       "title": "Halloween on Carroll Avenue",
       "shelf": "adventure",

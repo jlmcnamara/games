@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#211823">
+  <meta name="description" content="Run the microphone at a 1970s Route 1 steakhouse. An original game inspired by the Hilltop in Saugus.">
+  <title>The Saturday Call</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="scene.js"></script>
+  <script defer src="game.js"></script>
+  <script defer src="audio.js"></script>
+  <script defer src="lot-art.js"></script>
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <div class="shell" id="shell" data-phase="title">
+    <header class="top">
+      <div class="wordmark"><span class="lantern-mark" aria-hidden="true">✦</span><span>Cactus Lantern <small>Steak House</small></span></div>
+      <div class="billboard"><span class="live-light"></span> Saturday night on Route 1</div>
+      <nav class="top-actions" aria-label="Game options">
+        <button class="small-button" id="matButton"><span aria-hidden="true">▤</span> Placemat</button>
+        <button class="small-button" id="audioButton" aria-pressed="false"><span aria-hidden="true">♪</span> <span id="audioLabel">Sound off</span></button>
+        <button class="small-button" id="pauseButton" hidden>Pause</button>
+      </nav>
+    </header>
+    <main>
+      <div id="titleScreen" class="titleScreen">
+        <div class="title-copy">
+          <p class="eyebrow">Saugus, Massachusetts <span aria-hidden="true">/</span> 1968</p>
+          <h1>The <br>Saturday<br><em>Call</em></h1>
+          <p class="title-deck">Six tables. A line past the cows. Auntie Jo runs the microphone, and the boys out back know who’s in charge.</p>
+          <div class="modes" role="group" aria-label="Choose difficulty">
+            <button class="mode" data-mode="cozy" aria-pressed="false">Early Bird</button>
+            <button class="mode" data-mode="regular" aria-pressed="true">Saturday</button>
+            <button class="mode" data-mode="rush" aria-pressed="false">Holiday Rush</button>
+          </div>
+          <p id="modeDescription" class="mode-description"></p>
+          <button class="main-button" id="startButton">Open the doors <span aria-hidden="true">✦</span></button>
+          <button class="sight-button" id="sightButton">Look around Route 1</button>
+          <p class="title-controls">Tap or click <span>·</span> Keyboard <span>·</span> Gamepad</p>
+        </div>
+        <div class="pin title-pin"><span aria-hidden="true">✦</span> A FICTIONAL NIGHT INSPIRED BY THE HILLTOP</div>
+      </div>
+      <section class="service-bar" id="serviceBar" aria-label="Shift status" hidden>
+        <div class="service-main"><span class="live-light"></span><strong id="shiftName">Saturday</strong><span id="clock">2:15</span></div>
+        <div class="service-stat"><span>Seated</span><strong id="seatedCount">0</strong></div>
+        <div class="service-stat optional-stat"><span>Walked</span><strong id="walkedCount">0</strong></div>
+        <div class="service-stat"><span>Score</span><strong id="scoreCount">0</strong></div>
+        <div class="service-stat optional-stat"><span>Streak</span><strong id="comboCount">0</strong></div>
+      </section>
+      <div class="set" id="set">
+        <section class="stage-column" aria-label="Dining rooms">
+          <div class="stage" id="stage">
+            <canvas id="diorama" aria-label="Isometric WebGL2 view of the Cactus Lantern"></canvas>
+            <div class="stage-fade" aria-hidden="true"></div>
+            <p class="no-gl" id="noGl" hidden>Illustrated view</p>
+            <div class="canvas-markers" id="markers" hidden aria-hidden="true"></div>
+            <div class="stage-pin" id="stagePin" hidden><span class="live-light"></span> CACTUS LANTERN</div>
+          </div>
+          <div class="rooms" id="rooms" hidden></div>
+        </section>
+        <aside class="host" id="host" hidden aria-label="Host stand">
+          <div class="host-header"><div><p class="eyebrow">Numbered slips</p><h2>Host stand</h2></div><strong id="queueCount">0 waiting</strong></div>
+          <div class="host-instructions" id="instructions">Pick a slip, then tap a table. Match the party size and honor room requests for a higher score.</div>
+          <div class="tickets" id="tickets" aria-label="Waiting parties"></div>
+          <button id="lotButton" class="lot-button" hidden>The boys are out back <span>Parking lot</span></button>
+          <div class="pa">
+            <canvas id="joPortrait" class="pa-portrait" width="128" height="128" aria-hidden="true"></canvas>
+            <div><strong>Auntie Jo on the PA</strong><p id="paText" aria-live="polite">The first families are at the door.</p></div>
+          </div>
+        </aside>
+      </div>
+      <div class="bottom-line" id="bottomLine" hidden>
+        <span id="controlHelp">↑ ↓ slip &nbsp; · &nbsp; ← → table &nbsp; · &nbsp; Enter seat &nbsp; · &nbsp; Esc pause</span>
+        <span>Match sizes. Watch patience. Save a big table when you can.</span>
+      </div>
+    </main>
+
+    <dialog id="overlay" aria-labelledby="dialogTitle"><div id="overlayContent"></div></dialog>
+    <template id="placeTemplate">
+      <div class="placemat">
+        <h2 id="dialogTitle">The butcher’s placemat</h2>
+        <p class="placemat-lede">The paper stayed on the table. The picture came home in your head.</p>
+        <canvas id="cutMap" class="cut-map" width="714" height="290" aria-label="Illustrated beef cuts on a cow silhouette"></canvas>
+        <p id="collectionStatus" class="collection-status"></p>
+        <div id="cuts" class="cuts"></div>
+        <details class="backstory">
+          <summary>Read the Hilltop field notes</summary>
+          <div id="fieldNotes"></div>
+        </details>
+        <button class="main-button" data-action="close">Back to the steakhouse</button>
+      </div>
+    </template>
+    <div class="sr-only" id="announcer" aria-live="polite" aria-atomic="true"></div>
+  </div>
+</body>
+</html>

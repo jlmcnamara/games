@@ -1081,6 +1081,30 @@
       "accent": "#7fd8ff",
       "updated": "2026-12-05",
       "versionOf": "skyguard-vanguard"
+    },
+    {
+      "slug": "the-saturday-call",
+      "title": "The Saturday Call",
+      "shelf": "adventure",
+      "kind": "WebGL2 dinner rush",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player, run the host stand",
+      "controls": [
+        "gamepad",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "Run the Saturday rush at a 1968 Route 1 steakhouse with Auntie Jo on the microphone.",
+      "updated": "2026-12-06",
+      "poster": "posters/the-saturday-call.webp",
+      "backdrop": "posters/the-saturday-call-wide.webp",
+      "tint": "#32222f",
+      "accent": "#f4b982",
+      "hidden": true
     }
   ]
 }

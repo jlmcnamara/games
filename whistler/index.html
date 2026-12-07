@@ -13,7 +13,7 @@
 <style>
 /* Layout: the mountain fills the screen; glass panels float over it. Single look (dusk glass over snow), so dark only. */
 :root {
-  --night: #0d1a2a; --glass: rgba(12, 24, 40, 0.66); --glass-2: rgba(255, 255, 255, 0.08); --line: rgba(220, 235, 250, 0.18);
+  --night: #0d1a2a; --glass: rgba(12, 24, 40, 0.88); --glass-2: rgba(255, 255, 255, 0.08); --line: rgba(220, 235, 250, 0.18);
   --ice: #eef6fb; --mist: #a9bdd2; --red: #d6402f; --gold: #f3b440; --silver: #c9d3de; --bronze: #c8834e; --spruce: #2f8a5c;
   --display: "Saira Condensed", "Arial Narrow", "Roboto Condensed", sans-serif; --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
   color-scheme: dark;
@@ -42,7 +42,7 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spac
 
 .screen { position: absolute; inset: 0; display: flex; align-items: center; justify-content: flex-start; overflow-y: auto; padding-block: max(16px, env(safe-area-inset-top, 0px)) max(16px, env(safe-area-inset-bottom, 0px)); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); touch-action: pan-y; }
 .screen.dim { background: rgba(8, 16, 28, .35); justify-content: center; }
-.panel { background: var(--glass); -webkit-backdrop-filter: blur(14px) saturate(1.2); backdrop-filter: blur(14px) saturate(1.2); border: 1px solid var(--line); border-radius: 22px; padding: 22px 22px 20px; width: min(560px, 100%); margin: auto 0; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
+.panel { background: var(--glass); border: 1px solid var(--line); border-radius: 22px; padding: 22px 22px 20px; width: min(560px, 100%); margin: auto 0; box-shadow: 0 30px 80px rgba(0, 0, 0, .35); }
 .panel.wide { width: min(620px, 100%); }
 .panel.narrow { width: min(360px, 100%); }
 #title .panel { margin-left: max(0px, 4vw); }
@@ -93,11 +93,11 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 15px; letter-spac
 /* HUD */
 #hud { position: absolute; inset: 0; pointer-events: none; }
 .topbar { position: absolute; top: 0; left: 0; right: 0; display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; padding: calc(env(safe-area-inset-top, 0px) + 12px) max(14px, env(safe-area-inset-right, 0px)) 0 max(14px, env(safe-area-inset-left, 0px)); }
-.clock { display: flex; flex-direction: column; background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px 7px; }
+.clock { display: flex; flex-direction: column; background: var(--glass); border: 1px solid var(--line); border-radius: 14px; padding: 6px 14px 7px; }
 #time { font-family: var(--display); font-weight: 800; font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; letter-spacing: .01em; }
 .clock .sub { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-top: 2px; }
 .stats { display: flex; gap: 8px; margin-left: auto; }
-.stats > span { background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12px; color: var(--mist); display: flex; align-items: center; gap: 5px; }
+.stats > span { background: var(--glass); border: 1px solid var(--line); border-radius: 12px; padding: 7px 11px; font-size: 12px; color: var(--mist); display: flex; align-items: center; gap: 5px; }
 .stats b { font-family: var(--display); font-size: 22px; color: var(--ice); font-variant-numeric: tabular-nums; line-height: 1; }
 .flk svg { width: 15px; height: 15px; color: var(--gold); }
 .icon { pointer-events: auto; width: 46px; height: 46px; border-radius: 13px; border: 1px solid var(--line); background: var(--glass); display: grid; place-items: center; cursor: pointer; flex: none; }
@@ -228,7 +228,7 @@ body.alt .stats { visibility: hidden; }
 #scope { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, transparent 0 calc(min(42vw, 42vh) - 2px), rgba(6, 10, 16, .96) min(42vw, 42vh)); }
 #scope .ch { position: absolute; left: 50%; top: 50%; width: min(84vw, 84vh); height: min(84vw, 84vh); transform: translate(-50%, -50%); background: linear-gradient(rgba(10, 14, 20, .85), rgba(10, 14, 20, .85)) center / 2px 100% no-repeat, linear-gradient(rgba(10, 14, 20, .85), rgba(10, 14, 20, .85)) center / 100% 2px no-repeat; border-radius: 50%; }
 #scope .ch::after { content: ""; position: absolute; left: 50%; top: 50%; width: 14px; height: 14px; margin: -9px 0 0 -9px; border: 2px solid var(--red); border-radius: 50%; }
-#altPanel { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); min-width: min(320px, 86vw); padding: 14px 18px; border-radius: 16px; background: var(--glass); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid var(--line); text-align: center; }
+#altPanel { position: absolute; left: 50%; top: 22%; transform: translateX(-50%); min-width: min(320px, 86vw); padding: 14px 18px; border-radius: 16px; background: var(--glass); border: 1px solid var(--line); text-align: center; }
 #altPanel b { font-family: var(--display); font-size: 18px; letter-spacing: .1em; text-transform: uppercase; color: var(--mist); }
 #altPanel .big { font-family: var(--display); font-weight: 800; font-size: 54px; line-height: 1; color: var(--gold); margin: 4px 0; }
 #altPanel .row2 { display: flex; justify-content: center; gap: 14px; font-size: 13px; color: var(--ice); }
@@ -6536,7 +6536,7 @@ const CSS = `
 #curlUI .wide small{display:block;font-size:12px;letter-spacing:.12em;opacity:.85}
 #curlUI .hard{background:var(--red)}
 #curlUI .sweep{background:#1f6fd0}
-#curlUI .cCard{position:absolute;left:50%;top:24%;transform:translateX(-50%);min-width:min(330px,88vw);padding:16px 20px;border-radius:18px;background:var(--glass);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);text-align:center}
+#curlUI .cCard{position:absolute;left:50%;top:24%;transform:translateX(-50%);min-width:min(330px,88vw);padding:16px 20px;border-radius:18px;background:var(--glass);border:1px solid var(--line);text-align:center}
 #curlUI .cCard b{font-family:var(--display);font-size:16px;letter-spacing:.12em;text-transform:uppercase;color:var(--mist)}
 #curlUI .cCard .n{font-family:var(--display);font-weight:800;font-size:52px;line-height:1.05;color:var(--gold)}
 #curlUI .cCard p{margin:6px 0 0;font-size:14px;color:var(--ice)}

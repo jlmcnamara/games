@@ -23,6 +23,13 @@ Do **not** create duplicate studio status or architecture docs; consolidate stat
 4. **Preserve browser game standards.**
    Follow the studio rules in `START-HERE.md`: single-file standalone HTML deployments, no React Three Fiber in live games, no separate Godot production track, and record physical Pixel / Chromecast checks separately from browser previews.
 
+## Device checks (`tools/devtools-check.mjs`)
+
+- Runs real Chrome (no npm install) against a local server of the repo: phone load and LCP with 4x CPU and Fast 4G, JS heap growth over about 60 s of idle and attract play, console errors, WebGL context loss, text under the `DESIGN.md` size floor at 1920x1080, contrast, and any CSS filter or blend on a canvas.
+- One game: `node tools/devtools-check.mjs skyguard-vanguard`. Everything: `node tools/devtools-check.mjs --all --out report.md`. Add `--quick` for about 20 s per game, `--shots dir/` for screenshots, `--headed` on a machine with a real GPU.
+- Exit code 1 means a hard failure (filter or blend on a canvas, context loss, crash). Headless Chrome uses software GL, so load time and heap numbers are approximate; confirm on the Pixel and Chromecast.
+- Run it on any game you change, and fix every FAIL before opening a PR.
+
 ## Launcher and catalog (`games.json`)
 
 - `games.json` is the only list of games. `index.html` and `sw.js` read it; never hard-code a game in either.

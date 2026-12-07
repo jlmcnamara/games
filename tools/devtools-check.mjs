@@ -220,7 +220,14 @@ const ANALYZE = `((MIN, SAFE) => {
     let fg = parse(cs.color); if (!fg) { R.unresolved++; continue; }
     fg = [fg[0], fg[1], fg[2], fg[3] * eff];
     let bg = [0, 0, 0, 0], unknown = false;
-    for (let e = el; e; e = e.parentElement) {
+    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    // Walk everything painted under the text at that point (siblings too, not just ancestors), so a photo or
+    // illustration sitting in a sibling layer behind the text counts as an unknown background, not as the page color.
+    let layers = [];
+    try { const st = document.elementsFromPoint(Math.min(Math.max(cx, 0), vw - 1), Math.min(Math.max(cy, 0), vh - 1)); const k = st.indexOf(el); if (k >= 0) layers = st.slice(k); } catch {}
+    if (!layers.length) for (let e = el; e; e = e.parentElement) layers.push(e);
+    for (const e of layers) {
+      if (/^(img|video|svg|picture|iframe|canvas|object|embed)$/i.test(e.tagName)) { unknown = true; break; }
       const c2 = getComputedStyle(e);
       if (c2.backgroundImage !== 'none') { unknown = true; break; }
       const b = parse(c2.backgroundColor);
@@ -228,7 +235,6 @@ const ANALYZE = `((MIN, SAFE) => {
       bg = over(bg, b); // earlier layers are on top
       if (bg[3] > 0.98) break;
     }
-    const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     if (!unknown && bg[3] < 0.98 && canv.some((c) => { const b = c.getBoundingClientRect(); return cx >= b.left && cx <= b.right && cy >= b.top && cy <= b.bottom; })) unknown = true;
     if (unknown) { R.unresolved++; continue; }
     if (bg[3] < 0.98) bg = over(bg, [255, 255, 255, 1]);

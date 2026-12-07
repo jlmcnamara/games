@@ -105,6 +105,10 @@ dialog .action + .action {margin-top:8px}
 }
 
 .picture[data-art=parking]::before {content:"";position:absolute;inset:-8%;background:linear-gradient(0deg,#291a24d9,#37202b91),var(--night-exterior) center / cover;filter:blur(12px);opacity:.72}
+@media(max-width:740px) {
+  .picture[data-art=parking] {height:clamp(135px,21svh,206px)}
+  .picture #lotArt {object-position:64% 51%}
+}
 
 </style>
 </head>

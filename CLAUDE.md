@@ -27,7 +27,7 @@ Do **not** create duplicate studio status or architecture docs; consolidate stat
 
 - Runs real Chrome (no npm install) against a local server of the repo: phone load and LCP with 4x CPU and Fast 4G, JS heap growth over about 60 s of idle and attract play, console errors, WebGL context loss, text under the `DESIGN.md` size floor at 1920x1080, contrast, and any CSS filter or blend on a canvas.
 - One game: `node tools/devtools-check.mjs skyguard-vanguard`. Everything: `node tools/devtools-check.mjs --all --out report.md`. Add `--quick` for about 20 s per game, `--shots dir/` for screenshots, `--headed` on a machine with a real GPU.
-- Exit code 1 means a hard failure (filter or blend on a canvas, context loss, crash). Headless Chrome uses software GL, so load time and heap numbers are approximate; confirm on the Pixel and Chromecast.
+- Exit code 1 means a hard failure (CSS filter or blend on a WebGL canvas or its parent, context loss, or a crash). Headless Chrome uses software GL, so load time and heap numbers are approximate; confirm on the Pixel and Chromecast.
 - Run it on any game you change, and fix every FAIL before opening a PR.
 
 ## Launcher and catalog (`games.json`)

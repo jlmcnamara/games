@@ -361,6 +361,8 @@ async function checkGame(slug) {
           if (h) samples.push({ t, phase, mb: Math.round(h.usedSize / 1048576 * 10) / 10, nodes: d && d.nodes, listeners: d && d.jsEventListeners });
         };
         const startUrl = url;
+        const startPath = new URL(url).pathname;
+        const samePage = (href) => { try { return new URL(href).pathname === startPath; } catch { return href === startUrl; } };
         let tt = 0;
         await sample('idle', 0);
         const phases = [['idle', opt.idle], ['play', opt.play]];
@@ -381,7 +383,7 @@ async function checkGame(slug) {
             tt += step;
             // a stray link or Escape handler can send us back to the arcade; return so the next sample is still this game
             const now = await ev(p, 'location.href').catch(() => startUrl);
-            if (!now.startsWith(startUrl)) { res.tv.navigatedAway = now; samples.length = 0; p.s('Page.navigate', { url: startUrl }).catch(() => {}); await sleep(6000); } // a page change resets the heap baseline
+            if (!samePage(now)) { res.tv.navigatedAway = now; samples.length = 0; p.s('Page.navigate', { url: startUrl }).catch(() => {}); await sleep(6000); } // a page change resets the heap baseline
             await sample(phase, tt);
           }
         }

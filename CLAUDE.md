@@ -8,6 +8,7 @@ Before searching this repository, Google Drive, or the web, read the studio's sh
 
 - **Studio State & Handoffs:** `G:\My Drive\Beelink-Outputs\Cowork\Game Studio Toolkit\START-HERE.md` ([Google Drive folder](https://drive.google.com/drive/folders/1-tOCGjUlntGu3BISNB5FZrFNXa0vkTiS))
 - **3D Tools & Assets Database:** [Google Sheets catalog](https://docs.google.com/spreadsheets/d/1ZSm0BprY4J-zJMLrW3uF4165v7pY_yQx5PA1seT66pU)
+- **Design system:** [`DESIGN.md`](DESIGN.md) in this repo. Read it before building or changing any game or launcher screen (TV text sizes, safe margins, no CSS filter or blend on a WebGL canvas, Web Audio synth only).
 
 Do **not** create duplicate studio status or architecture docs; consolidate state into `START-HERE.md`.
 

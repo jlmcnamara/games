@@ -5,55 +5,28 @@
   const sceneImage = get("still");
   const lot = get("lotArt");
   const canvas = get("diorama");
-  const music = get("music");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const { pictures, track } = window.storyMedia;
+  const { pictures } = window.storyMedia;
+  const Sound = window.StorySound;
+  const Story = window.CadillacStory;
   let scene = "title";
   let memory = {};
-  let audioOn = false;
-  let talking = null;
-  let soundContext = null;
+  let script = [];              // what this scene says out loud, in order
+  let spoken = false;           // has this scene's script started
   let renderer;
   let nextDraw = 0;
   let paintFrame = 0;
   let activeGamepad = null;
   let lastPad = {};
   let needsNeutral = false;
+  let wasBlocked = null;
+  let writingNow = null;        // the scene on screen
+  const loadedAt = performance.now();
+  let nextCall = 0;             // when the next call from the house microphone is due
+  let gossipBag = [], lastGossip = -1;
+  let callBag = [], lastCall = -1;
 
   canvas.parentElement.style.setProperty("--night-exterior", 'url("' + pictures.exterior + '")');
-
-  if (track) {
-    music.src = track;
-    music.preload = "none";
-    music.loop = true;
-  }
-
-  function volumeForScene() {
-    if (scene === "lobby" || scene === "booth" || scene === "decision") return .29;
-    if (scene === "title") return .23;
-    return .16;
-  }
-
-  function musicLevel() {
-    music.volume = get("pauseDialog").open ? .07 : talking ? .075 : volumeForScene();
-  }
-
-  function playMusic() {
-    musicLevel();
-    if (track && audioOn) music.play().catch(() => {});
-  }
-
-  function setAudio(enabled) {
-    audioOn = enabled;
-    const button = get("sound");
-    button.setAttribute("aria-pressed", enabled ? "true" : "false");
-    button.querySelector("span").textContent = enabled ? "Sound on" : "Sound off";
-    if (enabled) playMusic();
-    else {
-      cancelSpeech();
-      music.pause();
-    }
-  }
 
   function create(tag, name, value) {
     const element = document.createElement(tag);
@@ -62,83 +35,140 @@
     return element;
   }
 
-  function cancelSpeech() {
-    if (!talking) return;
-    talking = null;
-    window.speechSynthesis?.cancel();
-    musicLevel();
-  }
-
-  function micClick() {
-    if (!audioOn) return;
-    const AudioContext = window.AudioContext || window.webkitAudioContext;
-    if (!AudioContext) return;
-    try {
-      soundContext ||= new AudioContext();
-      soundContext.resume().catch(() => {});
-      const now = soundContext.currentTime;
-      const samples = soundContext.createBuffer(1, 1150, soundContext.sampleRate);
-      const pcm = samples.getChannelData(0);
-      for (let i = 0; i < pcm.length; i++) pcm[i] = (Math.random() * 2 - 1) * Math.exp(-i / 120);
-      const source = soundContext.createBufferSource();
-      source.buffer = samples;
-      const gain = soundContext.createGain();
-      gain.gain.value = .09;
-      source.connect(gain).connect(soundContext.destination);
-      source.start(now);
-    } catch {}
-  }
-
-  function speak(speaker, text, button) {
-    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
-      button.setAttribute("aria-label", "Voice unavailable. The line is printed.");
-      return;
-    }
-    if (!audioOn) setAudio(true);
-    cancelSpeech();
-    if (speaker === "Auntie Jo") micClick();
-    const utterance = new SpeechSynthesisUtterance(text);
-    const jo = speaker === "Auntie Jo";
-    const rose = speaker === "Rose";
-    const voices = window.speechSynthesis.getVoices().filter(voice => /^en-US/i.test(voice.lang));
-    const preferred = jo || rose ? /samantha|ava|aria|jenny|allison|female/i : /alex|guy|matthew|aaron|male/i;
-    utterance.voice = voices.find(voice => preferred.test(voice.name)) ?? voices[0] ?? null;
-    utterance.lang = "en-US";
-    utterance.rate = jo ? .89 : rose ? .94 : 1.02;
-    utterance.pitch = jo ? .88 : rose ? 1.07 : .94;
-    utterance.volume = .87;
-    const done = () => {
-      if (talking !== utterance) return;
-      talking = null;
-      musicLevel();
-    };
-    utterance.onend = done;
-    utterance.onerror = event => {
-      if (event.error !== "canceled" && event.error !== "interrupted") {
-        button.setAttribute("aria-label", "Voice unavailable. The line is printed.");
+  // Draw without repeats: every entry comes up once before any comes up again, and never the same one twice running.
+  function draw(bag, size, last) {
+    if (!bag.length) {
+      for (let i = 0; i < size; i++) bag.push(i);
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
       }
-      done();
-    };
-    talking = utterance;
-    musicLevel();
-    window.speechSynthesis.speak(utterance);
+      if (size > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop());
+    }
+    return bag.pop();
   }
 
+  /* ---------- sound switches and the start notice ---------- */
+  function paintSwitches() {
+    for (const button of document.querySelectorAll(".switch")) {
+      const kind = button.dataset.kind, on = kind === "music" ? Sound.music : Sound.voice;
+      button.setAttribute("aria-pressed", on ? "true" : "false");
+      button.querySelector("span").textContent = (kind === "music" ? "MUSIC " : "VOICE & EFFECTS ") + (on ? "ON" : "OFF");
+    }
+    paintNotice();
+  }
+  function paintNotice() {
+    // give the browser half a second to start sound by itself before asking for a tap
+    const blocked = Sound.blocked() && performance.now() - loadedAt > 500;
+    if (blocked === wasBlocked) return;
+    wasBlocked = blocked;
+    get("soundNotice").hidden = !blocked;
+  }
+  function toggle(kind) {
+    Sound.set(kind, !(kind === "music" ? Sound.music : Sound.voice));
+    paintSwitches();
+    if (kind === "voice") {
+      clearSpeaking();
+      hideCall();
+      if (Sound.voice && !get("pauseDialog").open) speakScene();
+    }
+  }
+  // Any tap, key or controller button counts as permission to start sound.
+  function nudge() {
+    if (Sound.blocked()) Sound.wake();
+  }
+
+  /* ---------- voices ---------- */
+  function clearSpeaking() {
+    for (const row of document.querySelectorAll(".line.speaking")) row.classList.remove("speaking");
+  }
+  function beatFor(text) {
+    return Math.min(3.2, 0.7 + text.split(/\s+/).length * 0.24);
+  }
+  function sayEntry(entry, options = {}) {
+    const mark = () => { clearSpeaking(); entry.row.classList.add("speaking"); };
+    const unmark = () => entry.row.classList.remove("speaking");
+    if (entry.voice) return Sound.say(entry.voice, { ...options, onstart: mark, onend: unmark });
+    return Sound.say(null, { ...options, beat: beatFor(entry.text), onstart: mark, onend: unmark, after: 0.15 });
+  }
+  function speakScene() {
+    if (!Sound.voice || !Sound.running() || get("pauseDialog").open) return;
+    spoken = true;
+    if (!script.length) return;
+    Sound.stopVoice();
+    hideCall();
+    let first = true;
+    for (const entry of script) {
+      sayEntry(entry, { delay: first ? 0.35 : entry.opens ? 0.55 : 0 });
+      first = false;
+    }
+    nextCall = performance.now() + 2600;
+  }
+  function replay(entry) {
+    spoken = true;              // asking for one line is not asking for the whole scene again
+    if (!Sound.voice) { Sound.set("voice", true); paintSwitches(); }
+    Sound.wake();
+    hideCall();
+    sayEntry(entry, { cut: true });
+  }
+
+  /* ---------- Auntie Jo on the house microphone, from wherever you are ---------- */
+  function hideCall() {
+    get("pa").hidden = true;
+  }
+  function callNow(writing) {
+    if (!writing.pa || !Sound.voice || !Sound.running() || !Sound.idle() || get("pauseDialog").open) return false;
+    const index = draw(callBag, Story.calls.length, lastCall);
+    lastCall = index;
+    const call = Story.calls[index], caption = get("pa");
+    return Sound.say(call.voice, {
+      ifIdle: true,
+      gain: Sound.levels.FAR,
+      onstart: () => { caption.querySelector("span").textContent = "“" + call.text + "”"; caption.hidden = false; },
+      onend: hideCall,
+      after: 0.6
+    });
+  }
+  function tickCalls(now) {
+    const writing = writingNow;
+    if (!writing || !writing.pa) return;
+    if (!Sound.idle()) { nextCall = Math.max(nextCall, now + 2600); return; }
+    if (now < nextCall) return;
+    if (callNow(writing)) nextCall = now + 11000 + Math.random() * 8000;
+    else nextCall = now + 900;
+  }
+
+  /* ---------- scenes ---------- */
   function select(next, patch = {}, autoFocus = true) {
     const nextMemory = next === "title" ? {} : { ...memory, ...patch };
-    const writing = window.CadillacStory.read(next, nextMemory);
+    const writing = Story.read(next, nextMemory);
     if (!writing) return;
-    cancelSpeech();
+    Sound.stopVoice();
+    hideCall();
     memory = nextMemory;
     scene = next;
     show(writing, autoFocus);
-    if (scene === "ending" && memory.end === "mic") {
-      music.pause();
-      micClick();
-    } else playMusic();
+    Sound.setMood(writing.hush ? "hush" : scene === "title" ? "menu" : "play");
+    nextCall = performance.now() + (scene === "title" ? 1500 : 3200);
+    speakScene();
+  }
+
+  function lineRow(entry, aside) {
+    const row = create("div", aside ? "line aside" : "line");
+    row.append(create("strong", "speaker", entry.speaker), create("p", "", "“" + entry.text + "”"));
+    if (entry.voice) {
+      const listen = create("button", "hear", "♪");
+      listen.setAttribute("aria-label", "Hear " + entry.speaker + " again");
+      listen.onclick = () => replay(entry);
+      row.append(listen);
+    }
+    if (entry.voice) row.dataset.voice = entry.voice;
+    entry.row = row;
+    return row;
   }
 
   function show(writing, autoFocus) {
+    writingNow = writing;
     theatre.dataset.scene = scene;
     get("heading").textContent = writing.title;
     get("label").textContent = writing.label;
@@ -146,14 +176,26 @@
     get("setup").textContent = writing.setup || "";
     get("after").textContent = writing.after || "";
     get("pause").hidden = scene === "title";
-    get("lines").replaceChildren(...(writing.lines || []).map(({ speaker, text }) => {
-      const row = create("div", "line");
-      const listen = create("button", "hear", "♪");
-      listen.setAttribute("aria-label", "Hear " + speaker);
-      listen.onclick = () => speak(speaker, text, listen);
-      row.append(create("strong", "speaker", speaker), create("p", "", "“" + text + "”"), listen);
-      return row;
-    }));
+
+    const said = (writing.lines || []).map(entry => ({ ...entry }));
+    let overheard = writing.aside || [];
+    if (overheard === "gossip") {
+      overheard = [];
+      for (let i = 0; i < 2; i++) {
+        const index = draw(gossipBag, Story.gossip.length, lastGossip);
+        lastGossip = index;
+        overheard.push(...Story.gossip[index].map((entry, n) => ({ ...entry, opens: n === 0 })));
+      }
+    }
+    overheard = overheard.map((entry, n) => ({ ...entry, opens: entry.opens || n === 0 }));
+    script = [...said, ...overheard];
+    spoken = false;
+    get("lines").replaceChildren(...said.map(entry => lineRow(entry, false)));
+    const aside = get("aside");
+    aside.hidden = !overheard.length;
+    aside.replaceChildren(...(overheard.length ? [create("p", "aside-label", writing.asideLabel || "Overheard"), ...overheard.map(entry => lineRow(entry, true))] : []));
+    Sound.prepare([...script.map(entry => entry.voice), ...(writing.pa ? Story.calls.map(entry => entry.voice) : [])]);
+
     get("choices").replaceChildren(...writing.choices.map((choice, index) => {
       const button = create("button", index ? "action secondary" : "action", choice.label);
       if (choice.hint) button.append(create("small", "", choice.hint));
@@ -173,7 +215,7 @@
     const picture = place === "interior" ? "interior" : "exterior";
     if (!sceneImage.hidden) {
       sceneImage.src = pictures[picture];
-      sceneImage.alt = window.CadillacStory.titles[picture];
+      sceneImage.alt = Story.titles[picture];
     }
     cancelAnimationFrame(paintFrame);
     if (!canvas.hidden) {
@@ -200,19 +242,26 @@
     const dlg = get("pauseDialog");
     if (open && scene !== "title" && !dlg.open) {
       dlg.showModal();
-      cancelSpeech();
-      musicLevel();
+      Sound.stopVoice();
+      clearSpeaking();
+      hideCall();
       get("resume").focus();
     } else if (!open && dlg.open) {
       dlg.close();
-      musicLevel();
+      nextCall = performance.now() + 3200;
       get("pause").focus({ preventScroll: true });
     }
   }
 
   function targets() {
-    if (get("pauseDialog").open) return [get("resume"), get("restart")];
-    return [...get("choices").querySelectorAll("button"), ...get("lines").querySelectorAll("button"), get("sound"), ...(scene === "title" ? [] : [get("pause")])];
+    if (get("pauseDialog").open) return [get("resume"), get("restart"), ...get("pauseDialog").querySelectorAll(".switch")];
+    return [
+      ...get("choices").querySelectorAll("button"),
+      ...get("lines").querySelectorAll("button"),
+      ...get("aside").querySelectorAll("button"),
+      ...document.querySelectorAll("header .switch"),
+      ...(scene === "title" ? [] : [get("pause")])
+    ];
   }
 
   function padFocus(action) {
@@ -232,9 +281,14 @@
     buttons[next]?.focus();
   }
 
-  function poll() {
+  function poll(now) {
     requestAnimationFrame(poll);
     if (document.hidden) return;
+    // Rule 1 of the sound standard: keep asking for sound every frame until the browser allows it.
+    if (Sound.blocked()) Sound.wake();
+    paintNotice();
+    if (!spoken && Sound.running() && Sound.voice) speakScene();
+    tickCalls(now || performance.now());
     let pads;
     try { pads = navigator.getGamepads?.(); } catch { return; }
     const pad = [...(pads || [])].find(gamepad => gamepad?.mapping === "standard");
@@ -246,6 +300,7 @@
       }
       return;
     }
+    if (pad.buttons.some(button => button?.pressed)) nudge();
     const pressed = {
       up: pad.axes[1] < -.55 || pad.buttons[12]?.pressed,
       down: pad.axes[1] > .55 || pad.buttons[13]?.pressed,
@@ -269,11 +324,15 @@
     lastPad = pressed;
   }
 
-  get("sound").onclick = () => setAudio(!audioOn);
+  for (const button of document.querySelectorAll(".switch")) button.onclick = () => toggle(button.dataset.kind);
   get("pause").onclick = () => togglePause(true);
   get("resume").onclick = () => togglePause(false);
   get("restart").onclick = () => { togglePause(false); select("title"); };
   get("pauseDialog").addEventListener("cancel", event => { event.preventDefault(); togglePause(false); });
+  get("pauseDialog").addEventListener("close", () => { if (!spoken) speakScene(); });
+  for (const type of ["pointerdown", "pointerup", "touchend", "click", "keydown"]) {
+    document.addEventListener(type, nudge, { passive: true, capture: true });
+  }
   document.addEventListener("pointerdown", () => {
     for (const button of targets()) button.classList.remove("controller-focus");
   }, { passive: true });
@@ -288,14 +347,18 @@
     }
   });
   document.addEventListener("visibilitychange", () => {
+    Sound.setHidden(document.hidden);
     if (document.hidden) {
-      cancelSpeech();
-      music.pause();
+      clearSpeaking();
+      hideCall();
       needsNeutral = true;
-    } else if (!(scene === "ending" && memory.end === "mic")) playMusic();
+    }
     cancelAnimationFrame(paintFrame);
     if (!document.hidden && !canvas.hidden) paintFrame = requestAnimationFrame(paint);
   });
+  Sound.onchange(() => { wasBlocked = null; paintNotice(); });
+  Sound.boot();
+  paintSwitches();
   select("title", {}, false);
   requestAnimationFrame(poll);
 })();

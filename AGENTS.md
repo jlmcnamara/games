@@ -22,6 +22,19 @@ Do **not** create duplicate studio status or architecture docs; consolidate stat
 4. **Preserve browser game standards.**
    Follow the studio rules in `START-HERE.md`: single-file standalone HTML deployments, no React Three Fiber in live games, no separate Godot production track, and record physical Pixel / Chromecast checks separately from browser previews.
 
+## Sound standard (every game, every assistant)
+
+John's rules from November 30 and December 2026. A game that breaks one of these is not finished.
+
+1. **Sound starts by itself.** Make and resume the audio context when the page loads. If the browser holds it back, start on the first tap, key or controller button, keep asking each frame, and show `TAP OR PRESS ANY BUTTON FOR SOUND` until it runs. No game opens with sound off, and no game hides sound behind a button the player has to find.
+2. **Two switches, in these exact words:** `MUSIC ON/OFF` and `VOICE & EFFECTS ON/OFF`. Each works alone and is remembered. Show both at the start and on pause, make both reachable with a controller, and make OFF look off.
+3. **Voices are recordings.** Never use device text-to-speech (`speechSynthesis`) for a character, announcer or narrator. Record every line with a voice service, check each take for the right words and the right accent before John hears it, and write the recipe (voice names, settings, respellings) in the game's README. A regional accent needs a speaker from that region. The Boston recipe is in `the-saturday-call/after-hours/README.md`.
+4. **A PA sounds like a PA.** An announcer on a microphone goes through a speaker model: band-limited, a little grit, a short echo. Everyone who is not on a microphone keeps a natural voice.
+5. **Variety.** Write about four times the lines you think the game needs, and never play the same line twice in a row.
+6. **Mix, measured on the built page:** voice near -16 LUFS, music near -20 on menus and -22.5 in play, music 8 dB lower while a voice is speaking, and a soft ceiling so nothing clips.
+
+Working plumbing to copy: `the-saturday-call/after-hours/source/sound.js` (one MP3 per line, queue, ducking, both switches, the start rule) and the `Sound` module in `wheres-my-gate/index.html` (voice sprite and a live PA chain; its single SOUND switch predates rule 2).
+
 ## Launcher and catalog (`games.json`)
 
 - `games.json` is the only list of games. `index.html` and `sw.js` read it; never hard-code a game in either.

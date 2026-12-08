@@ -20,8 +20,22 @@ header {display:flex;min-height:75px;align-items:center;justify-content:space-be
 .house>span {display:grid;place-items:center;width:34px;height:34px;border:1px solid #b87d60;border-radius:50%;color:#efbd76;background:#683c43}
 .house small {display:block;font:750 .6rem var(--sans);text-transform:uppercase;letter-spacing:.16em;color:#e5b488;margin-top:5px}
 .header-actions {display:flex;gap:7px;flex-shrink:0}
-.header-actions button {min-height:40px;padding:0 11px;background:#492f37;color:#f4d5ac;border:1px solid #976650;border-radius:4px;font-size:.8rem}
-.header-actions button:hover {background:#794e4b}
+.header-actions button,.dialog-sound button {min-height:40px;padding:0 11px;background:#492f37;color:#f4d5ac;border:1px solid #976650;border-radius:4px;font-size:.8rem}
+.header-actions button:hover,.dialog-sound button:hover {background:#794e4b}
+/* The two sound switches. ON is lit. OFF is dark, dashed and struck through, so it reads as off at a glance. */
+.switch {display:inline-flex;align-items:center;gap:7px;font-size:.68rem!important;font-weight:800;letter-spacing:.09em;white-space:nowrap}
+.switch i {width:9px;height:9px;border-radius:50%;background:#f1be80;box-shadow:0 0 7px #f1be80cc;flex:none}
+.switch[aria-pressed=false] {background:transparent!important;border-style:dashed!important;color:#b79a8b!important}
+.switch[aria-pressed=false] span {text-decoration:line-through;text-decoration-thickness:1px}
+.switch[aria-pressed=false] i {background:transparent;box-shadow:none;border:1px solid #9c8275}
+.dialog-sound {display:flex;flex-wrap:wrap;gap:7px;margin-top:16px;padding-top:14px;border-top:1px solid #9e735653}
+.dialog-sound button {flex:1 1 auto;justify-content:center;background:#6f3834;color:#ffe9c6;border-color:#80423b}
+.dialog-sound .switch[aria-pressed=false] {color:#7b5a4c!important;border-color:#ad805d!important}
+.dialog-sound .switch[aria-pressed=false] i {border-color:#ad805d}
+.sound-notice,.pa {position:absolute;z-index:2;top:14px;left:17px;right:17px;margin:0;width:fit-content;max-width:calc(100% - 34px);padding:8px 12px;border-radius:4px;border:1px solid #e6b88790;background:#20151be0;color:#ffe3b5}
+.sound-notice {font-size:.74rem;font-weight:800;letter-spacing:.12em}
+.pa {font:italic 1rem/1.3 var(--serif)}
+.pa b {display:block;font:800 .6rem/1.2 var(--sans);font-style:normal;letter-spacing:.16em;text-transform:uppercase;color:#f1be80;margin-bottom:3px}
 .frame {display:grid;grid-template-columns:minmax(0,1.32fr) minmax(340px,1fr);gap:0;border:1px solid #a27258;border-radius:8px;overflow:clip;min-height:clamp(580px,calc(100svh - 137px),820px);box-shadow:0 20px 70px #14091275}
 .picture {isolation:isolate;position:relative;background:linear-gradient(#593e50,#302433);margin:0;min-width:0;overflow:hidden}
 .picture img,.picture canvas {position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
@@ -48,6 +62,14 @@ h1:focus {outline:none}
 .line p {grid-column:1;margin:0;font:italic 1.12rem/1.25 var(--serif)}
 .hear {grid-column:2;grid-row:1/3;align-self:center;width:39px;height:39px;border:1px solid #af805f;border-radius:50%;padding:0;background:#dfc998;color:#622e2a;font-size:1.04rem}
 .hear:hover {background:#cfa870}
+.line.speaking {border-left-color:#6f3834;border-left-width:4px;padding-left:7px;background:#7a421e12}
+.line.speaking .speaker {color:#5a2622}
+/* What the regulars are saying sits under the choices, so the next step never scrolls out of reach. */
+.aside-block {margin-top:22px;padding-top:13px;border-top:1px dashed #b9866488}
+.aside-label {margin:0 0 2px;font-size:.62rem;font-weight:800;letter-spacing:.14em;text-transform:uppercase;color:#84483a}
+.line.aside {border-left-style:dotted}
+.line.aside p {font-size:1rem;color:#5b382f}
+.line.aside .hear {width:33px;height:33px;font-size:.9rem}
 .choices {display:grid;gap:8px;margin-top:23px}
 .action {display:block;width:100%;min-height:48px;padding:10px 14px;text-align:left;background:#6f3834;color:#ffe9c6;border:1px solid #80423b;border-radius:4px;font-size:.94rem;font-weight:780;line-height:1.2;box-shadow:0 2px 0 #552b2c}
 .action:hover {background:#88483e}
@@ -66,8 +88,14 @@ dialog .action + .action {margin-top:8px}
   .house {font-size:1.1rem;gap:7px}
   .house>span {width:27px;height:27px}
   .house small {font-size:.48rem}
-  .header-actions {gap:4px}
-  .header-actions button {min-height:38px;padding-inline:6px;font-size:.72rem}
+  header {flex-wrap:wrap;padding:8px 0 9px;row-gap:8px}
+  .header-actions {gap:5px;flex:1 1 100%}
+  .header-actions button {min-height:38px;padding-inline:8px;font-size:.72rem}
+  .header-actions .switch {flex:1 1 auto;justify-content:center;font-size:.62rem!important;letter-spacing:.06em}
+  .sound-notice,.pa {top:8px;left:8px;right:8px;max-width:calc(100% - 16px);padding:6px 9px}
+  .sound-notice {font-size:.64rem;letter-spacing:.09em}
+  .pa {font-size:.9rem}
+  .line.aside p {font-size:.96rem}
   .frame {display:flex;flex-direction:column;min-height:0}
   .picture {height:clamp(167px,29svh,310px)}
   .panel {padding:25px 23px 26px}

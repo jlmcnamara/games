@@ -95,7 +95,30 @@
       "slug": "roof-run",
       "title": "Brewery Roof Run",
       "shelf": "sports",
-      "kind": "3D parkour",
+      "kind": "Rooftop racing",
+      "players": [
+        1,
+        2
+      ],
+      "play": "Solo 3D or 2-player Sunset Sprint",
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Race Jax or Quinn to the smokestack in 3D, or play Sunset Sprint together on one screen.",
+      "poster": "posters/roof-run.webp",
+      "backdrop": "posters/roof-run-wide.webp",
+      "tint": "#2d1b0f",
+      "accent": "#f38741",
+      "updated": "2026-12-14"
+    },
+    {
+      "slug": "roof-run-classic",
+      "title": "Brewery Roof Run Classic",
+      "shelf": "sports",
+      "kind": "Original 3D parkour",
       "players": [
         1,
         1
@@ -110,7 +133,8 @@
       "poster": "posters/roof-run.webp",
       "backdrop": "posters/roof-run-wide.webp",
       "tint": "#2d1b0f",
-      "accent": "#f38741"
+      "accent": "#f38741",
+      "versionOf": "roof-run"
     },
     {
       "slug": "canyon-ball-claude",

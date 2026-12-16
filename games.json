@@ -26,6 +26,29 @@
   ],
   "games": [
     {
+      "slug": "fall-up",
+      "title": "FALL UP",
+      "shelf": "adventure",
+      "kind": "3D gravity racer",
+      "players": [
+        1,
+        2
+      ],
+      "play": "1 or 2 players, take turns",
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Follow a runaway reflection up the wall, race a shuttle over Los Angeles and jump the gaps on a 3.14 km slide.",
+      "updated": "2026-12-15",
+      "poster": "posters/fall-up.webp",
+      "backdrop": "posters/fall-up-wide.webp",
+      "tint": "#07162f",
+      "accent": "#ff733b"
+    },
+    {
       "slug": "crash-cymbal-kid",
       "title": "Crash Cymbal Kid",
       "shelf": "party",

@@ -6,6 +6,13 @@
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23dc2626'/><text x='16' y='21' font-size='14' font-weight='bold' text-anchor='middle' fill='white'>26</text></svg>" />
   <title>ENFORCER '26 — Arcade Hockey &amp; Drop-the-Gloves</title>
   <style>
+    :root {
+      --ink: rgba(8, 12, 20, 0.90);
+      --line: rgba(255, 255, 255, 0.16);
+      --mute: #a3adbd;
+      --red: #e11d2e;
+      --cond: "Roboto Condensed", "sans-serif-condensed", "Bahnschrift", "Helvetica Neue", "Arial Narrow", system-ui, sans-serif;
+    }
     * {
       box-sizing: border-box;
       user-select: none;
@@ -58,97 +65,30 @@
       pointer-events: auto;
     }
     .glass-pill {
-      height: 32px;
+      height: 34px;
       padding: 0 10px;
-      border-radius: 9px;
+      border-radius: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      font-size: 11px;
-      font-weight: 800;
-      letter-spacing: 0.04em;
-      background: rgba(9, 14, 24, 0.72);
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      color: #f8fafc;
+      font: 800 12px var(--cond);
+      background: var(--ink);
+      border: 0;
+      color: #fff;
       cursor: pointer;
-      transition: opacity 0.18s ease, transform 0.12s ease, background 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
     }
-    .glass-pill:active { transform: scale(0.93); }
-    .glass-pill.sq { width: 32px; padding: 0; }
-    .glass-pill.broadcast-icon {
-      width: 30px;
-      height: 30px;
-      padding: 0;
-      border-radius: 7px;
-      background: rgba(6, 11, 22, 0.46);
-      border: 1px solid rgba(186, 230, 253, 0.16);
-      box-shadow: none;
-      opacity: 0.72;
-    }
-    .glass-pill.broadcast-icon:hover,
-    .glass-pill.broadcast-icon:focus,
-    .glass-pill.broadcast-icon:focus-visible,
-    .glass-pill.broadcast-icon:active {
-      opacity: 1;
-      background: rgba(15, 23, 42, 0.90);
-      border-color: rgba(186, 230, 253, 0.48);
-    }
-    @media (min-width: 768px) {
-      .glass-pill.broadcast-icon {
-        opacity: 0.16;
-      }
-      .glass-pill.broadcast-icon:hover,
-      .glass-pill.broadcast-icon:focus,
-      .glass-pill.broadcast-icon:focus-visible,
-      .glass-pill.broadcast-icon:active {
-        opacity: 1;
-      }
-    }
+    .glass-pill:active { background: #26304a; }
+    .glass-pill.broadcast-icon { width: 34px; padding: 0; }
+    .glass-pill:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+    #appRoot:has(#menuOverlay:not(.hidden)) .top-bar { visibility: hidden; }
     .hud-utility-hidden {
       display: none !important;
     }
-    /* Contextual Rivalry Brawl Alert Badge (unobtrusive when cold, sleek alert when heated) */
-    .glass-pill.fight-cta {
-      height: 28px;
-      padding: 0 9px;
-      border-radius: 5px;
-      background: linear-gradient(110deg, rgba(185, 28, 28, 0.94), rgba(220, 38, 38, 0.90));
-      border: 1px solid rgba(254, 202, 202, 0.55);
-      border-left: 3px solid #facc15;
-      color: #ffffff;
-      font-size: 10px;
-      font-weight: 900;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      box-shadow: 0 0 14px rgba(239, 68, 68, 0.55);
-      opacity: 0.01;
-      max-width: 24px;
-      overflow: hidden;
-      white-space: nowrap;
-      padding-left: 0;
-      padding-right: 0;
-      border-width: 0;
-    }
-    .glass-pill.fight-cta.brawl-hot {
-      opacity: 0.96;
-      max-width: 132px;
-      padding: 0 10px;
-      border-width: 1px;
-      border-left-width: 3px;
-      animation: brawlBadgePulse 1.15s ease-in-out infinite;
-    }
-    .glass-pill.fight-cta.brawl-hot:hover {
-      opacity: 1;
-      filter: brightness(1.12);
-    }
-    @keyframes brawlBadgePulse {
-      0%, 100% { box-shadow: 0 0 10px rgba(239, 68, 68, 0.45); transform: scale(1); }
-      50% { box-shadow: 0 0 18px rgba(250, 204, 21, 0.65); transform: scale(1.03); }
-    }
-    .glass-pill:disabled { opacity: 0.01; cursor: default; }
+    /* Rivalry brawl prompt: invisible until the rivalry heats up */
+    .glass-pill.fight-cta { visibility: hidden; background: var(--red); }
+    .glass-pill.fight-cta.brawl-hot { visibility: visible; }
+    .glass-pill:disabled { opacity: 0; cursor: default; }
     .sm-only { display: none; }
     .md-only { display: none; }
     @media (min-width: 640px) {
@@ -160,165 +100,214 @@
       .md-only { display: inline-flex; }
     }
 
-    /* Overlays & Cards */
+    /* Overlays & panels. No backdrop-filter anywhere: it sits over the WebGL canvas. */
     .overlay {
       position: absolute;
       inset: 0;
       z-index: 25;
-      background: rgba(2, 6, 23, 0.88);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      background: rgba(5, 8, 14, 0.90);
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 10px;
-      overflow-y: auto;
     }
     .arena-card {
       width: 100%;
       max-width: 680px;
-      max-height: 95dvh;
+      max-height: 96dvh;
       overflow-y: auto;
-      border-radius: 18px;
-      padding: 16px;
-      background: linear-gradient(180deg, #0f172a 0%, #090e1c 100%);
-      border: 1px solid rgba(148, 163, 184, 0.28);
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.75);
+      touch-action: pan-y;
+      padding: 20px;
+      background: #0b101b;
+      border-top: 4px solid var(--red);
       display: flex;
       flex-direction: column;
-      gap: 12px;
+      gap: 14px;
     }
     .arena-card.narrow { max-width: 480px; }
     .arena-subpanel {
-      background: rgba(2, 6, 23, 0.90);
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      padding: 10px 12px;
+      background: rgba(255, 255, 255, 0.05);
+      padding: 12px;
       color: #e2e8f0;
     }
     .card-header {
       display: flex;
-      flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid #1e293b;
+      gap: 12px;
     }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      font-size: 10.5px;
-      font-weight: 800;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      color: #38bdf8;
-    }
-    .dot-pulse {
-      width: 8px; height: 8px; border-radius: 9999px; background: #ef4444;
-      animation: pulse 1.4s infinite;
-    }
-    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.35; } }
-    h1 { margin: 2px 0 0; font-size: 26px; font-weight: 900; letter-spacing: -0.02em; color: #fff; line-height: 1.1; }
-    h2 { margin: 0; font-size: 18px; font-weight: 900; color: #fff; }
-    .section-lbl { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: #94a3b8; margin-bottom: 5px; }
+    h1, h2 { margin: 0; font-family: var(--cond); font-stretch: condensed; font-weight: 800; font-style: italic; color: #fff; }
+    h2 { font-size: 26px; line-height: 1.05; }
+    .section-lbl { font: 700 13px var(--cond); color: var(--mute); margin-bottom: 6px; }
 
     .grid-2 { display: grid; grid-template-columns: 1fr; gap: 10px; }
     @media (min-width: 600px) { .grid-2 { grid-template-columns: 1fr 1fr; } }
-    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
     .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 
-    .opt-btn {
-      padding: 9px 6px;
-      border-radius: 10px;
-      font-size: 11.5px;
-      font-weight: 800;
-      border: 1px solid #334155;
-      background: #1e293b;
-      color: #e2e8f0;
-      cursor: pointer;
-      transition: all 0.12s ease;
-    }
-    .opt-btn:hover { background: #334155; }
-    .opt-btn.active-red { background: #dc2626; border-color: #f87171; color: #fff; box-shadow: 0 4px 12px rgba(220,38,38,0.35); }
-    .opt-btn.active-sky { background: #0284c7; border-color: #38bdf8; color: #fff; box-shadow: 0 4px 12px rgba(2,132,199,0.35); }
-    .opt-btn.active-amber { background: #d97706; border-color: #fbbf24; color: #fff; }
-
-    .conf-tabs { display: flex; gap: 4px; }
-    .conf-tab {
-      padding: 3px 8px;
-      border-radius: 6px;
-      font-size: 10px;
-      font-weight: 800;
-      text-transform: uppercase;
-      border: 1px solid #334155;
-      background: #0f172a;
-      color: #94a3b8;
-      cursor: pointer;
-    }
-    .conf-tab.active { background: #0284c7; border-color: #38bdf8; color: #fff; }
-
-    .team-btn {
-      padding: 7px 6px;
-      border-radius: 10px;
-      border: 1.5px solid rgba(148, 163, 184, 0.25);
-      text-align: left;
-      cursor: pointer;
-      transition: transform 0.1s ease, opacity 0.1s ease;
-      opacity: 0.84;
-      overflow: hidden;
-    }
-    .team-btn:hover { opacity: 1; }
-    .team-btn.selected {
-      opacity: 1;
-      border-color: #ffffff;
-      box-shadow: 0 0 0 2px #ef4444;
-      transform: scale(1.02);
-    }
-    .team-code { font-size: 12px; font-weight: 900; color: #fff; line-height: 1.1; }
-    .team-name { font-size: 9.5px; color: rgba(255,255,255,0.88); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-
-    .footer-row {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 4px;
-    }
-    .btn-sec {
-      padding: 9px 12px;
-      border-radius: 11px;
-      font-size: 12px;
-      font-weight: 700;
-      background: #1e293b;
-      border: 1px solid #475569;
-      color: #f8fafc;
-      cursor: pointer;
-    }
-    .btn-sec:hover { background: #334155; }
-    .btn-cta {
-      padding: 10px 22px;
-      border-radius: 12px;
-      font-size: 13.5px;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      background: linear-gradient(90deg, #dc2626, #f97316);
-      border: none;
+    .opt-btn, .btn-sec, .conf-tab, .btn-cta {
+      font-family: var(--cond);
+      font-stretch: condensed;
+      border-radius: 0;
+      border: 0;
       color: #fff;
-      box-shadow: 0 8px 20px rgba(220, 38, 38, 0.4);
       cursor: pointer;
     }
-    .btn-cta:hover { filter: brightness(1.08); }
+    .opt-btn { padding: 10px 6px; font-size: 15px; font-weight: 700; background: rgba(255, 255, 255, 0.08); }
+    .opt-btn.active-red, .opt-btn.active-sky, .opt-btn.active-amber { background: #fff; color: #0b101b; }
+    .btn-sec { min-height: 40px; padding: 8px 14px; font-size: 15px; font-weight: 700; background: rgba(255, 255, 255, 0.10); }
+    .btn-cta { min-height: 48px; padding: 10px 24px; font-size: 20px; font-weight: 800; font-style: italic; background: var(--red); }
+    @media (hover: hover) {
+      .opt-btn:not([class*="active-"]):hover, .btn-sec:hover { background: rgba(255, 255, 255, 0.20); }
+      .btn-cta:hover { background: #f5303f; }
+    }
+    .opt-btn:focus-visible, .btn-sec:focus-visible, .btn-cta:focus-visible, .conf-tab:focus-visible, .team-btn:focus-visible {
+      outline: 2px solid #4da3ff;
+      outline-offset: 2px;
+    }
+
+    /* ---------- Title screen ---------- */
+    .title-screen {
+      justify-content: flex-start;
+      align-items: stretch;
+      padding: 0;
+      background: linear-gradient(90deg, rgba(5, 8, 14, 0.6), rgba(5, 8, 14, 0.05) 62%, rgba(5, 8, 14, 0.25));
+    }
+    .title-panel {
+      position: relative;
+      width: 620px;
+      max-width: 100%;
+      overflow-y: auto;
+      touch-action: pan-y;
+      padding: 30px 100px 46px 44px;
+      background: linear-gradient(180deg, #0b101b, #080c15);
+      clip-path: polygon(0 0, 100% 0, calc(100% - 76px) 100%, 0 100%);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 14px;
+    }
+    .title-head { margin-bottom: 2px; }
+    .title-panel:has(#inMatchBar:not(.hidden)) { padding-top: 14px; padding-bottom: 18px; gap: 10px; }
+    .logo {
+      font-size: 88px;
+      font-weight: 900;
+      line-height: 0.86;
+      letter-spacing: -0.035em;
+      white-space: nowrap;
+    }
+    .logo span { color: var(--red); margin-left: 0.08em; }
+    .tagline { margin-top: 10px; font: 600 16px var(--cond); color: var(--mute); }
+
+    .seg { display: flex; border: 1px solid var(--line); }
+    .seg .opt-btn { flex: 1; min-height: 40px; padding: 6px 4px; font-size: 16px; background: transparent; white-space: nowrap; }
+    .seg .opt-btn + .opt-btn { border-left: 1px solid var(--line); }
+    .seg .opt-btn.active-red, .seg .opt-btn.active-sky { background: #fff; color: #0b101b; }
+
+    .team-head { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; min-height: 26px; }
+    .team-head .section-lbl { margin: 0; flex-shrink: 0; }
+    .team-trait { flex: 1; min-width: 0; font: 700 15px var(--cond); color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conf-tabs { display: flex; flex-shrink: 0; gap: 2px; }
+    .conf-tab { position: relative; padding: 4px 8px 5px; font-size: 14px; font-weight: 700; background: none; color: var(--mute); border-bottom: 2px solid transparent; }
+    .conf-tab::after { content: ""; position: absolute; inset: -8px -2px; } /* taller tap area */
+    .conf-tab.active { color: #fff; border-bottom-color: #fff; }
+
+    .team-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+    .team-btn {
+      position: relative;
+      padding: 8px 0 9px;
+      border: 0;
+      border-radius: 0;
+      border-bottom: 4px solid var(--c2);
+      background: var(--c1);
+      color: #fff;
+      cursor: pointer;
+      opacity: 0.5;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+    }
+    .team-btn canvas { width: 32px; height: 32px; display: block; }
+    .team-code { font: 800 15px/1 var(--cond); }
+    .team-btn.selected { opacity: 1; box-shadow: 0 0 0 2px #0b101b, 0 0 0 4px #fff; z-index: 1; }
+    @media (hover: hover) { .team-btn:hover { opacity: 1; } }
+
+    .match-bar { display: flex; align-items: center; gap: 8px; }
+    .match-bar .section-lbl { margin: 0 auto 0 0; }
+    .cta-row { display: flex; gap: 8px; margin-top: 4px; }
+    .cta-row .btn-sec { min-height: 56px; padding: 0 22px; font-size: 20px; font-weight: 800; font-style: italic; background: #fff; color: #0b101b; }
+    .title-panel .btn-cta {
+      flex: 1;
+      min-height: 56px;
+      font-size: 26px;
+      clip-path: polygon(0 0, 100% 0, calc(100% - 14px) 100%, 0 100%);
+    }
+    .link-row { display: flex; gap: 20px; }
+    .link-btn { padding: 6px 0; border: 0; background: none; font: 700 15px var(--cond); color: var(--mute); cursor: pointer; }
+    .link-btn:hover { color: #fff; }
+    .link-btn:focus-visible { outline: 2px solid #4da3ff; }
+    .arcade-back { margin-left: auto; padding: 6px 0; font: 700 15px var(--cond); color: var(--mute); text-decoration: none; }
+    .arcade-back:hover { color: #fff; }
+    .arcade-back:focus-visible { outline: 2px solid #fff; }
+
+    /* Live matchup lockup over the rink */
+    .matchup { position: absolute; right: 40px; bottom: 34px; display: flex; align-items: stretch; gap: 3px; }
+    .matchup div { display: flex; align-items: center; gap: 12px; padding: 10px 18px 10px 12px; background: var(--c1); border-bottom: 5px solid var(--c2); font: italic 900 46px/1 var(--cond); color: #fff; }
+    .matchup div:last-child { flex-direction: row-reverse; padding: 10px 12px 10px 18px; }
+    .matchup canvas { width: 46px; height: 46px; }
+    @media (max-width: 1000px) { .matchup { display: none; } }
+
+    /* Phone portrait: logo over the live rink, controls docked to the bottom for thumbs */
+    @media (max-width: 700px) and (orientation: portrait) {
+      .title-screen { align-items: flex-end; background: linear-gradient(180deg, rgba(5, 8, 14, 0.82), rgba(5, 8, 14, 0.1) 30%, rgba(5, 8, 14, 0.2) 45%); }
+      .title-panel {
+        width: 100%;
+        max-height: 100%;
+        padding: 18px 16px max(12px, env(safe-area-inset-bottom, 0px));
+        clip-path: none;
+        justify-content: flex-end;
+        gap: 12px;
+        background: #0a0f19;
+        border-top: 4px solid var(--red);
+      }
+      .title-head { position: fixed; top: max(26px, env(safe-area-inset-top, 0px)); left: 16px; margin: 0; }
+      .logo { font-size: min(17.5vw, 96px); }
+      .tagline { color: #fff; }
+      .team-btn canvas { width: 34px; height: 34px; }
+      .link-row { justify-content: flex-start; }
+    }
+    @media (max-width: 700px) and (orientation: portrait) and (max-height: 720px) {
+      .title-head { position: static; }
+    }
+    /* Phone landscape: two columns, nothing off screen */
+    @media (max-height: 540px) and (orientation: landscape) {
+      .title-panel {
+        width: 100%;
+        clip-path: none;
+        background: rgba(8, 12, 20, 0.90);
+        padding: 12px 20px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        grid-auto-flow: dense;
+        align-content: center;
+        gap: 10px 24px;
+      }
+      .title-head, .opt-block, .cta-row { grid-column: 1; }
+      .team-block, .match-bar, .link-row { grid-column: 2; }
+      .team-block { grid-row: span 2; }
+      .logo { font-size: 52px; }
+      .tagline { display: none; }
+      .matchup { display: none; }
+      .seg .opt-btn { min-height: 36px; }
+      .title-panel .btn-cta, .cta-row .btn-sec { min-height: 48px; }
+    }
 
     .kbd {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       padding: 1px 6px;
-      border-radius: 5px;
+      border-radius: 2px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
       font-size: 11px;
       font-weight: 700;
@@ -343,95 +332,82 @@
     #stickBase {
       position: absolute;
       width: 112px; height: 112px;
-      border-radius: 9999px;
-      border: 2px solid rgba(255,255,255,0.38);
-      background: rgba(2, 6, 23, 0.30);
+      border-radius: 50%;
+      border: 2px solid rgba(255, 255, 255, 0.75);
+      background: rgba(8, 12, 20, 0.35);
       transform: translate(-50%, -50%);
       pointer-events: none;
     }
     #stickNub {
       position: absolute;
       left: 50%; top: 50%;
-      width: 48px; height: 48px;
-      border-radius: 9999px;
-      background: rgba(56, 189, 248, 0.85);
-      border: 2px solid #ffffff;
-      box-shadow: 0 4px 14px rgba(0,0,0,0.45);
+      width: 46px; height: 46px;
+      border-radius: 50%;
+      background: #fff;
       transform: translate(-50%, -50%);
     }
     #stickIdleHint {
       position: absolute;
-      left: 22px;
-      bottom: calc(28px + env(safe-area-inset-bottom, 0px));
-      width: 92px; height: 92px;
-      border-radius: 9999px;
-      border: 2px dashed rgba(255,255,255,0.28);
-      background: rgba(2, 6, 23, 0.22);
+      left: 14px;
+      bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+      width: 160px; height: 76px;
+      border-radius: 6px;
+      background: rgba(8, 12, 20, 0.62);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 10px;
-      font-weight: 800;
-      letter-spacing: 0.12em;
-      color: rgba(255,255,255,0.58);
+      font: 700 15px var(--cond);
+      color: #fff;
       pointer-events: none;
     }
+    /* 2x2 thumb grid: same size, flat, one color cue each */
     .touch-btn {
+      --cue: #fff;
       position: absolute;
-      border-radius: 9999px;
+      width: 80px; height: 76px;
+      border-radius: 6px;
+      border: 0;
+      border-bottom: 5px solid var(--cue);
+      padding: 3px 0 0;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-weight: 900;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      color: #ffffff;
-      backdrop-filter: blur(8px);
-      -webkit-backdrop-filter: blur(8px);
-      box-shadow: 0 8px 24px rgba(0,0,0,0.45), inset 0 1px 1px rgba(255,255,255,0.28);
-      transition: transform 0.06s ease;
+      gap: 2px;
+      font: 800 18px/1 var(--cond);
+      color: #fff;
+      background: rgba(8, 12, 20, 0.82);
       pointer-events: auto;
       touch-action: none;
       cursor: pointer;
     }
-    .touch-btn.pressed { transform: scale(0.90); filter: brightness(1.22); }
-    .touch-btn-primary {
-      width: 78px; height: 78px;
-      right: 18px;
-      bottom: calc(20px + env(safe-area-inset-bottom, 0px));
-      background: radial-gradient(circle at 30% 30%, rgba(239,68,68,0.88), rgba(185,28,28,0.84));
-      border: 2.5px solid rgba(254,202,202,0.78);
-      font-size: 12px;
-    }
-    .touch-btn-pass {
-      width: 64px; height: 64px;
-      right: 108px;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      background: radial-gradient(circle at 30% 30%, rgba(14,165,233,0.88), rgba(3,105,161,0.84));
-      border: 2px solid rgba(186,230,253,0.78);
-      font-size: 11px;
-    }
-    .touch-btn-deke {
-      width: 58px; height: 58px;
-      right: 98px;
-      bottom: calc(94px + env(safe-area-inset-bottom, 0px));
-      background: radial-gradient(circle at 30% 30%, rgba(245,158,11,0.88), rgba(180,83,9,0.84));
-      border: 2px solid rgba(253,230,138,0.78);
-      font-size: 10px;
-    }
-    .touch-btn-fight {
-      width: 54px; height: 54px;
-      right: 22px;
-      bottom: calc(112px + env(safe-area-inset-bottom, 0px));
-      background: radial-gradient(circle at 30% 30%, rgba(30,41,59,0.88), rgba(15,23,42,0.86));
-      border: 2px solid rgba(248,113,113,0.72);
-      font-size: 10px;
-    }
-    .touch-btn-fight.hot {
-      background: radial-gradient(circle at 30% 30%, rgba(220,38,38,0.96), rgba(127,29,29,0.92));
-      border-color: #fde047;
-      box-shadow: 0 0 20px rgba(239,68,68,0.8);
+    .touch-btn.pressed { background: var(--cue); color: #0b101b; }
+    .touch-btn small { font: 600 11px/1 var(--cond); }
+    .touch-btn-primary, .touch-btn-fight { right: 14px; }
+    .touch-btn-pass, .touch-btn-deke { right: 102px; }
+    .touch-btn-primary, .touch-btn-pass { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
+    .touch-btn-deke, .touch-btn-fight { bottom: calc(98px + env(safe-area-inset-bottom, 0px)); }
+    .touch-btn-primary { background: var(--red); --cue: #ff8f98; }
+    .touch-btn-pass { --cue: #2f9bff; }
+    .touch-btn-deke { --cue: #ffb020; }
+    .touch-btn-fight { --cue: #7c8799; }
+    .touch-btn-fight.hot { --cue: #ff4d5a; }
+
+    /* Shown only if the phone drops the graphics context */
+    #glNote {
+      position: absolute;
+      left: 50%; top: 50%;
+      transform: translate(-50%, -50%);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      background: #0b101b;
+      border-left: 4px solid var(--red);
+      font: 700 17px var(--cond);
+      color: #fff;
+      white-space: nowrap;
     }
 
     .star-row {
@@ -439,9 +415,7 @@
       align-items: center;
       justify-content: space-between;
       padding: 6px 10px;
-      border-radius: 8px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid #1e293b;
+      background: rgba(255, 255, 255, 0.05);
       font-size: 12px;
     }
     .bind-btn {
@@ -450,9 +424,9 @@
       justify-content: space-between;
       gap: 8px;
       padding: 8px 10px;
-      border-radius: 9px;
-      border: 1px solid #334155;
-      background: #0f172a;
+      border-radius: 0;
+      border: 1px solid var(--line);
+      background: none;
       color: #e2e8f0;
       font-size: 11.5px;
       cursor: pointer;
@@ -473,26 +447,11 @@
       background: #38bdf8;
       left: 21px; top: 21px;
     }
-    /* Subtle back-to-arcade link (shown on the start menu only) */
-    .arcade-back {
-      position: absolute;
-      left: 10px;
-      bottom: max(8px, env(safe-area-inset-bottom));
-      z-index: 30;
-      font-size: 12px;
-      font-weight: 700;
-      color: #cbd5e1;
-      text-decoration: none;
-      padding: 6px 10px;
-      border-radius: 9999px;
-      background: rgba(9, 14, 24, 0.72);
-      pointer-events: auto;
-    }
-    .arcade-back:focus-visible { outline: 2px solid #fff; }
   </style>
 </head>
 <body>
   <div id="appRoot">
+    <div id="glNote" class="hidden" role="status"><span id="glNoteText">Graphics reset&hellip;</span><button id="glNoteReload" class="btn-sec hidden" onclick="location.reload()">Reload</button></div>
     <canvas id="glCanvas" style="position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;"></canvas>
     <canvas id="gameCanvas" style="position:relative;z-index:1;background:transparent;"></canvas>
 
@@ -521,7 +480,7 @@
         <button id="btnDropGloves" class="glass-pill fight-cta" title="Drop Gloves (F / X)">
           BRAWL [F]
         </button>
-        <button id="btnMute" class="glass-pill sq broadcast-icon" title="Toggle Audio" aria-label="Toggle Audio">🔊</button>
+        <button id="btnMute" class="glass-pill sq broadcast-icon" title="Toggle Audio" aria-label="Toggle Audio"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.8 6.5a8 8 0 0 1 0 11"/></svg></button>
       </div>
     </div>
 
@@ -529,11 +488,11 @@
     <div id="touchLayer" class="hidden">
       <div id="touchStickZone"></div>
       <div id="stickBase" class="hidden"><div id="stickNub"></div></div>
-      <div id="stickIdleHint">SKATE</div>
+      <div id="stickIdleHint">Drag to skate</div>
 
       <button id="tbShoot" class="touch-btn touch-btn-primary" type="button">
         <span id="tbShootLbl">SHOOT</span>
-        <span id="tbShootSub" style="font-size:8px;opacity:0.85;">HOLD=SLAP</span>
+        <small id="tbShootSub">HOLD=SLAP</small>
       </button>
       <button id="tbPass" class="touch-btn touch-btn-pass" type="button"><span id="tbPassLbl">PASS</span></button>
       <button id="tbDeke" class="touch-btn touch-btn-deke" type="button"><span id="tbDekeLbl">DEKE</span></button>
@@ -541,99 +500,85 @@
     </div>
 
     <!-- Title / Team Select / Pause Overlay -->
-    <div id="menuOverlay" class="overlay">
-    <a id="arcadeBack" class="arcade-back" href="../">&#8249; Arcade</a>
-      <div class="arena-card">
-        <div class="card-header">
-          <div>
-            <div class="eyebrow"><span class="dot-pulse"></span> West &amp; East 12-Team Edition &bull; 4v4 + Fighting</div>
-            <h1>ENFORCER '26</h1>
+    <div id="menuOverlay" class="overlay title-screen">
+      <div class="title-panel">
+        <header class="title-head">
+          <h1 class="logo">ENFORCER<span>&rsquo;26</span></h1>
+          <div class="tagline">4-on-4 arcade hockey</div>
+        </header>
+
+        <div class="opt-block">
+          <div class="section-lbl">Game mode</div>
+          <div class="seg">
+            <button data-mode="1p" class="mode-btn opt-btn">1 Player</button>
+            <button data-mode="cup" class="mode-btn opt-btn">Cup</button>
+            <button data-mode="2p" class="mode-btn opt-btn">2 Player</button>
+            <button data-mode="fight" class="mode-btn opt-btn">1v1 Fight</button>
           </div>
-          <div style="text-align:right;font-size:11px;color:#cbd5e1;">
-            <div style="font-weight:700;color:#fff;">Instant Replays &bull; Shootout &bull; Enforcer Cup</div>
-            <div style="color:#f87171;font-weight:800;">Canucks, Kings, Sharks, Kraken, Ducks, Oilers + East!</div>
+        </div>
+        <div class="opt-block">
+          <div class="section-lbl">Difficulty</div>
+          <div class="seg">
+            <button data-diff="rookie" class="diff-btn opt-btn">Rookie</button>
+            <button data-diff="pro" class="diff-btn opt-btn">Pro</button>
+            <button data-diff="enforcer" class="diff-btn opt-btn">Enforcer</button>
           </div>
         </div>
 
-        <div class="grid-2">
-          <div>
-            <div class="section-lbl">Game Mode</div>
-            <div class="grid-4">
-              <button data-mode="1p" class="mode-btn opt-btn">1P vs AI</button>
-              <button data-mode="cup" class="mode-btn opt-btn">Cup 🏆</button>
-              <button data-mode="2p" class="mode-btn opt-btn">2P Local</button>
-              <button data-mode="fight" class="mode-btn opt-btn">1v1 Fight</button>
+        <div class="team-block">
+          <div class="team-head">
+            <span class="section-lbl">Your team</span>
+            <span id="homeTeamTrait" class="team-trait"></span>
+            <div class="conf-tabs">
+              <button data-side="home" data-conf="west" class="conf-tab active">West</button>
+              <button data-side="home" data-conf="east" class="conf-tab">East</button>
             </div>
           </div>
-          <div>
-            <div class="section-lbl">Difficulty</div>
-            <div class="grid-3">
-              <button data-diff="rookie" class="diff-btn opt-btn">Rookie</button>
-              <button data-diff="pro" class="diff-btn opt-btn">Pro</button>
-              <button data-diff="enforcer" class="diff-btn opt-btn">Enforcer</button>
+          <div id="homeTeamList" class="team-row"></div>
+        </div>
+        <div class="team-block">
+          <div class="team-head">
+            <span class="section-lbl">Opponent</span>
+            <span id="awayTeamTrait" class="team-trait"></span>
+            <div class="conf-tabs">
+              <button data-side="away" data-conf="west" class="conf-tab active">West</button>
+              <button data-side="away" data-conf="east" class="conf-tab">East</button>
             </div>
           </div>
+          <div id="awayTeamList" class="team-row"></div>
         </div>
 
-        <div class="grid-2">
-          <div class="arena-subpanel">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;">
-              <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:#cbd5e1;">Your Team (UP)</span>
-              <div class="conf-tabs">
-                <button data-side="home" data-conf="west" class="conf-tab active">West</button>
-                <button data-side="home" data-conf="east" class="conf-tab">East</button>
-              </div>
-            </div>
-            <div id="homeTeamList" class="grid-3"></div>
-            <div id="homeTeamTrait" style="font-size:11px;font-weight:700;color:#38bdf8;margin-top:6px;"></div>
-          </div>
-
-          <div class="arena-subpanel">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:7px;">
-              <span style="font-size:11px;font-weight:800;text-transform:uppercase;color:#cbd5e1;">Opponent</span>
-              <div class="conf-tabs">
-                <button data-side="away" data-conf="west" class="conf-tab active">West</button>
-                <button data-side="away" data-conf="east" class="conf-tab">East</button>
-              </div>
-            </div>
-            <div id="awayTeamList" class="grid-3"></div>
-            <div id="awayTeamTrait" style="font-size:11px;font-weight:700;color:#fbbf24;margin-top:6px;"></div>
-          </div>
+        <!-- Live match quick actions (shown when paused mid-game) -->
+        <div id="inMatchBar" class="hidden match-bar">
+          <span class="section-lbl">This match</span>
+          <button id="btnMenuPullGoalie" class="btn-sec">Pull Goalie (5v4)</button>
+          <button id="btnMenuTouch" class="btn-sec">Touch: Auto</button>
         </div>
 
-        <!-- Live Match Quick Actions (shown when paused mid-game) -->
-        <div id="inMatchBar" class="hidden arena-subpanel" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;">
-          <span style="font-size:11.5px;font-weight:700;color:#94a3b8;">Match Tactics:</span>
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button id="btnMenuPullGoalie" class="btn-sec" style="padding:6px 10px;font-size:11px;color:#fde047;">Pull Goalie (5v4)</button>
-            <button id="btnMenuTouch" class="btn-sec" style="padding:6px 10px;font-size:11px;color:#7dd3fc;">Touch: Auto</button>
-          </div>
+        <div class="cta-row">
+          <button id="btnResume" class="hidden btn-sec">Resume</button>
+          <button id="btnStartGame" class="btn-cta">Drop the puck</button>
         </div>
-
-        <div class="footer-row">
-          <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button id="btnMenuGamepad" class="btn-sec" style="color:#7dd3fc;">Pro Con / Pad</button>
-            <button id="btnMenuControls" class="btn-sec">How To Play</button>
-          </div>
-          <div style="display:flex;gap:8px;margin-left:auto;">
-            <button id="btnResume" class="hidden btn-sec">Resume</button>
-            <button id="btnStartGame" class="btn-cta">Drop The Puck!</button>
-          </div>
+        <div class="link-row">
+          <button id="btnMenuControls" class="link-btn">How to play</button>
+          <button id="btnMenuGamepad" class="link-btn">Controller setup</button>
+          <a id="arcadeBack" class="arcade-back" href="../">&#8249; Arcade</a>
         </div>
       </div>
+      <div id="matchup" class="matchup" aria-hidden="true"></div>
     </div>
 
     <!-- How To Play Overlay -->
     <div id="controlsOverlay" class="overlay hidden">
       <div class="arena-card" style="max-width:600px;font-size:12px;">
         <div class="card-header">
-          <h2>How To Play &amp; New Pro Features</h2>
+          <h2>How to play</h2>
           <button id="btnCloseControls" class="btn-sec" style="padding:6px 12px;">Close</button>
         </div>
         <div class="grid-2">
           <div class="arena-subpanel" style="display:flex;flex-direction:column;gap:6px;">
             <div style="font-weight:800;font-size:13px;color:#38bdf8;">Mobile Touch (Pixel)</div>
-            <div>&bull; <strong>Left Ice:</strong> Drag anywhere to skate &amp; aim the glowing net crosshair.</div>
+            <div>&bull; <strong>Left Ice:</strong> Drag anywhere to skate and aim at the net.</div>
             <div>&bull; <strong style="color:#f87171;">SHOOT / CHECK:</strong> Tap = wrist shot, Hold = slapshot! On D: Poke or Check.</div>
             <div>&bull; <strong style="color:#38bdf8;">PASS / SWITCH:</strong> Pass to open teammate or switch defender.</div>
             <div>&bull; <strong style="color:#fbbf24;">DEKE:</strong> Tap with puck to toe-drag past checks &amp; fake the goalie!</div>
@@ -648,7 +593,7 @@
           </div>
         </div>
         <div class="arena-subpanel" style="display:flex;flex-direction:column;gap:5px;line-height:1.45;">
-          <div style="font-weight:800;color:#fff;">5 New Features in v3</div>
+          <div style="font-weight:800;color:#fff;">Game features</div>
           <div>1. <strong style="color:#f87171;">Instant Goal Replays:</strong> Slow-mo broadcast replay after every goal (tap Shoot/Pass to skip).</div>
           <div>2. <strong style="color:#fbbf24;">Pull Goalie (5v4) + Breakaway Shootout:</strong> Empty-net extra attacker late in P3 + Best-of-3 Shootout if OT stays tied!</div>
           <div>3. <strong style="color:#f97316;">ON FIRE Streaks:</strong> Score 2 goals or land 2 big hits/KO with a player to ignite flame trails &amp; +16% power!</div>
@@ -714,7 +659,7 @@
       <div class="arena-card narrow" style="text-align:center;">
         <div id="endSubtitle" style="font-size:11px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#fbbf24;">FINAL HORN</div>
         <h2 id="endTitle" style="font-size:26px;">CANUCKS WIN!</h2>
-        <div id="endScoreLine" style="font-size:32px;font-weight:900;font-family:monospace;color:#fff;">4 - 2</div>
+        <div id="endScoreLine" style="font:800 38px var(--cond);color:#fff;">4 - 2</div>
         <div id="endStats" class="arena-subpanel grid-3" style="font-size:11.5px;"></div>
         <div id="endStarsBox" class="arena-subpanel" style="text-align:left;display:flex;flex-direction:column;gap:5px;">
           <div class="section-lbl" style="margin:0 0 2px;color:#fbbf24;">★ Three Stars of the Game</div>
@@ -4968,6 +4913,50 @@ three/build/three.module.js:
 
 window.THREE = THREE;
 
+/* ===== MODULE: 00-device-safety.js ===== */
+// SAFE mode: phones (and ?safe=1) get a lighter WebGL path so mobile GPUs never run out of memory.
+// ?safe=0 forces the full desktop path.
+(function () {
+  const flag = new URLSearchParams(location.search).get('safe');
+  const ua = navigator.userAgent || '';
+  const hasTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  const smallScreen = Math.min(window.innerWidth || 9999, window.innerHeight || 9999) <= 540;
+  window.SAFE = flag === '1' ? true : flag === '0' ? false : (/Android|iPhone|iPod/i.test(ua) || (hasTouch && smallScreen));
+  window.SAFE_MAX_TEX = 1024;
+  if (!window.SAFE) return;
+
+  // The bundled namespace is read-only, so swap in a writable copy with lighter constructors.
+  const base = THREE;
+  const lite = Object.assign({}, base);
+  const LAMBERT_KEYS = ['name', 'color', 'map', 'emissive', 'emissiveMap', 'emissiveIntensity', 'transparent', 'opacity',
+    'side', 'alphaTest', 'alphaMap', 'blending', 'depthTest', 'depthWrite', 'vertexColors', 'visible', 'fog', 'toneMapped', 'polygonOffset', 'polygonOffsetFactor', 'polygonOffsetUnits'];
+  const lambert = function (params) {
+    const p = {};
+    for (const k of LAMBERT_KEYS) if (params && params[k] !== undefined) p[k] = params[k];
+    return new base.MeshLambertMaterial(p);
+  };
+  lite.MeshStandardMaterial = lambert;
+  lite.MeshPhysicalMaterial = lambert;
+
+  const lock = (obj, key, value) => Object.defineProperty(obj, key, { get: () => value, set: () => {}, enumerable: true, configurable: true });
+  lite.CanvasTexture = function (canvas, ...rest) {
+    const max = window.SAFE_MAX_TEX;
+    let src = canvas;
+    if (canvas.width > max || canvas.height > max) {
+      src = document.createElement('canvas');
+      src.width = Math.min(max, canvas.width);
+      src.height = Math.min(max, canvas.height);
+      src.getContext('2d').drawImage(canvas, 0, 0, src.width, src.height);
+    }
+    const tex = new base.CanvasTexture(src, ...rest);
+    lock(tex, 'generateMipmaps', false);
+    lock(tex, 'minFilter', base.LinearFilter);
+    lock(tex, 'anisotropy', 1);
+    return tex;
+  };
+  window.THREE = lite;
+})();
+
 /* ===== MODULE: 01-core-audio-input.js ===== */
 (() => {
   'use strict';
@@ -4979,13 +4968,17 @@ window.THREE = THREE;
   const ctx = canvas.getContext('2d');
   let viewW = window.innerWidth || 1200;
   let viewH = window.innerHeight || 680;
-  let dpr = Math.min(window.devicePixelRatio || 1, 2);
+  // Shared HUD look: flat ink panels, square corners, condensed system type
+  const HUD_FONT = '"Roboto Condensed", "sans-serif-condensed", "Bahnschrift", "Arial Narrow", "Helvetica Neue", system-ui, sans-serif';
+  const HUD_INK = 'rgba(8, 12, 20, 0.90)';
+  const HUD_DPR_CAP = window.SAFE ? 1.75 : 2; // 2D text layer only; the WebGL layer is capped separately in E3D.resize
+  let dpr = Math.min(window.devicePixelRatio || 1, HUD_DPR_CAP);
 
   function resizeCanvas() {
     const rect = canvas.getBoundingClientRect();
     viewW = Math.max(300, Math.round(rect.width || window.innerWidth));
     viewH = Math.max(260, Math.round(rect.height || window.innerHeight));
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, HUD_DPR_CAP);
     canvas.width = Math.round(viewW * dpr);
     canvas.height = Math.round(viewH * dpr);
   }
@@ -5384,16 +5377,16 @@ window.THREE = THREE;
     const fightLbl = document.getElementById('tbFightLbl'), fightBtn = document.getElementById('tbFight');
 
     if (state.phase === 'REPLAY') {
-      shootLbl.textContent = 'SKIP'; shootSub.textContent = 'REPLAY'; passLbl.textContent = 'SKIP'; dekeLbl.textContent = '—'; fightLbl.textContent = '—';
+      shootLbl.textContent = 'SKIP'; shootSub.textContent = 'Replay'; passLbl.textContent = 'SKIP'; dekeLbl.textContent = '—'; fightLbl.textContent = '—';
     } else if (inFight) {
-      shootLbl.textContent = 'HEAVY'; shootSub.textContent = 'HAYMAKER'; passLbl.textContent = 'JAB'; dekeLbl.textContent = 'SLIP'; fightLbl.textContent = 'TUG'; fightBtn.classList.add('hot');
+      shootLbl.textContent = 'HEAVY'; shootSub.textContent = 'Haymaker'; passLbl.textContent = 'JAB'; dekeLbl.textContent = 'SLIP'; fightLbl.textContent = 'TUG'; fightBtn.classList.add('hot');
     } else if (state.phase === 'FACEOFF') {
-      shootLbl.textContent = 'DRAW'; shootSub.textContent = 'TAP DROP'; passLbl.textContent = 'DRAW'; dekeLbl.textContent = 'SPRINT'; fightLbl.textContent = 'FIGHT'; fightBtn.classList.remove('hot');
+      shootLbl.textContent = 'DRAW'; shootSub.textContent = 'On the drop'; passLbl.textContent = 'DRAW'; dekeLbl.textContent = 'SPRINT'; fightLbl.textContent = 'FIGHT'; fightBtn.classList.remove('hot');
     } else if (hasPuck || state.phase === 'SHOOTOUT') {
-      shootLbl.textContent = 'SHOOT'; shootSub.textContent = 'HOLD=SLAP'; passLbl.textContent = 'PASS'; dekeLbl.textContent = 'DEKE'; fightLbl.textContent = 'FIGHT';
+      shootLbl.textContent = 'SHOOT'; shootSub.textContent = 'Hold: slapshot'; passLbl.textContent = 'PASS'; dekeLbl.textContent = 'DEKE'; fightLbl.textContent = 'FIGHT';
       fightBtn.classList.toggle('hot', state.fightHeat >= 75 || state.rivalryPromptTimer > 0);
     } else {
-      shootLbl.textContent = 'CHECK'; shootSub.textContent = 'POKE/HIT'; passLbl.textContent = 'SWITCH'; dekeLbl.textContent = 'SPRINT'; fightLbl.textContent = 'FIGHT';
+      shootLbl.textContent = 'CHECK'; shootSub.textContent = 'Poke or hit'; passLbl.textContent = 'SWITCH'; dekeLbl.textContent = 'SPRINT'; fightLbl.textContent = 'FIGHT';
       fightBtn.classList.toggle('hot', state.fightHeat >= 75 || state.rivalryPromptTimer > 0);
     }
   }
@@ -8177,13 +8170,13 @@ const E3D = (function () {
       try {
         const renderer = new THREE.WebGLRenderer({
           canvas: glCanvas,
-          antialias: true,
+          antialias: !window.SAFE,
           alpha: false,
-          powerPreference: 'high-performance',
-          preserveDrawingBuffer: true
+          powerPreference: window.SAFE ? 'default' : 'high-performance'
         });
-        renderer.shadowMap.enabled = true;
-        renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+        this.watchContext(glCanvas);
+        renderer.shadowMap.enabled = !window.SAFE;
+        renderer.shadowMap.type = THREE.PCFShadowMap;
         renderer.toneMapping = THREE.ACESFilmicToneMapping;
         renderer.toneMappingExposure = 1.08;
         if (THREE.SRGBColorSpace) renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -8245,38 +8238,28 @@ const E3D = (function () {
         scene.add(warmFill);
         this.lights.warmFill = warmFill;
 
-        // Balanced overhead arena light pools (ZERO blown-out hot-spots on the ice!)
-        const northPool = new THREE.PointLight(0xeef6ff, 0.82, 74, 1.5);
-        northPool.position.set(0, 28, -28);
-        scene.add(northPool);
-        this.lights.northPool = northPool;
-
-        const centerPool = new THREE.PointLight(0xf0f7ff, 0.75, 74, 1.5);
-        centerPool.position.set(0, 28, 0);
-        scene.add(centerPool);
-        this.lights.centerPool = centerPool;
-
-        const southPool = new THREE.PointLight(0xeef6ff, 0.80, 74, 1.5);
-        southPool.position.set(0, 28, 28);
-        scene.add(southPool);
-        this.lights.southPool = southPool;
-
-        // Goal lamp dramatic red point lights (top & bottom nets)
-        const goalLampTop = new THREE.PointLight(0xff1e27, 0, 44, 1.5);
-        goalLampTop.position.set(0, 7.5, this.toZ(RINK.goalLineT) - 3.6);
-        scene.add(goalLampTop);
-        this.lights.goalLampTop = goalLampTop;
-
-        const goalLampBot = new THREE.PointLight(0xff1e27, 0, 44, 1.5);
-        goalLampBot.position.set(0, 7.5, this.toZ(RINK.goalLineB) + 3.6);
-        scene.add(goalLampBot);
-        this.lights.goalLampBot = goalLampBot;
+        // Overhead fill pools + red goal lamps. SAFE keeps a single real PointLight (the goal lamp) and
+        // swaps the rest for inert stand-ins so the per-frame intensity code stays the same.
+        const pointLight = (hex, intensity, dist, y, z, real = !window.SAFE) => {
+          if (!real) return { intensity: 0, position: new THREE.Vector3(0, y, z) };
+          const l = new THREE.PointLight(hex, intensity, dist, 1.5);
+          l.position.set(0, y, z);
+          scene.add(l);
+          return l;
+        };
+        this.lights.northPool = pointLight(0xeef6ff, 0.5, 74, 28, -28);
+        this.lights.centerPool = pointLight(0xf0f7ff, 0.5, 74, 28, 0);
+        this.lights.southPool = pointLight(0xeef6ff, 0.5, 74, 28, 28);
+        this.lights.goalLampTop = pointLight(0xff1e27, 0, 44, 7.5, this.toZ(RINK.goalLineT) - 3.6, true);
+        this.lights.goalLampBot = window.SAFE
+          ? this.lights.goalLampTop
+          : pointLight(0xff1e27, 0, 44, 7.5, this.toZ(RINK.goalLineB) + 3.6);
 
         // Theatrical warm key prizefight spotlight (active during FIGHT phases)
         const fightSpot = new THREE.SpotLight(0xfff1d6, 0, 60, Math.PI * 0.28, 0.68, 1.05);
         fightSpot.position.set(1.5, 19, 6.5);
         fightSpot.target.position.set(0, 1.85, 0);
-        fightSpot.castShadow = true;
+        fightSpot.castShadow = !window.SAFE;
         fightSpot.shadow.mapSize.width = 1024;
         fightSpot.shadow.mapSize.height = 1024;
         fightSpot.shadow.bias = -0.0005;
@@ -8294,9 +8277,54 @@ const E3D = (function () {
       }
     },
 
+    // Mobile GPUs can drop the WebGL context. Pause, wait up to 4s for it to come back, then recover.
+    watchContext(glCanvas) {
+      const reload = (forceSafe) => {
+        const url = new URL(location.href);
+        if (forceSafe) url.searchParams.set('safe', '1');
+        location.replace(url.href);
+      };
+      const recentResets = () => {
+        // Two losses inside a minute means a plain reload is not helping.
+        try {
+          const now = Date.now();
+          const list = JSON.parse(sessionStorage.getItem('enforcer26_gl_resets') || '[]').filter(t => now - t < 60000);
+          list.push(now);
+          sessionStorage.setItem('enforcer26_gl_resets', JSON.stringify(list));
+          return list.length;
+        } catch (_) { return 1; }
+      };
+      const fallBack = () => {
+        clearTimeout(this._restoreTimer);
+        if (!window.SAFE) { reload(true); return; }
+        // Already in SAFE mode: carry on with the built-in 2D renderer.
+        this.active = false;
+        this.contextLost = false;
+        glCanvas.style.display = 'none';
+        const note = document.getElementById('glNote');
+        document.getElementById('glNoteText').textContent = 'Playing in simple graphics';
+        document.getElementById('glNoteReload').classList.remove('hidden');
+        setTimeout(() => note.classList.add('hidden'), 8000);
+      };
+      glCanvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        if (!this.active || this.contextLost) return;
+        this.contextLost = true;
+        document.getElementById('glNoteText').textContent = 'Graphics reset\u2026';
+        document.getElementById('glNote').classList.remove('hidden');
+        this._restoreTimer = setTimeout(fallBack, 4000);
+      });
+      glCanvas.addEventListener('webglcontextrestored', () => {
+        if (!this.contextLost) return;
+        clearTimeout(this._restoreTimer);
+        if (recentResets() > 2) fallBack();
+        else reload(false);
+      });
+    },
+
     resize(w, h) {
       if (!this.active || !this.renderer || !this.camera) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, window.SAFE ? 1.25 : 2);
       if (w === this._lastW && h === this._lastH && dpr === this._lastDpr) return;
       this._lastW = w;
       this._lastH = h;
@@ -8310,9 +8338,10 @@ const E3D = (function () {
     updateCamera(dt) {
       if (!this.active || !this.camera) return;
       this.resize(viewW, viewH);
-      const isPortrait = viewH > viewW * 1.1;
+      const isPortrait = viewW < viewH;
       const isFight = (state.phase === 'FIGHT_INTRO' || state.phase === 'FIGHT' || state.phase === 'FIGHT_KO') && !!state.fight;
-      const modeTag = isFight ? 'fight' : 'hockey';
+      const modeTag = isFight ? 'fight' : state.screen === 'MENU' ? 'menu' : `hockey-${isPortrait}`;
+      if (isFight && typeof ARENA3D !== 'undefined' && ARENA3D.overhead) ARENA3D.overhead.visible = true;
       const snapCut = this._lastCamMode !== modeTag;
       this._lastCamMode = modeTag;
 
@@ -8326,13 +8355,16 @@ const E3D = (function () {
         const tugBias = (f.tugPullOffset || 0) * 0.006;
         const orbitX = 1.45 + Math.sin(t * 0.46) * 0.65 + tugBias;
         const koTight = state.phase === 'FIGHT_KO' ? 0.55 : 0;
-        const distZ = (isPortrait ? 12.2 : 9.4) - zoomPulse - koTight;
-        const camY = isPortrait ? 3.85 : 3.12;
-        const targetY = 1.66;
+        // Portrait backs off until both fighters (about 7.5 units across) fit the narrow frame
+        const fightFov = isPortrait ? 48 : 38;
+        const fitZ = 3.8 / (Math.tan(fightFov * Math.PI / 360) * (viewW / Math.max(1, viewH)));
+        const distZ = (isPortrait ? clamp(fitZ, 12.2, 25) : 9.9) - zoomPulse - koTight;
+        const camY = isPortrait ? 5.4 : 3.2;
+        const targetY = isPortrait ? 0.9 : 1.75;
         const desiredPos = new THREE.Vector3(orbitX + shakeX, camY + shakeY, distZ);
         const desiredTgt = new THREE.Vector3(orbitX * 0.20, targetY, -0.10);
 
-        const targetFov = isPortrait ? 44 : 35;
+        const targetFov = fightFov;
         if (snapCut) {
           this.camera.fov = targetFov;
           this.camera.updateProjectionMatrix();
@@ -8352,27 +8384,28 @@ const E3D = (function () {
         // Theatrical prizefight lighting: deep arena fog falloff + blazing warm spotlight + crisp cool rim & warm kicker!
         if (this.scene && this.scene.fog) this.scene.fog.density = 0.0072;
         this.lights.hemi.intensity = 0.42;
-        this.lights.key.intensity = 0.58;
-        this.lights.rim.intensity = 2.25;
+        this.lights.key.intensity = 0.62;
+        this.lights.rim.intensity = 1.5;
         this.lights.warmFill.intensity = 0.68;
         this.lights.northPool.intensity = 0.18;
         this.lights.centerPool.intensity = 0.24;
         this.lights.southPool.intensity = 0.16;
-        this.lights.fightSpot.intensity = 8.4 + (f.screenFlash || 0) * 3.4;
+        this.lights.fightSpot.intensity = 3.2 + (f.screenFlash || 0) * 1.6;
         this.lights.fightSpot.position.set(orbitX * 0.45 + 1.4, 19.5, 6.2);
         this.lights.fightSpot.target.position.set(tugBias, 1.75, 0);
         return;
       }
 
-      // --- SUBTLE 3/4 DIAGONAL BROADCAST HOCKEY CAMERA (EA NHL 26 TV RAIL DEPTH!) ---
-      if (this.scene && this.scene.fog) this.scene.fog.density = 0.0036;
-      this.lights.hemi.intensity = 0.72;
-      this.lights.key.intensity = 1.78;
-      this.lights.rim.intensity = 1.38;
-      this.lights.warmFill.intensity = 0.48;
-      this.lights.northPool.intensity = 0.85;
-      this.lights.centerPool.intensity = 0.78;
-      this.lights.southPool.intensity = 0.80;
+      // --- WIDE BROADCAST GAMEPLAY CAMERA ---
+      if (this.scene && this.scene.fog) this.scene.fog.density = isPortrait ? 0.0012 : 0.0028;
+      const lite = window.SAFE;
+      this.lights.hemi.intensity = lite ? 1.55 : 1.15;
+      this.lights.key.intensity = lite ? 1.9 : 1.75;
+      this.lights.rim.intensity = lite ? 0.55 : 0.8;
+      this.lights.warmFill.intensity = 0.42;
+      this.lights.northPool.intensity = 0.4;
+      this.lights.centerPool.intensity = 0.4;
+      this.lights.southPool.intensity = 0.4;
       this.lights.fightSpot.intensity = 0;
 
       // Goal lamp illumination
@@ -8380,60 +8413,102 @@ const E3D = (function () {
       const topLit = glActive && state.lastGoalTeam === 0;
       const botLit = glActive && state.lastGoalTeam === 1;
       const lampPulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.022);
-      this.lights.goalLampTop.intensity = topLit ? 7.5 * lampPulse : 0;
-      this.lights.goalLampBot.intensity = botLit ? 7.5 * lampPulse : 0;
-
-      // Focus point tracks puck/cam smoothly with offensive zone showcase framing
-      let focusWx = state.cam.x;
-      let focusWy = state.cam.y;
-      if (state.phase === 'REPLAY' && state.replayFrames && state.replayFrames.length > 0) {
-        const rf = state.replayFrames[Math.min(state.replayFrames.length - 1, Math.floor(state.replayIdx || 0))];
-        if (rf && rf.puck) { focusWx = rf.puck.x; focusWy = rf.puck.y; }
+      if (lite) {
+        this.lights.goalLampTop.position.z = botLit ? this.toZ(RINK.goalLineB) + 3.6 : this.toZ(RINK.goalLineT) - 3.6;
+        this.lights.goalLampTop.intensity = (topLit || botLit) ? 7.5 * lampPulse : 0;
+      } else {
+        this.lights.goalLampTop.intensity = topLit ? 7.5 * lampPulse : 0;
+        this.lights.goalLampBot.intensity = botLit ? 7.5 * lampPulse : 0;
       }
-      const fx = this.toX(focusWx) * (isPortrait ? 0.68 : 0.56);
-      const fz = this.toZ(focusWy);
 
-      // Compress upper north stands cleanly into a sleek ~18-22% atmospheric top frame on desktop!
-      const clampedTz = clamp(fz - (isPortrait ? 2.2 : 1.4), isPortrait ? -37.5 : -34.5, 34.0);
-      const clampedTx = clamp(fx, isPortrait ? -16 : -11.5, isPortrait ? 16 : 11.5);
+      const desiredPos = this._wantPos || (this._wantPos = new THREE.Vector3());
+      const desiredTgt = this._wantTgt || (this._wantTgt = new THREE.Vector3());
+      let targetFov;
+      let follow = 6;
 
-      const camHeight = isPortrait ? 33.0 : 21.4;
-      const camBackZ = isPortrait ? 31.0 : 26.4;
-      const replayTight = state.phase === 'REPLAY' ? 0.82 : 1.0;
+      if (state.screen === 'MENU') {
+        // Attract shot: low, slow arc around the center-ice faceoff behind the title screen
+        const t = performance.now() * 0.00012;
+        targetFov = isPortrait ? 50 : 42;
+        const ang = 0.42 + Math.sin(t) * 0.26;
+        const r = isPortrait ? 31 : 27;
+        desiredPos.set(Math.sin(ang) * r, isPortrait ? 11.5 : 8.6, Math.cos(ang) * r);
+        // Aim past the action so the skaters sit in the part of the frame the menu leaves open
+        desiredTgt.set(isPortrait ? 0 : -8.5 * Math.cos(ang), isPortrait ? -6.5 : 1.6, isPortrait ? 0 : 8.5 * Math.sin(ang));
+        follow = 3;
+      } else {
+        // Follow the puck (or the replayed puck)
+        const isReplay = state.phase === 'REPLAY';
+        let focusWx = state.puck ? state.puck.x : state.cam.x;
+        let focusWy = state.puck ? state.puck.y : state.cam.y;
+        if (isReplay && state.replayFrames && state.replayFrames.length > 0) {
+          const rf = state.replayFrames[Math.min(state.replayFrames.length - 1, Math.floor(state.replayIdx || 0))];
+          if (rf && rf.puck) { focusWx = rf.puck.x; focusWy = rf.puck.y; }
+        }
 
-      const shakeX = state.shake > 0.15 ? (Math.random() - 0.5) * state.shake * 0.07 : 0;
-      const shakeY = state.shake > 0.15 ? (Math.random() - 0.5) * state.shake * 0.05 : 0;
+        // Look ahead toward the net being attacked (north for the home team)
+        const owner = state.puck && state.puck.owner;
+        let leadWant = isPortrait ? -6 : -8.5;
+        if (isReplay) leadWant = state.lastGoalTeam === 1 ? 5 : -7;
+        else if (owner) leadWant = owner.team === 0 ? (isPortrait ? -11 : -11) : (isPortrait ? 4 : 8); // and toward our own net on defence
+        if (snapCut || this._lead === undefined) this._lead = leadWant;
+        this._lead += (leadWant - this._lead) * (1 - Math.exp(-dt * 1.5));
 
-      // Subtle, buttery-smooth 3/4 diagonal broadcast rail angle on desktop landscape; centered & crisp on Pixel Portrait
-      const diagRailOffset = isPortrait ? 0 : (-4.0 - clampedTx * 0.10) * replayTight;
-      const desiredPos = new THREE.Vector3(
-        (isPortrait ? clampedTx * 0.78 : clampedTx * 0.65 + diagRailOffset) + shakeX,
-        camHeight * replayTight + shakeY,
-        clampedTz + camBackZ * replayTight
-      );
-      const desiredTgt = new THREE.Vector3(
-        clampedTx * 0.55 + (isPortrait ? 0 : 0.35),
-        0.88,
-        clampedTz - 3.8
-      );
+        // Ease back further when the controlled skater has drifted away from the play
+        const me = state.skaters && state.skaters[state.controlled[0]];
+        const gap = me && !isReplay && !me.inPenaltyBox ? Math.abs(me.y - focusWy) * S : 0;
+        const wideWant = 1 + clamp((gap - 13) / 60, 0, 0.16);
+        if (snapCut || !this._wide) this._wide = wideWant;
+        this._wide += (wideWant - this._wide) * (1 - Math.exp(-dt * 1.8));
 
-      const targetFov = isPortrait ? 45 : 34;
+        let pitch, dist, cx, cz;
+        const fx = this.toX(focusWx), fz = this.toZ(focusWy);
+        if (isPortrait) {
+          // Horizontal-FOV fit: solve the distance from the rink's width, not the screen height
+          targetFov = 46;
+          pitch = 1.02;
+          const halfW = (RINK.w * 0.5) * S;
+          const tanH = Math.tan(targetFov * Math.PI / 360) * (viewW / Math.max(1, viewH));
+          dist = (halfW * (isReplay ? 0.74 : 0.84)) / tanH * this._wide;
+          cx = clamp(fx * 0.38, -8, 8); // small pan covers the last of the width
+          cz = clamp(fz + this._lead, -17, 18);
+        } else {
+          targetFov = 48;
+          pitch = 0.76;
+          dist = 49 * (isReplay ? 0.82 : 1) * this._wide;
+          cx = clamp(fx * 0.34, -7, 7);
+          // On short screens the scorebug covers more of the frame, so aim further north to clear the net
+          cz = clamp(fz + this._lead, -24, 27) - (viewH < 520 ? 5 : 0);
+        }
+        desiredTgt.set(cx, 0.6, cz);
+        desiredPos.set(cx, Math.sin(pitch) * dist, cz + Math.cos(pitch) * dist);
+      }
+
+      // Roof beams and light banks sit below the tall portrait camera, so drop them from that view
+      if (ARENA3D.overhead) ARENA3D.overhead.visible = desiredPos.y < 26;
+
       if (snapCut) {
         this.camera.fov = targetFov;
         this.camera.updateProjectionMatrix();
         this.camPos.copy(desiredPos);
         this.camTarget.copy(desiredTgt);
       } else {
-        if (Math.abs(this.camera.fov - targetFov) > 0.1) {
-          this.camera.fov += (targetFov - this.camera.fov) * Math.min(1, dt * 6);
+        if (Math.abs(this.camera.fov - targetFov) > 0.05) {
+          this.camera.fov += (targetFov - this.camera.fov) * (1 - Math.exp(-dt * 6));
           this.camera.updateProjectionMatrix();
         }
-        const lerpAlpha = Math.min(1, dt * 7.5);
-        this.camPos.lerp(desiredPos, lerpAlpha);
-        this.camTarget.lerp(desiredTgt, lerpAlpha);
+        const k = 1 - Math.exp(-dt * follow);
+        this.camPos.lerp(desiredPos, k);
+        this.camTarget.lerp(desiredTgt, k);
       }
-      this.camera.position.copy(this.camPos);
+      const shake = state.shake > 0.15 ? state.shake * 0.02 : 0;
+      this.camera.position.set(
+        this.camPos.x + (Math.random() - 0.5) * shake,
+        this.camPos.y + (Math.random() - 0.5) * shake,
+        this.camPos.z
+      );
       this.camera.lookAt(this.camTarget);
+      this.camera.updateMatrixWorld();
     },
 
     // Exact 3D world (wx, wy, heightZ) -> 2D screen pixel coordinates for pixel-locked broadcast HUD!
@@ -8451,7 +8526,7 @@ const E3D = (function () {
     },
 
     render() {
-      if (!this.active || !this.renderer || !this.scene || !this.camera) return;
+      if (!this.active || this.contextLost || !this.renderer || !this.scene || !this.camera) return;
       this.renderer.render(this.scene, this.camera);
     }
   };
@@ -8752,59 +8827,13 @@ window.E3D = E3D;
     ic.strokeStyle = 'rgba(32, 84, 198, 0.78)';
     ic.stroke();
 
-    // Inner painted team medallion
-    ic.globalAlpha = 0.24;
+    // Flat home-team wordmark, no extra rings
+    ic.globalAlpha = 0.26;
     ic.fillStyle = home.primary;
-    ic.beginPath();
-    ic.arc(RINK.cx, RINK.cy, 94, 0, Math.PI * 2);
-    ic.fill();
-
-    ic.globalAlpha = 0.38;
-    ic.strokeStyle = home.secondary;
-    ic.lineWidth = 5.5;
-    ic.beginPath();
-    ic.arc(RINK.cx, RINK.cy, 85, 0, Math.PI * 2);
-    ic.stroke();
-
-    ic.globalAlpha = 0.24;
-    ic.strokeStyle = '#ffffff';
-    ic.lineWidth = 2;
-    ic.beginPath();
-    ic.arc(RINK.cx, RINK.cy, 77, 0, Math.PI * 2);
-    ic.stroke();
-
-    // Diagonal jersey speed-band clipped inside center crest
-    ic.save();
-    ic.beginPath();
-    ic.arc(RINK.cx, RINK.cy, 82, 0, Math.PI * 2);
-    ic.clip();
-    ic.globalAlpha = 0.18;
-    ic.fillStyle = home.secondary;
-    ic.fillRect(RINK.cx - 90, RINK.cy - 24, 180, 48);
-    ic.fillStyle = '#ffffff';
-    ic.globalAlpha = 0.14;
-    ic.fillRect(RINK.cx - 90, RINK.cy - 27, 180, 3);
-    ic.fillRect(RINK.cx - 90, RINK.cy + 24, 180, 3);
-    ic.restore();
-
-    // Crisp painted team monogram + name under the ice
-    ic.globalAlpha = 0.38;
-    ic.fillStyle = home.dark || '#0f172a';
-    ic.font = '900 44px system-ui, -apple-system, sans-serif';
+    ic.font = `italic 900 70px ${HUD_FONT}`;
     ic.textAlign = 'center';
     ic.textBaseline = 'middle';
-    ic.fillText(home.code, RINK.cx, RINK.cy - 6);
-    ic.font = '800 12.5px system-ui, -apple-system, sans-serif';
-    ic.fillText(home.name, RINK.cx, RINK.cy + 29);
-
-    // Subtle frosted north-attack chevron integrated into crest
-    ic.globalAlpha = 0.26;
-    ic.beginPath();
-    ic.moveTo(RINK.cx, RINK.cy - 58);
-    ic.lineTo(RINK.cx + 13, RINK.cy - 43);
-    ic.lineTo(RINK.cx - 13, RINK.cy - 43);
-    ic.closePath();
-    ic.fill();
+    ic.fillText(home.code, RINK.cx, RINK.cy + 44);
     ic.restore();
 
     // Center blue faceoff dot
@@ -10966,13 +10995,13 @@ window.E3D = E3D;
   // High-Res 2048x3072 Photoreal Carved PBR Ice Albedo + 1024x1536 Roughness/Bump Map
   // Supports extended visual behind-the-net "Gretzky's office" ice (endExtUnits = 3.0 -> +60px on north & south ends)
   function build3DIceTextures(home, away, endExtUnits = 3.0) {
-    const W = 2048, H = 3072;
+    const W = window.SAFE ? 664 : 2048, H = window.SAFE ? 1024 : 3072;
     const albedoCanvas = document.createElement('canvas');
     albedoCanvas.width = W;
     albedoCanvas.height = H;
     const ic = albedoCanvas.getContext('2d');
 
-    const RW = 1024, RH = 1536;
+    const RW = window.SAFE ? 64 : 1024, RH = window.SAFE ? 96 : 1536; // roughness map is unused by the SAFE material
     const roughCanvas = document.createElement('canvas');
     roughCanvas.width = RW;
     roughCanvas.height = RH;
@@ -10991,11 +11020,11 @@ window.E3D = E3D;
 
     // 1. Cool luminous NHL ice-slab base (#d2dee9 -> #dde7f0) — gives high dynamic range so glossy white overhead skylights & skate scratches POP!
     const baseGrad = ic.createLinearGradient(RINK.x, visY, RINK.x + RINK.w, visY);
-    baseGrad.addColorStop(0.00, '#cddae6');
-    baseGrad.addColorStop(0.16, '#d5e1ec');
-    baseGrad.addColorStop(0.50, '#dde7f0');
-    baseGrad.addColorStop(0.84, '#d5e1ec');
-    baseGrad.addColorStop(1.00, '#cddae6');
+    baseGrad.addColorStop(0.00, '#e3ecf4');
+    baseGrad.addColorStop(0.16, '#ebf2f8');
+    baseGrad.addColorStop(0.50, '#f1f6fa');
+    baseGrad.addColorStop(0.84, '#ebf2f8');
+    baseGrad.addColorStop(1.00, '#e3ecf4');
     ic.fillStyle = baseGrad;
     ic.fillRect(RINK.x, visY, RINK.w, visH);
 
@@ -11035,7 +11064,7 @@ window.E3D = E3D;
 
     // 3. Official NHL under-ice painted markings (submerged at 0.72 alpha underneath 1 inch of frosty clear ice — NEVER flat 2D stickers!)
     ic.save();
-    ic.globalAlpha = 0.72;
+    ic.globalAlpha = 0.94;
 
     // Goalie trapezoids extending cleanly from goal lines all the way to extended north/south end boards
     ic.strokeStyle = 'rgba(192, 34, 52, 0.88)';
@@ -11083,55 +11112,17 @@ window.E3D = E3D;
     ic.save();
     ic.beginPath();
     ic.arc(RINK.cx, RINK.cy, 118, 0, Math.PI * 2);
-    ic.fillStyle = 'rgba(216, 232, 246, 0.48)';
-    ic.fill();
     ic.lineWidth = 4.6;
     ic.strokeStyle = 'rgba(28, 84, 198, 0.86)';
     ic.stroke();
 
-    ic.globalAlpha = 0.28;
+    // Flat home-team wordmark inside the real center circle (no extra rings or fills)
+    ic.globalAlpha = 0.30;
     ic.fillStyle = home.primary;
-    ic.beginPath();
-    ic.arc(RINK.cx, RINK.cy, 98, 0, Math.PI * 2);
-    ic.fill();
-
-    ic.globalAlpha = 0.44;
-    ic.strokeStyle = home.secondary;
-    ic.lineWidth = 7.0;
-    ic.beginPath();
-    ic.arc(RINK.cx, RINK.cy, 88, 0, Math.PI * 2);
-    ic.stroke();
-
-    ic.globalAlpha = 0.34;
-    ic.strokeStyle = '#ffffff';
-    ic.lineWidth = 2.6;
-    ic.beginPath();
-    ic.arc(RINK.cx, RINK.cy, 79, 0, Math.PI * 2);
-    ic.stroke();
-
-    ic.save();
-    ic.beginPath();
-    ic.arc(RINK.cx, RINK.cy, 77, 0, Math.PI * 2);
-    ic.clip();
-    ic.globalAlpha = 0.22;
-    ic.fillStyle = home.secondary;
-    ic.fillRect(RINK.cx - 90, RINK.cy - 24, 180, 48);
-    ic.globalAlpha = 0.20;
-    ic.fillStyle = '#ffffff';
-    ic.fillRect(RINK.cx - 90, RINK.cy - 28, 180, 4);
-    ic.fillRect(RINK.cx - 90, RINK.cy + 24, 180, 4);
-    ic.restore();
-
-    ic.globalAlpha = 0.46;
-    ic.fillStyle = home.dark || '#0f172a';
-    ic.font = '900 46px system-ui, -apple-system, sans-serif';
     ic.textAlign = 'center';
     ic.textBaseline = 'middle';
-    ic.fillText(home.code, RINK.cx, RINK.cy - 7);
-    ic.font = '900 13.5px system-ui, -apple-system, sans-serif';
-    ic.fillText(home.name, RINK.cx, RINK.cy + 29);
-    ic.font = '800 9.5px system-ui, -apple-system, sans-serif';
-    ic.fillText(home.city.toUpperCase(), RINK.cx, RINK.cy - 44);
+    ic.font = `italic 900 74px ${HUD_FONT}`;
+    ic.fillText(home.code, RINK.cx, RINK.cy + 46);
     ic.restore();
 
     // Center blue faceoff dot
@@ -11249,7 +11240,7 @@ window.E3D = E3D;
     ic.restore(); // End 0.72 submerged under-ice paint layer
 
     // 4. THICK 26% MILKY-COOL TRANSLUCENT FROST GLAZE ON TOP OF LINES (authentic 1-inch submerged ice depth!)
-    ic.fillStyle = 'rgba(214, 229, 244, 0.26)';
+    ic.fillStyle = 'rgba(232, 241, 249, 0.07)';
     ic.fillRect(RINK.x, visY, RINK.w, visH);
 
     // --- ROUGHNESS & BUMP MAP BASE PASS ---
@@ -11263,93 +11254,6 @@ window.E3D = E3D;
       const px = RINK.x + i * passW;
       rc.fillStyle = (i % 2 === 0) ? 'rgb(42, 42, 42)' : 'rgb(68, 68, 68)';
       rc.fillRect(px, visY, passW, visH);
-    }
-
-    // 5. UNMISTAKABLE GLOSSY OVERHEAD STADIUM FLOODLIGHT / SKYLIGHT REFLECTION BANDS (GLEAMING OVER LINES & CREASE!)
-    // Soft longitudinal overhead lighting sheen lanes gliding down the wet ice sheet
-    const sheenLanes = [
-      { x: RINK.cx - 255, w: 145, a: 0.14 },
-      { x: RINK.cx,       w: 165, a: 0.11 },
-      { x: RINK.cx + 255, w: 145, a: 0.14 }
-    ];
-    for (const lane of sheenLanes) {
-      const lg = ic.createLinearGradient(lane.x - lane.w * 0.5, 0, lane.x + lane.w * 0.5, 0);
-      lg.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
-      lg.addColorStop(0.35, `rgba(244, 250, 255, ${(lane.a * 0.72).toFixed(3)})`);
-      lg.addColorStop(0.50, `rgba(255, 255, 255, ${lane.a.toFixed(3)})`);
-      lg.addColorStop(0.65, `rgba(244, 250, 255, ${(lane.a * 0.72).toFixed(3)})`);
-      lg.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
-      ic.fillStyle = lg;
-      ic.fillRect(lane.x - lane.w * 0.5, visY, lane.w, visH);
-    }
-
-    // Crisp, soft-edged rectangular overhead stadium floodlight reflection panels (matching EA NHL 25 glossy skylight pools!)
-    const skylightZones = [
-      { x: RINK.cx - 260, y: RINK.goalLineT + 145, w: 184, h: 98,  rot: -0.08, a: 0.34 },
-      { x: RINK.cx + 12,  y: RINK.goalLineT + 86,  w: 168, h: 76,  rot:  0.00, a: 0.24 },
-      { x: RINK.cx + 260, y: RINK.goalLineT + 145, w: 184, h: 98,  rot:  0.08, a: 0.34 },
-      { x: RINK.cx - 242, y: RINK.blueT - 18,      w: 204, h: 106, rot: -0.05, a: 0.36 },
-      { x: RINK.cx + 242, y: RINK.blueT - 18,      w: 204, h: 106, rot:  0.05, a: 0.36 },
-      { x: RINK.cx - 240, y: RINK.cy,              w: 196, h: 104, rot:  0.00, a: 0.32 },
-      { x: RINK.cx + 240, y: RINK.cy,              w: 196, h: 104, rot:  0.00, a: 0.32 },
-      { x: RINK.cx - 242, y: RINK.blueB + 18,      w: 204, h: 106, rot:  0.05, a: 0.36 },
-      { x: RINK.cx + 242, y: RINK.blueB + 18,      w: 204, h: 106, rot: -0.05, a: 0.36 },
-      { x: RINK.cx - 260, y: RINK.goalLineB - 145, w: 184, h: 98,  rot:  0.08, a: 0.34 },
-      { x: RINK.cx - 12,  y: RINK.goalLineB - 86,  w: 168, h: 76,  rot:  0.00, a: 0.24 },
-      { x: RINK.cx + 260, y: RINK.goalLineB - 145, w: 184, h: 98,  rot: -0.08, a: 0.34 }
-    ];
-    for (const sk of skylightZones) {
-      ic.save();
-      ic.translate(sk.x, sk.y);
-      ic.rotate(sk.rot);
-
-      // Soft wide specular bloom halo around overhead floodlight reflection
-      ic.save();
-      ic.scale(1, (sk.h * 1.45) / (sk.w * 1.15));
-      const halo = ic.createRadialGradient(0, 0, sk.w * 0.08, 0, 0, sk.w * 0.78);
-      halo.addColorStop(0.0, `rgba(255, 255, 255, ${(sk.a * 0.65).toFixed(3)})`);
-      halo.addColorStop(0.50, `rgba(240, 249, 255, ${(sk.a * 0.28).toFixed(3)})`);
-      halo.addColorStop(1.0, 'rgba(230, 244, 255, 0)');
-      ic.fillStyle = halo;
-      ic.beginPath();
-      ic.arc(0, 0, sk.w * 0.78, 0, Math.PI * 2);
-      ic.fill();
-      ic.restore();
-
-      // Soft-edged rectangular overhead light-bank reflection band gliding right over submerged paint lines
-      const sg = ic.createLinearGradient(-sk.w * 0.5, 0, sk.w * 0.5, 0);
-      sg.addColorStop(0.0, 'rgba(255, 255, 255, 0)');
-      sg.addColorStop(0.18, `rgba(252, 254, 255, ${(sk.a * 0.78).toFixed(3)})`);
-      sg.addColorStop(0.50, `rgba(255, 255, 255, ${sk.a.toFixed(3)})`);
-      sg.addColorStop(0.82, `rgba(252, 254, 255, ${(sk.a * 0.78).toFixed(3)})`);
-      sg.addColorStop(1.0, 'rgba(255, 255, 255, 0)');
-      ic.fillStyle = sg;
-      roundedRectPathOn(ic, -sk.w * 0.5, -sk.h * 0.5, sk.w, sk.h, 22);
-      ic.fill();
-
-      // Twin crisp glossy LED diffuser reflection bars inside the skylight pool
-      const barW = sk.w * 0.68;
-      const barH = sk.h * 0.20;
-      ic.fillStyle = `rgba(255, 255, 255, ${(sk.a * 0.68).toFixed(3)})`;
-      roundedRectPathOn(ic, -barW * 0.5, -barH * 1.25, barW, barH, 8);
-      ic.fill();
-      roundedRectPathOn(ic, -barW * 0.5, barH * 0.25, barW, barH, 8);
-      ic.fill();
-      ic.restore();
-
-      // Extra-glossy low-roughness mirror pocket under each skylight pool so Three.js clearcoat catches real reflections!
-      rc.save();
-      rc.translate(sk.x, sk.y);
-      rc.rotate(sk.rot);
-      const rg = rc.createRadialGradient(0, 0, 8, 0, 0, sk.w * 0.65);
-      rg.addColorStop(0.0, 'rgba(20, 20, 20, 0.72)');
-      rg.addColorStop(0.65, 'rgba(34, 34, 34, 0.34)');
-      rg.addColorStop(1.0, 'rgba(56, 56, 56, 0)');
-      rc.fillStyle = rg;
-      rc.beginPath();
-      rc.ellipse(0, 0, sk.w * 0.65, sk.h * 0.72, 0, 0, Math.PI * 2);
-      rc.fill();
-      rc.restore();
     }
 
     // 5B. MOTTLED FROZEN-SLAB ICE THICKNESS TEXTURE (subsurface frost depth, zero flat vinyl!)
@@ -11406,8 +11310,8 @@ window.E3D = E3D;
         const oy = (rng() - 0.5) * sz.ry * 0.58;
         const pr = (sz.rx + sz.ry) * (0.28 + rng() * 0.24);
         const sg = ic.createRadialGradient(sz.x + ox, sz.y + oy, 4, sz.x + ox, sz.y + oy, pr);
-        sg.addColorStop(0, `rgba(255, 255, 255, ${(sz.a * (0.72 + rng() * 0.36)).toFixed(3)})`);
-        sg.addColorStop(0.55, `rgba(246, 251, 255, ${(sz.a * 0.38).toFixed(3)})`);
+        sg.addColorStop(0, `rgba(255, 255, 255, ${(sz.a * 0.4 * (0.72 + rng() * 0.36)).toFixed(3)})`);
+        sg.addColorStop(0.55, `rgba(246, 251, 255, ${(sz.a * 0.15).toFixed(3)})`);
         sg.addColorStop(1, 'rgba(246, 251, 255, 0)');
         ic.fillStyle = sg;
         ic.beginPath();
@@ -11581,33 +11485,6 @@ window.E3D = E3D;
         );
       }
     }
-
-    // 7F. Crisp Elongated Rectangular Overhead Arena Light-Bank & Jumbotron Skylight Reflections!
-    ic.save();
-    const skyPanels = [
-      { x: RINK.cx - 210, y: RINK.goalLineT + 145, w: 185, h: 72, a: 0.22 },
-      { x: RINK.cx + 210, y: RINK.goalLineT + 145, w: 185, h: 72, a: 0.22 },
-      { x: RINK.cx,       y: RINK.goalLineT + 285, w: 290, h: 92, a: 0.16 },
-      { x: RINK.cx - 220, y: RINK.cy,              w: 195, h: 76, a: 0.18 },
-      { x: RINK.cx + 220, y: RINK.cy,              w: 195, h: 76, a: 0.18 },
-      { x: RINK.cx - 210, y: RINK.goalLineB - 145, w: 185, h: 72, a: 0.20 },
-      { x: RINK.cx + 210, y: RINK.goalLineB - 145, w: 185, h: 72, a: 0.20 }
-    ];
-    for (const sp of skyPanels) {
-      const sg = ic.createRadialGradient(sp.x, sp.y, sp.h * 0.15, sp.x, sp.y, sp.w * 0.68);
-      sg.addColorStop(0, `rgba(255, 255, 255, ${sp.a})`);
-      sg.addColorStop(0.55, `rgba(240, 249, 255, ${(sp.a * 0.42).toFixed(3)})`);
-      sg.addColorStop(1, 'rgba(240, 249, 255, 0)');
-      ic.fillStyle = sg;
-      ic.save();
-      ic.translate(sp.x, sp.y);
-      ic.scale(1.0, sp.h / sp.w);
-      ic.beginPath();
-      ic.arc(0, 0, sp.w * 0.68, 0, Math.PI * 2);
-      ic.fill();
-      ic.restore();
-    }
-    ic.restore();
 
     // 8. CLEAN GLOSSY BOARD & YELLOW KICKPLATE REFLECTIONS + RAZOR-THIN CONTACT SEAM (ZERO muddy dark smudge!)
     roundedRectPathOn(ic, RINK.x + 17, visY + 17, RINK.w - 34, visH - 34, Math.max(8, RINK.r - 17));
@@ -13296,8 +13173,7 @@ window.E3D = E3D;
 
     // 0. Procedural 1024x512 Stadium Reflection Environment Map (8 symmetric rectangular overhead LED skylight panels!)
     try {
-      const envTex = buildStadiumEnvTexture(home);
-      E3D.scene.environment = envTex;
+      if (!window.SAFE) E3D.scene.environment = buildStadiumEnvTexture(home);
     } catch (e) { /* safe fallback */ }
 
     // 1. DARK ARCHITECTURAL STADIUM DECK FLOOR SKIRT (zero void gaps outside rink)
@@ -13339,14 +13215,11 @@ window.E3D = E3D;
       map: iceTex.map,
       roughnessMap: iceTex.roughnessMap,
       bumpMap: iceTex.roughnessMap,
-      bumpScale: 0.022,
-      roughness: 0.16,
-      metalness: 0.08,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.04,
-      specularIntensity: 0.88,
-      reflectivity: 1.0,
-      envMapIntensity: 1.48
+      bumpScale: 0.008,
+      roughness: 0.85,
+      metalness: 0.0,
+      specularIntensity: 0.12,
+      envMapIntensity: 0.55
     }));
     const iceMesh = new THREE.Mesh(iceGeo, iceMat);
     iceMesh.position.y = 0;
@@ -13356,6 +13229,9 @@ window.E3D = E3D;
     // 2B. PHYSICAL OVERHEAD STADIUM LIGHT-BANK FIXTURES HIGH IN RAFTERS ONLY (8 symmetric rectangular arrays!)
     const fixtureFrameMat = track3D(new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.7, roughness: 0.4 }));
     const fixtureLedMat = track3D(new THREE.MeshBasicMaterial({ color: 0xeaf4ff }));
+    const overhead = new THREE.Group();
+    root.add(overhead);
+    ARENA3D.overhead = overhead;
     const bankCoords = [
       [-12.2, -28.0], [12.2, -28.0],
       [-13.0, -10.0], [13.0, -10.0],
@@ -13371,7 +13247,7 @@ window.E3D = E3D;
       led.rotation.x = Math.PI * 0.5;
       led.position.y = -0.30;
       fix.add(led);
-      root.add(fix);
+      overhead.add(fix);
     }
 
     // 2C. Dynamic Live 3D Skate Carve Marks (LineSegments buffer synced to state.iceMarks)
@@ -13792,7 +13668,7 @@ window.E3D = E3D;
     [-34, -11, 11, 34].forEach(tz => {
       const beam = new THREE.Mesh(track3D(new THREE.BoxGeometry(88, 1.1, 1.1)), trussMat);
       beam.position.set(0, 33.5, tz);
-      root.add(beam);
+      overhead.add(beam);
     });
     const rafterMat = track3D(new THREE.MeshStandardMaterial({ color: liftCrowdColor(home.primary, 0.22), roughness: 0.72 }));
     const rafterTrim = track3D(new THREE.MeshBasicMaterial({ color: liftCrowdColor(home.secondary, 0.26) }));
@@ -14037,9 +13913,7 @@ window.E3D = E3D;
       if (active) {
         const fade = clamp(state.goalFlash, 0, 1);
         const pulse = 0.6 + 0.4 * Math.sin(now * 24);
-        lamp.spinner.visible = true;
-        lamp.spinner.rotation.y = now * 10.5;
-        lamp.coneMat.opacity = 0.38 * fade;
+        lamp.spinner.visible = false; // the swept beam cones blew out to white from the wide camera
         lamp.glowBall.visible = true;
         lamp.glowMat.opacity = 0.76 * fade * pulse;
         lamp.domeMat.emissiveIntensity = 4.2 * fade;
@@ -14175,6 +14049,8 @@ window.E3D = E3D;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, viewW, viewH);
       ctx.save();
+
+      if (activeOverlay === 'menu') { ctx.restore(); return; } // no HUD ghosting behind the title/pause screen
 
       const isFightPhase = (state.phase === 'FIGHT_INTRO' || state.phase === 'FIGHT' || state.phase === 'FIGHT_KO') && state.fight;
       if (isFightPhase) {
@@ -14316,8 +14192,11 @@ window.E3D = E3D;
 
   function renderReplayChrome() {
     ctx.save();
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.58)';
-    ctx.fillRect(0, viewH - 36, viewW, 36);
+    const touchOn = !document.getElementById('touchLayer').classList.contains('hidden'); // thumb buttons already say SKIP
+    if (!touchOn) {
+      ctx.fillStyle = HUD_INK;
+      ctx.fillRect(0, viewH - 36, viewW, 36);
+    }
 
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
     ctx.lineWidth = 2;
@@ -14330,24 +14209,24 @@ window.E3D = E3D;
     ctx.stroke();
 
     const pulse = 0.55 + Math.sin(performance.now() * 0.014) * 0.45;
-    const badgeY = viewW < 640 ? 58 : 70;
+    const badgeY = viewW < 640 ? 84 : 70;
     ctx.fillStyle = 'rgba(185, 28, 28, 0.92)';
     ctx.beginPath();
-    ctx.roundRect(14, badgeY, 158, 28, 8);
+    ctx.rect(18, badgeY, 150, 28);
     ctx.fill();
     ctx.fillStyle = `rgba(255, 255, 255, ${pulse})`;
     ctx.beginPath();
-    ctx.arc(28, badgeY + 14, 5, 0, Math.PI * 2);
+    ctx.rect(28, badgeY + 10, 8, 8);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
     ctx.font = '900 12px system-ui, sans-serif';
     ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText('REPLAY • 0.45x', 40, badgeY + 14);
+    ctx.fillText('REPLAY  0.45x', 44, badgeY + 14);
     ctx.fillStyle = '#cbd5e1';
     ctx.font = '700 12px system-ui, sans-serif';
     ctx.textAlign = 'center';
-    ctx.fillText('INSTANT GOAL REPLAY — TAP PASS/SHOOT TO SKIP', viewW / 2, viewH - 18);
+    if (!touchOn) ctx.fillText('PASS OR SHOOT TO SKIP', viewW / 2, viewH - 18);
     ctx.restore();
   }
 
@@ -14907,14 +14786,8 @@ window.E3D = E3D;
     }
 
     const rad = charging ? 16 - power * 4.5 : 14;
-    const glow = ctx.createRadialGradient(ax, ay, 2, ax, ay, rad + 10);
-    glow.addColorStop(0, hot ? 'rgba(250, 204, 21, 0.34)' : 'rgba(56, 189, 248, 0.28)');
-    glow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = glow;
-    ctx.beginPath(); ctx.arc(ax, ay, rad + 10, 0, Math.PI * 2); ctx.fill();
-
     ctx.strokeStyle = accent;
-    ctx.lineWidth = 2.8;
+    ctx.lineWidth = 2;
     ctx.beginPath();
     ctx.arc(ax, ay, rad, 0, Math.PI * 2);
     ctx.stroke();
@@ -14938,64 +14811,25 @@ window.E3D = E3D;
     ctx.restore();
   }
 
-  // 100% NON-BLOCKING DIEGETIC FACEOFF RING (3D-PROJECTED IN WEBGL3D, WORLD-SPACE IN 2D!)
+  // FACEOFF TIMING STRIP: a single flat bar under the scorebug. Nothing is drawn on center ice.
   function renderFaceoffPrompt() {
-    if (state.phase !== 'FACEOFF') return;
-    const frac = clamp(state.phaseTimer / 1.25, 0, 1);
+    if (state.screen !== 'PLAYING' || state.phase !== 'FACEOFF') return;
     const ready = state.faceoffWindow;
-    const pulse = 0.65 + Math.sin(performance.now() * 0.018) * 0.35;
-    const use3D = typeof E3D !== 'undefined' && E3D.active;
-
-    let fx = RINK.cx, fy = RINK.cy;
-    if (use3D) {
-      const p = E3D.project(RINK.cx, RINK.cy, 0.14);
-      if (!p.visible) return;
-      fx = p.sx;
-      fy = p.sy;
-    }
+    const fill = ready ? 1 : clamp((1.25 - state.phaseTimer) / (1.25 - 0.38), 0, 1);
+    const w = viewW < 640 ? 204 : 236, h = 28;
+    const x = Math.round((viewW - w) / 2), y = viewW < 760 ? 70 : 78;
 
     ctx.save();
-    ctx.translate(fx, fy);
-    if (use3D) ctx.scale(1.0, 0.62); // Authentic perspective ring lying flat on 3D center ice!
-
-    const targetR = use3D ? 28 : 25;
-    const shrinkR = targetR + frac * (use3D ? 58 : 52);
-
-    // Soft glowing radial energy at the faceoff dot
-    const dotGlow = ctx.createRadialGradient(0, 0, 4, 0, 0, ready ? 56 : 38);
-    dotGlow.addColorStop(0, ready ? `rgba(34, 197, 94, ${0.46 * pulse})` : `rgba(56, 189, 248, ${0.28 * pulse})`);
-    dotGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = dotGlow;
-    ctx.beginPath();
-    ctx.arc(0, 0, ready ? 56 : 38, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Inner dashed cyan/green sweet-spot ring
-    ctx.setLineDash([6, 5]);
-    ctx.strokeStyle = ready ? `rgba(34, 197, 94, ${0.96 * pulse})` : `rgba(56, 189, 248, ${0.78 * pulse})`;
-    ctx.lineWidth = ready ? 3.8 : 2.6;
-    ctx.beginPath();
-    ctx.arc(0, 0, targetR, 0, Math.PI * 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // Crisp gold/emerald closing timing ring
-    ctx.strokeStyle = ready ? 'rgba(74, 222, 128, 0.98)' : `rgba(250, 204, 21, ${0.90 * pulse})`;
-    ctx.lineWidth = ready ? 5.0 : 3.4;
-    ctx.beginPath();
-    ctx.arc(0, 0, shrinkR, 0, Math.PI * 2);
-    ctx.stroke();
-
-    // 4 delicate diegetic timing ticks on the sweet-spot ring
-    ctx.strokeStyle = ready ? '#86efac' : '#fde047';
-    ctx.lineWidth = 2.4;
-    ctx.beginPath();
-    ctx.moveTo(-targetR - 7, 0); ctx.lineTo(-targetR + 3, 0);
-    ctx.moveTo(targetR - 3, 0); ctx.lineTo(targetR + 7, 0);
-    ctx.moveTo(0, -targetR - 7); ctx.lineTo(0, -targetR + 3);
-    ctx.moveTo(0, targetR - 3); ctx.lineTo(0, targetR + 7);
-    ctx.stroke();
-
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); // screen space in both renderers
+    ctx.fillStyle = HUD_INK;
+    ctx.fillRect(x, y, w, h);
+    ctx.fillStyle = ready ? '#12b76a' : '#ffffff';
+    ctx.fillRect(x, y + h - 3, w * fill, 3);
+    ctx.fillStyle = ready ? '#5ff0ad' : '#ffffff';
+    ctx.font = `800 13px ${HUD_FONT}`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(ready ? 'DROP! TAP PASS OR SHOOT' : 'FACEOFF: GET READY', x + w / 2, y + 13);
     ctx.restore();
   }
 
@@ -16146,140 +15980,31 @@ window.E3D = E3D;
     // -----------------------------------------------------------------------
     const ringY = 18;
 
-    // ON FIRE blazing aura
-    if (isOnFire) {
-      const pulse = Math.sin(now * 0.018);
-      ctx.save();
-      ctx.translate(0, ringY);
-      const fireGrad = ctx.createRadialGradient(0, 0, 10, 0, 0, 38 + pulse * 4);
-      fireGrad.addColorStop(0, 'rgba(250, 204, 21, 0.40)');
-      fireGrad.addColorStop(0.58, 'rgba(249, 115, 22, 0.28)');
-      fireGrad.addColorStop(1, 'rgba(239, 68, 68, 0)');
-      ctx.fillStyle = fireGrad;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 38 + pulse * 4, 19 + pulse * 2, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(251, 146, 60, 0.92)';
-      ctx.lineWidth = 2.6;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 30 + pulse * 2.5, 15 + pulse * 1.2, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    } else if (state.momentumTimer && state.momentumTimer[s.team] > 0) {
-      const mp = Math.sin(now * 0.012) * 2.0;
-      ctx.save();
-      ctx.translate(0, ringY);
-      ctx.strokeStyle = 'rgba(250, 204, 21, 0.62)';
-      ctx.lineWidth = 2.2;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 31 + mp, 15.5 + mp * 0.5, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Pulsing Gold 1T One-Timer Target Ring
-    if (isOneTimer) {
-      const otp = 1 + Math.sin(now * 0.022) * 0.09;
-      ctx.save();
-      ctx.translate(0, ringY);
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 3.0;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 33 * otp, 16.5 * otp, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
-      ctx.lineWidth = 1.5;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 25 * otp, 12.5 * otp, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.fillStyle = '#0f172a';
-      ctx.strokeStyle = '#facc15';
-      ctx.lineWidth = 1.4;
-      ctx.beginPath();
-      ctx.roundRect(22, -15, 20, 11.5, 3);
-      ctx.fill();
-      ctx.stroke();
-      ctx.fillStyle = '#fde047';
-      ctx.font = '900 7.8px system-ui, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText('1T', 32, -9.2);
-      ctx.restore();
-    }
-
-    // Deke electric cyan sweep arc
-    if (s.dekeTimer > 0) {
-      ctx.save();
-      ctx.translate(0, ringY);
-      ctx.strokeStyle = 'rgba(56, 189, 248, 0.90)';
-      ctx.lineWidth = 2.8;
-      ctx.beginPath();
-      ctx.ellipse(0, 0, 32, 16, 0, 0, Math.PI * 2);
-      ctx.stroke();
-      ctx.restore();
-    }
-
-    // Controlled player glowing diegetic ring + aim chevron + curved stamina sliver + shot charge
+    // One slim marker under the user's skater only: open arc + chevron on the facing side
     if (isP1 || isP2) {
-      const ringCol = isP1 ? '#38bdf8' : '#f97316';
-      const ringFill = isP1 ? 'rgba(56, 189, 248, 0.13)' : 'rgba(249, 115, 22, 0.13)';
+      const col = isP1 ? '#0091ff' : '#ff6a13';
       ctx.save();
       ctx.translate(0, ringY);
-
-      ctx.fillStyle = ringFill;
-      ctx.strokeStyle = ringCol;
-      ctx.lineWidth = 2.4;
+      ctx.scale(1, 0.55);
+      ctx.rotate(ang);
+      ctx.strokeStyle = col;
+      ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.ellipse(0, 0, 28, 14, 0, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.arc(0, 0, 28, -Math.PI * 0.34, Math.PI * 0.34);
       ctx.stroke();
-
-      // Thin curved stamina sliver wrapping cleanly along the front-bottom ring rim
-      const stamFrac = clamp((s.stamina != null ? s.stamina : 100) / 100, 0, 1);
-      ctx.strokeStyle = 'rgba(15, 23, 42, 0.50)';
-      ctx.lineWidth = 3.2;
-      ctx.lineCap = 'round';
       ctx.beginPath();
-      ctx.ellipse(0, 0, 33, 16.5, 0, Math.PI * 0.16, Math.PI * 0.84);
+      ctx.moveTo(35, -7); ctx.lineTo(42, 0); ctx.lineTo(35, 7);
       ctx.stroke();
-      if (stamFrac > 0.02) {
-        ctx.strokeStyle = stamFrac > 0.35 ? '#22c55e' : stamFrac > 0.18 ? '#facc15' : '#ef4444';
-        ctx.lineWidth = 2.4;
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 33, 16.5, 0, Math.PI * 0.16, Math.PI * (0.16 + 0.68 * stamFrac));
-        ctx.stroke();
-      }
+      ctx.restore();
 
-      // Crisp directional aim chevron triangle projecting along facing vector
-      const chevDistX = 31, chevDistY = 15.5;
-      const tipX = cosA * (chevDistX + 6.5);
-      const tipY = sinA * (chevDistY + 3.8);
-      const baseX = cosA * (chevDistX - 2);
-      const baseY = sinA * (chevDistY - 1);
-      const perpX = -sinA * 5.0;
-      const perpY = cosA * 3.0;
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = ringCol;
-      ctx.lineWidth = 1.6;
-      ctx.beginPath();
-      ctx.moveTo(tipX, tipY);
-      ctx.lineTo(baseX + perpX, baseY + perpY);
-      ctx.lineTo(baseX - perpX, baseY - perpY);
-      ctx.closePath();
-      ctx.fill();
-      ctx.stroke();
-
-      // Slapshot charge gauge arc
+      // Shot charge: flat bar under the skates
       const ch = clamp(Math.max(s.shotCharge || 0, (s.chargingShot ? s.windup || 0 : 0)), 0, 1);
       if (s.chargingShot && ch > 0.02) {
-        ctx.strokeStyle = ch > 0.78 ? '#facc15' : ch > 0.45 ? '#38bdf8' : '#7dd3fc';
-        ctx.lineWidth = 4.2;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 36.5, 18.2, 0, -Math.PI * 0.5, -Math.PI * 0.5 + Math.PI * 2 * ch);
-        ctx.stroke();
+        ctx.fillStyle = 'rgba(8, 12, 20, 0.7)';
+        ctx.fillRect(-24, ringY + 22, 48, 4);
+        ctx.fillStyle = ch > 0.78 ? '#f5a300' : col;
+        ctx.fillRect(-24, ringY + 22, 48 * ch, 4);
       }
-      ctx.restore();
     }
 
     // Compute shared athletic stride & stick geometry so shadow + skater match 100%!
@@ -19628,22 +19353,22 @@ window.E3D = E3D;
     ctx.strokeStyle = '#ef4444';
     ctx.lineWidth = 1.6;
     ctx.beginPath();
-    ctx.roundRect(cx - timerW / 2, barY - 2, timerW, ch, 7);
+    ctx.rect(cx - timerW / 2, barY - 2, timerW, ch);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = '#dc2626';
     ctx.beginPath();
-    ctx.roundRect(cx - timerW / 2 + 4, barY, timerW - 8, isNarrow ? 10 : 11, 3);
+    ctx.rect(cx - timerW / 2 + 4, barY, timerW - 8, isNarrow ? 10 : 11);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${isNarrow ? 7.5 : 8.5}px system-ui, sans-serif`;
+    ctx.font = `900 ${isNarrow ? 7.5 : 8.5}px ${HUD_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText('BRAWL', cx, barY + (isNarrow ? 5 : 5.6));
 
     ctx.fillStyle = f.timer <= 10 ? '#fde047' : '#ffffff';
-    ctx.font = `900 ${isNarrow ? 15 : 18}px ui-monospace, monospace`;
+    ctx.font = `900 ${isNarrow ? 15 : 18}px ${HUD_FONT}`;
     ctx.fillText(String(Math.ceil(f.timer)), cx, barY + (isNarrow ? 19.5 : 22));
 
     const hypeW = timerW - 14;
@@ -19651,14 +19376,14 @@ window.E3D = E3D;
     const hypeY = barY + ch - 7;
     ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
     ctx.beginPath();
-    ctx.roundRect(cx - hypeW / 2, hypeY, hypeW, 3.2, 1.6);
+    ctx.rect(cx - hypeW / 2, hypeY, hypeW, 3.2);
     ctx.fill();
     const hypeGrad = ctx.createLinearGradient(cx - hypeW / 2, 0, cx + hypeW / 2, 0);
     hypeGrad.addColorStop(0, '#f59e0b');
     hypeGrad.addColorStop(1, '#ef4444');
     ctx.fillStyle = hypeGrad;
     ctx.beginPath();
-    ctx.roundRect(cx - hypeW / 2, hypeY, hypeW * hypeFrac, 3.2, 1.6);
+    ctx.rect(cx - hypeW / 2, hypeY, hypeW * hypeFrac, 3.2);
     ctx.fill();
 
     // Sleek ultra-thin translucent bottom control hint so 88%+ of frame belongs to the brawl!
@@ -19668,7 +19393,7 @@ window.E3D = E3D;
       ctx.strokeStyle = 'rgba(148, 163, 184, 0.20)';
       ctx.lineWidth = 1.0;
       ctx.beginPath();
-      ctx.roundRect((viewW - gw) / 2, viewH - 24, gw, 17, 5);
+      ctx.rect((viewW - gw) / 2, viewH - 24, gw, 17);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = 'rgba(226, 232, 240, 0.86)';
@@ -19695,29 +19420,29 @@ window.E3D = E3D;
     ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
     ctx.lineWidth = 1.1;
     ctx.beginPath();
-    ctx.roundRect(x - 5, y - 2, w + 10, panelH, 6.5);
+    ctx.rect(x - 5, y - 2, w + 10, panelH);
     ctx.fill();
     ctx.stroke();
 
     ctx.fillStyle = fg.team.primary;
     ctx.beginPath();
-    ctx.roundRect(alignRight ? x + w + 1.5 : x - 5, y - 2, 3.5, panelH, 2);
+    ctx.rect(alignRight ? x + w + 1.5 : x - 5, y - 2, 3.5, panelH);
     ctx.fill();
 
     const badgeW = compact ? 25 : 31;
     const badgeX = alignRight ? x + w - badgeW : x;
     ctx.fillStyle = fg.team.primary;
     ctx.beginPath();
-    ctx.roundRect(badgeX, y + 1, badgeW, compact ? 10 : 12, 3);
+    ctx.rect(badgeX, y + 1, badgeW, compact ? 10 : 12);
     ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = `900 ${compact ? 7.5 : 8.5}px system-ui, sans-serif`;
+    ctx.font = `900 ${compact ? 7.5 : 8.5}px ${HUD_FONT}`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(fg.team.code, badgeX + badgeW / 2, y + (compact ? 6.2 : 7.2));
 
     ctx.fillStyle = '#f8fafc';
-    ctx.font = `900 ${compact ? 9.5 : 11.5}px system-ui, sans-serif`;
+    ctx.font = `900 ${compact ? 9.5 : 11.5}px ${HUD_FONT}`;
     ctx.textAlign = alignRight ? 'right' : 'left';
     ctx.fillText(
       `${fg.skater.name} #${fg.skater.num}`,
@@ -19730,7 +19455,7 @@ window.E3D = E3D;
     ctx.strokeStyle = fg.hurtFlash > 0.2 ? '#ffffff' : '#334155';
     ctx.lineWidth = 1.2;
     ctx.beginPath();
-    ctx.roundRect(x, hpY, w, bh, 3.5);
+    ctx.rect(x, hpY, w, bh);
     ctx.fill();
     ctx.stroke();
 
@@ -19748,7 +19473,7 @@ window.E3D = E3D;
       const fillX = alignRight ? x + w - 2 - hpW : x + 2;
       ctx.fillStyle = hpGrad;
       ctx.beginPath();
-      ctx.roundRect(fillX, hpY + 1.5, hpW, bh - 3, 2);
+      ctx.rect(fillX, hpY + 1.5, hpW, bh - 3);
       ctx.fill();
       ctx.fillStyle = 'rgba(255, 255, 255, 0.24)';
       ctx.fillRect(fillX + 1, hpY + 1.8, Math.max(0, hpW - 2), (bh - 3) * 0.38);
@@ -19770,20 +19495,20 @@ window.E3D = E3D;
 
     ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
     ctx.beginPath();
-    ctx.roundRect(x, subY, halfW, subH, 1.8);
+    ctx.rect(x, subY, halfW, subH);
     ctx.fill();
     ctx.fillStyle = '#f59e0b';
     ctx.beginPath();
-    ctx.roundRect(x, subY, halfW * clamp(fg.balance / 100, 0, 1), subH, 1.8);
+    ctx.rect(x, subY, halfW * clamp(fg.balance / 100, 0, 1), subH);
     ctx.fill();
 
     ctx.fillStyle = 'rgba(30, 41, 59, 0.9)';
     ctx.beginPath();
-    ctx.roundRect(x + halfW + 8, subY, halfW, subH, 1.8);
+    ctx.rect(x + halfW + 8, subY, halfW, subH);
     ctx.fill();
     ctx.fillStyle = '#38bdf8';
     ctx.beginPath();
-    ctx.roundRect(x + halfW + 8, subY, halfW * clamp(fg.stamina / 100, 0, 1), subH, 1.8);
+    ctx.rect(x + halfW + 8, subY, halfW * clamp(fg.stamina / 100, 0, 1), subH);
     ctx.fill();
 
     if (fg.counterWindow > 0) {
@@ -19794,11 +19519,11 @@ window.E3D = E3D;
       ctx.strokeStyle = '#7dd3fc';
       ctx.lineWidth = 1.3;
       ctx.beginPath();
-      ctx.roundRect(cx, cy, cw, compact ? 13 : 15, 4);
+      ctx.rect(cx, cy, cw, compact ? 13 : 15);
       ctx.fill();
       ctx.stroke();
       ctx.fillStyle = '#ffffff';
-      ctx.font = `900 ${compact ? 8 : 9.5}px system-ui, sans-serif`;
+      ctx.font = `900 ${compact ? 8 : 9.5}px ${HUD_FONT}`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText('⚡ COUNTER!', cx + cw / 2, cy + (compact ? 6.5 : 7.8));
@@ -21080,7 +20805,7 @@ window.E3D = E3D;
     }
 
     function makeRingTexture(kind) {
-      const key = `ring6:${kind}`;
+      const key = `mark7:${kind}`;
       if (texCache.has(key)) return texCache.get(key);
       const c = document.createElement('canvas');
       c.width = 256;
@@ -21088,78 +20813,31 @@ window.E3D = E3D;
       const g = c.getContext('2d');
       const cx = 128, cy = 128;
 
+      // Canvas "down" is the skater's facing direction
+      const chevron = (tipY, halfW, depth) => {
+        g.beginPath();
+        g.moveTo(cx - halfW, tipY - depth);
+        g.lineTo(cx, tipY);
+        g.lineTo(cx + halfW, tipY - depth);
+        g.stroke();
+      };
+      g.lineJoin = 'miter';
+      g.lineCap = 'butt';
       if (kind === 'p1' || kind === 'p2') {
-        const col = kind === 'p1' ? '#38bdf8' : '#f97316';
-        const glow = kind === 'p1' ? 'rgba(56, 189, 248, 0.22)' : 'rgba(249, 115, 22, 0.22)';
-        const rg = g.createRadialGradient(cx, cy, 68, cx, cy, 98);
-        rg.addColorStop(0, 'rgba(0,0,0,0)');
-        rg.addColorStop(0.55, glow);
-        rg.addColorStop(1, 'rgba(0,0,0,0)');
-        g.fillStyle = rg;
+        // The one control marker: a slim open arc on the facing side with a chevron in front of it
+        g.strokeStyle = kind === 'p1' ? '#0091ff' : '#ff6a13';
+        g.lineWidth = 9;
         g.beginPath();
-        g.arc(cx, cy, 98, 0, Math.PI * 2);
-        g.fill();
-
-        // Sleek anti-aliased NHL broadcast underfoot ring (NEVER blows out ice!)
-        g.strokeStyle = col;
-        g.lineWidth = 5.5;
-        g.beginPath();
-        g.arc(cx, cy, 80, 0, Math.PI * 2);
+        g.arc(cx, cy, 78, Math.PI * 0.16, Math.PI * 0.84);
         g.stroke();
-
-        // Crisp subtle forward direction chevron
-        g.fillStyle = col;
-        g.beginPath();
-        g.moveTo(cx, cy + 112);
-        g.lineTo(cx - 16, cy + 88);
-        g.lineTo(cx, cy + 95);
-        g.lineTo(cx + 16, cy + 88);
-        g.closePath();
-        g.fill();
+        g.lineWidth = 11;
+        chevron(cy + 118, 20, 18);
       } else if (kind === '1t') {
-        g.strokeStyle = '#facc15';
-        g.lineWidth = 7;
-        g.setLineDash([24, 16]);
-        g.beginPath();
-        g.arc(cx, cy, 84, 0, Math.PI * 2);
-        g.stroke();
-        g.setLineDash([]);
-        g.fillStyle = 'rgba(15, 23, 42, 0.84)';
-        g.strokeStyle = '#facc15';
-        g.lineWidth = 3;
-        g.beginPath();
-        g.roundRect(cx - 28, cy + 74, 56, 30, 8);
-        g.fill();
-        g.stroke();
-        g.fillStyle = '#fde047';
-        g.font = '900 20px system-ui, sans-serif';
-        g.textAlign = 'center';
-        g.textBaseline = 'middle';
-        g.fillText('1T', cx, cy + 89);
-      } else if (kind === 'fire') {
-        // Sleek translucent orange-gold underfoot ring (NEVER blinding yellow-white flash!)
-        const fg = g.createRadialGradient(cx, cy, 66, cx, cy, 108);
-        fg.addColorStop(0, 'rgba(249, 115, 22, 0)');
-        fg.addColorStop(0.50, 'rgba(249, 115, 22, 0.42)');
-        fg.addColorStop(0.78, 'rgba(251, 146, 60, 0.24)');
-        fg.addColorStop(1, 'rgba(239, 68, 68, 0)');
-        g.fillStyle = fg;
-        g.beginPath();
-        g.arc(cx, cy, 108, 0, Math.PI * 2);
-        g.fill();
-
-        g.strokeStyle = '#f97316';
-        g.lineWidth = 5.5;
-        g.beginPath();
-        g.arc(cx, cy, 86, 0, Math.PI * 2);
-        g.stroke();
-        g.strokeStyle = 'rgba(250, 204, 21, 0.85)';
-        g.lineWidth = 2.5;
-        g.setLineDash([16, 12]);
-        g.beginPath();
-        g.arc(cx, cy, 94, 0, Math.PI * 2);
-        g.stroke();
-        g.setLineDash([]);
+        // Pass target: two small chevrons, no ring
+        g.strokeStyle = '#f5a300';
+        g.lineWidth = 10;
+        chevron(cy + 96, 20, 17);
+        chevron(cy + 116, 20, 17);
       }
 
       const tex = _setSRGB(new THREE.CanvasTexture(c));
@@ -21369,22 +21047,8 @@ window.E3D = E3D;
       return m;
     }
 
-    // Helper: attach Dual-Layer Ice Grounding (16% tapered vertical glossy reflection + razor-tight 62% contact occlusion!)
+    // Helper: attach the tight blade contact shadow under a skater
     function attachIceGrounding(parentGroup, kit, isGoalie = false, scaleMul = 1.0) {
-      const reflMat = new THREE.MeshBasicMaterial({
-        map: makeIceReflectionTexture(kit, isGoalie),
-        transparent: true,
-        opacity: 0.16,
-        depthWrite: false,
-        side: THREE.DoubleSide
-      });
-      const reflMesh = new THREE.Mesh(isGoalie ? geom.goalieRefl : geom.skaterRefl, reflMat);
-      reflMesh.rotation.x = -Math.PI * 0.5;
-      reflMesh.position.y = 0.017;
-      reflMesh.scale.set(scaleMul, scaleMul, 1);
-      reflMesh.renderOrder = 1;
-      parentGroup.add(reflMesh);
-
       const contactMat = new THREE.MeshBasicMaterial({
         map: makeContactShadowTexture(isGoalie),
         transparent: true,
@@ -21399,7 +21063,7 @@ window.E3D = E3D;
       contactMesh.renderOrder = 2;
       parentGroup.add(contactMesh);
 
-      return { reflMesh, contactMesh };
+      return { reflMesh: null, contactMesh };
     }
 
     // -----------------------------------------------------------------------
@@ -22470,11 +22134,11 @@ window.E3D = E3D;
       const homeKit = _getKit(0);
       const awayKit = _getKit(1);
 
-      // Sleek anti-aliased 38%-opacity translucent ice-plane underfoot rings (ZERO blinding washout!)
-      const ringMatP1 = new THREE.MeshBasicMaterial({ map: makeRingTexture('p1'), transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide });
-      const ringMatP2 = new THREE.MeshBasicMaterial({ map: makeRingTexture('p2'), transparent: true, opacity: 0.38, depthWrite: false, side: THREE.DoubleSide });
-      const ringMat1T = new THREE.MeshBasicMaterial({ map: makeRingTexture('1t'), transparent: true, opacity: 0.58, depthWrite: false, side: THREE.DoubleSide });
-      const ringMatFire = new THREE.MeshBasicMaterial({ map: makeRingTexture('fire'), transparent: true, opacity: 0.38, blending: THREE.NormalBlending, depthWrite: false, side: THREE.DoubleSide });
+      // Flat ice markers: one for the user's skater, one for a live pass target
+      const markMat = (kind) => new THREE.MeshBasicMaterial({ map: makeRingTexture(kind), transparent: true, opacity: 0.95, depthWrite: false, side: THREE.DoubleSide, toneMapped: false });
+      const ringMatP1 = markMat('p1');
+      const ringMatP2 = markMat('p2');
+      const ringMat1T = markMat('1t');
 
       for (let i = 0; i < state.skaters.length; i++) {
         const s = state.skaters[i];
@@ -22505,14 +22169,6 @@ window.E3D = E3D;
         r1T.renderOrder = 3;
         E3D.entitiesGroup.add(r1T);
         rig.ring1T = r1T;
-
-        const rFire = new THREE.Mesh(geom.ringPlane, ringMatFire);
-        rFire.rotation.x = -Math.PI * 0.5;
-        rFire.position.y = 0.038;
-        rFire.visible = false;
-        rFire.renderOrder = 3;
-        E3D.entitiesGroup.add(rFire);
-        rig.ringFire = rFire;
 
         mgr.skaterRigs.push(rig);
       }
@@ -22646,7 +22302,7 @@ window.E3D = E3D;
       // Crisp dark ice contact shadow right under dropped glove
       const gShad = new THREE.Mesh(
         new THREE.CircleGeometry(0.46, 16),
-        new THREE.MeshBasicMaterial({ color: 0x030816, transparent: true, opacity: 0.54, depthWrite: false })
+        new THREE.MeshBasicMaterial({ color: 0x030816, transparent: true, opacity: 0.16, depthWrite: false })
       );
       gShad.rotation.x = -Math.PI * 0.5;
       gShad.scale.set(1.0, 1.25, 1);
@@ -22948,7 +22604,7 @@ window.E3D = E3D;
 
         const hShad = new THREE.Mesh(
           new THREE.CircleGeometry(0.36, 16),
-          new THREE.MeshBasicMaterial({ color: 0x030816, transparent: true, opacity: 0.54, depthWrite: false })
+          new THREE.MeshBasicMaterial({ color: 0x030816, transparent: true, opacity: 0.16, depthWrite: false })
         );
         hShad.rotation.x = -Math.PI * 0.5;
         hShad.position.y = 0.016;
@@ -23129,7 +22785,6 @@ window.E3D = E3D;
           if (rig.contactMesh) rig.contactMesh.visible = false;
           rig.ringCtrl.visible = false;
           rig.ring1T.visible = false;
-          rig.ringFire.visible = false;
           continue;
         }
         rig.root.visible = true;
@@ -23160,6 +22815,7 @@ window.E3D = E3D;
         }
         const airY = Math.max(0, (s.airZ || 0) * 0.06);
         rig.root.position.set(sx, airY, sz);
+        rig.root.scale.setScalar(viewW < viewH ? 1.5 : 1.2); // keep skaters readable from the taller phone camera
 
         // Smooth athletic heading rotation
         const ang = s.facing != null ? s.facing : (s.angle || 0);
@@ -23318,26 +22974,21 @@ window.E3D = E3D;
         if (isCtrl) {
           rig.ringCtrl.position.set(sx, 0.032, sz);
           rig.ringCtrl.rotation.z = rig.smoothYaw;
-          const sc = 1.0 + Math.sin(now * 0.008) * 0.04;
+          const sc = viewW < viewH ? 2.1 : 1.65;
           rig.ringCtrl.scale.set(sc, sc, 1);
         }
 
-        const show1T = !isReplay && state.phase === 'LIVE' && (s.oneTimerReady || (baseS && (baseS.oneTimerWindow || 0) > 0) || (baseS && baseS.id === passTargetId));
+        const show1T = !isReplay && !isCtrl && state.phase === 'LIVE' && (s.oneTimerReady || (baseS && (baseS.oneTimerWindow || 0) > 0) || (baseS && baseS.id === passTargetId));
         rig.ring1T.visible = show1T;
         if (show1T) {
           rig.ring1T.position.set(sx, 0.036, sz);
-          rig.ring1T.rotation.z = now * 0.0022;
-          const pSc = 1.06 + Math.sin(now * 0.011) * 0.09;
+          rig.ring1T.rotation.z = rig.smoothYaw;
+          const pSc = viewW < viewH ? 1.9 : 1.5;
           rig.ring1T.scale.set(pSc, pSc, 1);
         }
 
         const isHot = !!(s.onFire || (s.onFireTimer || 0) > 0);
-        rig.ringFire.visible = isHot;
         if (isHot) {
-          rig.ringFire.position.set(sx, 0.04, sz);
-          rig.ringFire.rotation.z = -now * 0.0045;
-          const fSc = 1.15 + Math.sin(now * 0.014) * 0.10;
-          rig.ringFire.scale.set(fSc, fSc, 1);
           if (Math.random() < dt * 26) {
             const ea = Math.random() * Math.PI * 2;
             mgr.embers.push({
@@ -23900,7 +23551,7 @@ window.E3D = E3D;
           if (hShad) {
             hShad.visible = true;
             hShad.position.set(hx, 0.016, hz);
-            hShad.material.opacity = clamp(0.54 * (1 - (hy - 0.21) * 0.35), 0.14, 0.54);
+            hShad.material.opacity = clamp(0.16 * (1 - (hy - 0.21) * 0.35), 0.05, 0.16);
           }
         }
 
@@ -24270,7 +23921,13 @@ window.E3D = E3D;
   // =========================================================================
   // 12 BESPOKE GEOMETRIC VECTOR TEAM CRESTS (NO PLACEHOLDER LETTER CIRCLES!)
   // =========================================================================
-  function drawTeamCrestBadge(a, b, c, d) {
+  // Plate behind a flat crest. ANA and PHI emblems match their primary orange, so they sit on black.
+  function crestPlate(team) { return team.code === 'ANA' || team.code === 'PHI' ? '#1a1d24' : team.primary; }
+
+  // Pass opts.flat for the emblem alone (no medallion), opts.ctx to draw onto another canvas
+  function drawTeamCrestBadge(a, b, c, d, opts = {}) {
+    const ctx = opts.ctx || canvas.getContext('2d');
+    const flat = !!opts.flat;
     // Support both (cx, cy, r, team) and (team, cx, cy, r) safely
     let cx, cy, r, team;
     if (a && typeof a === 'object') {
@@ -24283,6 +23940,7 @@ window.E3D = E3D;
     const code = (team.code || '').toUpperCase();
     ctx.save();
 
+    if (!flat) {
     // Outer metallic bezel ring
     const ringGrad = ctx.createLinearGradient(cx - r, cy - r, cx + r, cy + r);
     ringGrad.addColorStop(0, '#f8fafc');
@@ -24291,17 +23949,23 @@ window.E3D = E3D;
     ctx.fillStyle = ringGrad;
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.fill();
 
+    }
+
     // Inner dark-rimmed shield medallion fill
-    const innerR = r - 1.5;
+    const innerR = flat ? r : r - 1.5;
+    if (!flat) {
     const fillGrad = ctx.createRadialGradient(cx - innerR * 0.25, cy - innerR * 0.3, innerR * 0.08, cx, cy, innerR);
     fillGrad.addColorStop(0, team.primary);
     fillGrad.addColorStop(1, team.dark || '#090d16');
     ctx.fillStyle = fillGrad;
     ctx.beginPath(); ctx.arc(cx, cy, innerR, 0, Math.PI * 2); ctx.fill();
+    }
 
     // Clipped normalized vector emblem space: [-1, 1] scaled by innerR
     ctx.save();
-    ctx.beginPath(); ctx.arc(cx, cy, innerR - 0.2, 0, Math.PI * 2); ctx.clip();
+    ctx.beginPath();
+    if (flat) ctx.rect(cx - innerR, cy - innerR, innerR * 2, innerR * 2); else ctx.arc(cx, cy, innerR - 0.2, 0, Math.PI * 2);
+    ctx.clip();
     ctx.translate(cx, cy);
     ctx.scale(innerR, innerR);
 
@@ -24342,7 +24006,7 @@ window.E3D = E3D;
     } else if (code === 'LAK') {
       // LAK: Sharp 3-point Royal Crown crest (black / silver / royal purple)
       ctx.fillStyle = '#090d16';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Regal purple inner crown chevron glow
       ctx.fillStyle = '#a855f7';
@@ -24383,7 +24047,7 @@ window.E3D = E3D;
     } else if (code === 'SJS') {
       // SJS: Fierce Shark Fin triangle in teal / orange / obsidian
       ctx.fillStyle = '#00565d';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Vivid orange apex triangle behind fin
       ctx.fillStyle = '#f97316';
@@ -24419,7 +24083,7 @@ window.E3D = E3D;
     } else if (code === 'SEA') {
       // SEA: Stylized S-Tentacle Anchor emblem in deep navy / ice-cyan / crimson eye
       ctx.fillStyle = '#001628';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Bold S-tentacle ribbon
       ctx.strokeStyle = '#68A2B9';
@@ -24445,7 +24109,7 @@ window.E3D = E3D;
     } else if (code === 'ANA') {
       // ANA: Webbed Duck-Foot / D-shield in orange / gold / black
       ctx.fillStyle = '#111827';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Outer metallic gold shield contour
       ctx.fillStyle = '#B9975B';
@@ -24479,7 +24143,7 @@ window.E3D = E3D;
     } else if (code === 'EDM') {
       // EDM: Gleaming Oil Drop over orange & royal blue shield
       ctx.fillStyle = '#041E42';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Bold vibrant orange ring accent
       ctx.strokeStyle = '#FF4C00';
@@ -24506,7 +24170,7 @@ window.E3D = E3D;
     } else if (code === 'DET') {
       // DET: Winged Wheel emblem in crimson red / crisp white
       ctx.fillStyle = '#be123c';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Sweeping aerodynamic wing blades extending left/up
       ctx.fillStyle = '#ffffff';
@@ -24536,7 +24200,7 @@ window.E3D = E3D;
     } else if (code === 'BOS') {
       // BOS: Iconic Spoked-B wheel in gold / black
       ctx.fillStyle = '#111827';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // 8 Gold Spokes
       ctx.strokeStyle = '#f59e0b';
@@ -24575,7 +24239,7 @@ window.E3D = E3D;
     } else if (code === 'TOR') {
       // TOR: Crisp Maple Leaf silhouette in royal blue & pure white
       ctx.fillStyle = '#1d4ed8';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       ctx.fillStyle = '#ffffff';
       ctx.beginPath();
@@ -24606,7 +24270,7 @@ window.E3D = E3D;
     } else if (code === 'PHI') {
       // PHI: Winged-P chevron emblem in Flyers orange / black / white
       ctx.fillStyle = '#0f172a';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Trailing speed feathers to the right
       ctx.fillStyle = '#ea580c';
@@ -24631,7 +24295,7 @@ window.E3D = E3D;
     } else if (code === 'VGK') {
       // VGK: Knight Helmet visor shield in brushed steel & metallic gold
       ctx.fillStyle = '#1e293b';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Sculpted shield crest
       ctx.fillStyle = '#b45309';
@@ -24670,7 +24334,7 @@ window.E3D = E3D;
     } else if (code === 'MTL') {
       // MTL: Classic CH oval crest in crimson red / royal blue / white
       ctx.fillStyle = '#dc2626';
-      ctx.fillRect(-1, -1, 2, 2);
+      if (!flat) ctx.fillRect(-1, -1, 2, 2);
 
       // Royal blue center belt
       ctx.fillStyle = '#1d4ed8';
@@ -24706,6 +24370,7 @@ window.E3D = E3D;
     }
     ctx.restore();
 
+    if (flat) { ctx.restore(); return; }
     // Top specular glass highlight arc
     ctx.strokeStyle = 'rgba(255, 255, 255, 0.38)';
     ctx.lineWidth = 1;
@@ -24849,7 +24514,7 @@ window.E3D = E3D;
     if (!rawText) return;
     const up = rawText.toUpperCase();
     const home = TEAMS[state.homeTeamIdx], away = TEAMS[state.awayTeamIdx];
-    let tag = 'NHL EDGE LIVE';
+    let tag = 'LIVE';
     let accent = rawColor || '#38bdf8';
     let statVal = '';
     let statLbl = '';
@@ -24893,7 +24558,7 @@ window.E3D = E3D;
       accent = '#facc15';
       duration = 3.5;
     } else if (up.includes('VS') && up.includes('ATTACK')) {
-      tag = state.cup && state.cup.active ? (state.cup.round === 2 ? 'CUP FINAL' : 'CUP PLAYOFFS') : 'BROADCAST LIVE';
+      tag = state.cup && state.cup.active ? (state.cup.round === 2 ? 'CUP FINAL' : 'CUP PLAYOFFS') : 'MATCHUP';
       accent = '#38bdf8';
       duration = 2.0;
     } else if (up.includes('ONE-TIMER') || up.includes('TOE-DRAG') || up.includes('SAUCER') || up.includes('DANGLES')) {
@@ -25017,7 +24682,7 @@ window.E3D = E3D;
     if (hudAnim.chyronTimer > 0) {
       hudAnim.chyronTimer = Math.max(0, hudAnim.chyronTimer - rawDt);
       // Auto-fade generic BROADCAST LIVE matchup lower-third promptly once active play has shots/hits
-      if (hudAnim.chyronTag === 'BROADCAST LIVE' && state.phase === 'LIVE' && ((state.shots[0] + state.shots[1]) > 0 || (state.hits[0] + state.hits[1]) > 0)) {
+      if (hudAnim.chyronTag === 'MATCHUP' && state.phase === 'LIVE' && ((state.shots[0] + state.shots[1]) > 0 || (state.hits[0] + state.hits[1]) > 0)) {
         hudAnim.chyronTimer = Math.min(hudAnim.chyronTimer, 0.32);
       }
     }
@@ -25091,11 +24756,6 @@ window.E3D = E3D;
       if (cardShooter) return cardShooter;
     }
     if (state.puck && state.puck.owner && !state.puck.owner.inPenaltyBox) return state.puck.owner;
-    // Keep tracking user-controlled skater during active play when puck is loose
-    if (state.phase === 'LIVE' && state.skaters) {
-      const ctrl = state.skaters.find(s => s.id === state.controlled[0] && !s.inPenaltyBox);
-      if (ctrl) return ctrl;
-    }
     return null;
   }
 
@@ -25202,182 +24862,55 @@ window.E3D = E3D;
   }
 
   // =========================================================================
-  // CRISP RECTANGULAR GLASSMORPHIC ICE RADAR (RAZOR-CLEAN CORNER DOCK!)
+  // MINI RINK (landscape only: the portrait camera already shows the full rink width)
   // =========================================================================
   function getMiniRadarRect() {
     const isPortrait = viewH > viewW || viewW < 640;
-    const rw = isPortrait ? 48 : 76;
-    const rh = isPortrait ? 78 : 126;
-    const dockPad = isPortrait ? 4 : 6;
-    const headerH = isPortrait ? 12 : 15;
-    const dockW = rw + dockPad * 2;
-    const dockH = rh + dockPad * 2 + headerH;
-    const dockX = viewW - dockW - (isPortrait ? 8 : 14);
-    const dockY = isPortrait ? 66 : viewH - dockH - 14;
-    return { isPortrait, rw, rh, dockPad, headerH, dockX, dockY, dockW, dockH, rx: dockX + dockPad, ry: dockY + headerH + dockPad - 1 };
+    if (isPortrait) return { isPortrait, rw: 0, rh: 0, dockX: viewW - 10, dockY: 0, dockW: 0, dockH: 0, rx: 0, ry: 0 };
+    const touchOn = !document.getElementById('touchLayer').classList.contains('hidden');
+    const rh = touchOn ? 84 : 112, rw = Math.round(rh * RINK.w / RINK.h);
+    const pad = 6;
+    const dockW = rw + pad * 2, dockH = rh + pad * 2;
+    const dockX = viewW - dockW - 14;
+    const dockY = touchOn ? 54 : viewH - dockH - 14; // stay clear of the thumb buttons
+    return { isPortrait, rw, rh, dockX, dockY, dockW, dockH, rx: dockX + pad, ry: dockY + pad };
   }
 
   function renderMiniRadar() {
     if (state.screen !== 'PLAYING') return;
     if (state.phase && state.phase.startsWith('FIGHT')) return;
-    const { isPortrait, rw, rh, headerH, dockX, dockY, dockW, dockH, rx, ry } = getMiniRadarRect();
-    const sx = rw / RINK.w, sy = rh / RINK.h;
-    const cardRadius = 9;
-    const cornerR = isPortrait ? 10 : 14;
+    const { isPortrait, rw, rh, dockX, dockY, dockW, dockH, rx, ry } = getMiniRadarRect();
+    if (isPortrait) return;
+    const px = (wx) => rx + (wx - RINK.x) / RINK.w * rw;
+    const py = (wy) => ry + (wy - RINK.y) / RINK.h * rh;
 
     ctx.save();
+    ctx.fillStyle = 'rgba(8, 12, 20, 0.78)';
+    ctx.fillRect(dockX, dockY, dockW, dockH);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.30)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, 9); ctx.stroke();
+    const line = (wy, color) => { ctx.fillStyle = color; ctx.fillRect(rx + 1, Math.round(py(wy)), rw - 2, 1); };
+    line(RINK.goalLineT, '#ff5a5f'); line(RINK.goalLineB, '#ff5a5f');
+    line(RINK.blueT, '#4da3ff'); line(RINK.blueB, '#4da3ff');
+    line(RINK.cy, 'rgba(255, 90, 95, 0.7)');
 
-    // 1. Sleek, low-profile translucent frosted-glass rink overlay (NEVER heavy opaque black!)
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.28)';
-    ctx.shadowBlur = 10;
-    ctx.shadowOffsetY = 2;
-    const cardGrad = ctx.createLinearGradient(dockX, dockY, dockX, dockY + dockH);
-    cardGrad.addColorStop(0, 'rgba(10, 18, 34, 0.50)');
-    cardGrad.addColorStop(1, 'rgba(8, 14, 26, 0.56)');
-    ctx.fillStyle = cardGrad;
-    ctx.beginPath();
-    ctx.roundRect(dockX, dockY, dockW, dockH, cardRadius);
-    ctx.fill();
-    ctx.restore();
-
-    // Crisp bright frosted hairline border + clean top specular catchlight
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.44)';
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.roundRect(dockX + 0.5, dockY + 0.5, dockW - 1, dockH - 1, cardRadius);
-    ctx.stroke();
-
-    const topCatch = ctx.createLinearGradient(dockX + 8, dockY, dockX + dockW - 8, dockY);
-    topCatch.addColorStop(0, 'rgba(255, 255, 255, 0)');
-    topCatch.addColorStop(0.5, 'rgba(248, 250, 252, 0.58)');
-    topCatch.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = topCatch;
-    ctx.fillRect(dockX + 8, dockY + 1, dockW - 16, 1);
-
-    // 2. Crisp legible ICE RADAR header with glowing live cyan telemetry dot
-    const dotX = rx + (isPortrait ? 4 : 4.5);
-    const dotY = dockY + headerH * 0.56;
-    const dotGlow = ctx.createRadialGradient(dotX, dotY, 0.5, dotX, dotY, 5.2);
-    dotGlow.addColorStop(0, 'rgba(56, 189, 248, 0.95)');
-    dotGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
-    ctx.fillStyle = dotGlow;
-    ctx.beginPath(); ctx.arc(dotX, dotY, 5.2, 0, Math.PI * 2); ctx.fill();
-
-    ctx.fillStyle = '#38bdf8';
-    ctx.beginPath();
-    ctx.arc(dotX, dotY, isPortrait ? 1.7 : 2.1, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.save();
-    ctx.shadowColor = 'rgba(2, 6, 18, 0.85)';
-    ctx.shadowBlur = 3;
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = `900 ${isPortrait ? 6.8 : 8.2}px system-ui, -apple-system, sans-serif`;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(isPortrait ? 'RADAR' : 'ICE RADAR', rx + (isPortrait ? 9 : 11), dockY + headerH * 0.58);
-    ctx.restore();
-
-    // Subtle frosted header separator hairline
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.28)';
-    ctx.fillRect(dockX + 6, dockY + headerH + 1.5, dockW - 12, 0.8);
-
-    // 3. Sheer translucent frosted tactical ice sheet (keeps overall overlay light & airy!)
-    const rinkGrad = ctx.createLinearGradient(rx, ry, rx, ry + rh);
-    rinkGrad.addColorStop(0, 'rgba(15, 32, 60, 0.16)');
-    rinkGrad.addColorStop(0.5, 'rgba(26, 54, 96, 0.10)');
-    rinkGrad.addColorStop(1, 'rgba(15, 32, 60, 0.16)');
-    ctx.fillStyle = rinkGrad;
-    ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, cornerR); ctx.fill();
-
-    // Inner clipped crisp bright hairline rink markings
-    ctx.save();
-    ctx.beginPath(); ctx.roundRect(rx + 0.5, ry + 0.5, rw - 1, rh - 1, cornerR - 0.5); ctx.clip();
-
-    // Goal lines & creases
-    const gTopY = ry + ((RINK.goalLineT || (RINK.y + 165)) - RINK.y) * sy;
-    const gBotY = ry + ((RINK.goalLineB || (RINK.y + RINK.h - 165)) - RINK.y) * sy;
-    ctx.strokeStyle = 'rgba(252, 129, 129, 0.92)';
-    ctx.lineWidth = 1.15;
-    ctx.beginPath();
-    ctx.moveTo(rx + 2.5, gTopY); ctx.lineTo(rx + rw - 2.5, gTopY);
-    ctx.moveTo(rx + 2.5, gBotY); ctx.lineTo(rx + rw - 2.5, gBotY);
-    ctx.stroke();
-
-    ctx.fillStyle = 'rgba(56, 189, 248, 0.48)';
-    ctx.strokeStyle = 'rgba(224, 242, 254, 0.65)';
-    ctx.lineWidth = 0.8;
-    ctx.beginPath(); ctx.arc(rx + rw / 2, gTopY, isPortrait ? 5.2 : 7.0, 0, Math.PI); ctx.fill(); ctx.stroke();
-    ctx.beginPath(); ctx.arc(rx + rw / 2, gBotY, isPortrait ? 5.2 : 7.0, Math.PI, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // Crisp bright blue lines
-    ctx.strokeStyle = 'rgba(96, 195, 255, 0.96)';
-    ctx.lineWidth = 1.25;
-    ctx.beginPath();
-    ctx.moveTo(rx + 1.5, ry + (RINK.blueT - RINK.y) * sy); ctx.lineTo(rx + rw - 1.5, ry + (RINK.blueT - RINK.y) * sy);
-    ctx.moveTo(rx + 1.5, ry + (RINK.blueB - RINK.y) * sy); ctx.lineTo(rx + rw - 1.5, ry + (RINK.blueB - RINK.y) * sy);
-    ctx.stroke();
-
-    // Center red line & bright faceoff circle
-    ctx.strokeStyle = 'rgba(248, 113, 113, 0.92)';
-    ctx.lineWidth = 1.15;
-    ctx.beginPath(); ctx.moveTo(rx + 1.5, ry + rh / 2); ctx.lineTo(rx + rw - 1.5, ry + rh / 2); ctx.stroke();
-    ctx.strokeStyle = 'rgba(240, 249, 255, 0.82)';
-    ctx.lineWidth = 1.1;
-    ctx.beginPath(); ctx.arc(rx + rw / 2, ry + rh / 2, isPortrait ? 8 : 11, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-
-    // Crisp bright hairline rink perimeter
-    ctx.strokeStyle = 'rgba(240, 249, 255, 0.82)';
-    ctx.lineWidth = 1.2;
-    ctx.beginPath(); ctx.roundRect(rx, ry, rw, rh, cornerR); ctx.stroke();
-
-    // Glowing high-visibility team skater pips
     for (const s of state.skaters) {
       if (s.inPenaltyBox) continue;
-      const px = rx + (s.x - RINK.x) * sx, py = ry + (s.y - RINK.y) * sy;
       const isCtrl = s.id === state.controlled[0];
-      const tm = TEAMS[s.team === 0 ? state.homeTeamIdx : state.awayTeamIdx];
-      const pipCol = teamAccentColor(tm);
-
-      // Luminous team-colored halo for instant glass legibility
-      const haloR = isCtrl ? (isPortrait ? 8.2 : 9.8) : (isPortrait ? 5.2 : 6.4);
-      const pipGlow = ctx.createRadialGradient(px, py, 0.8, px, py, haloR);
-      pipGlow.addColorStop(0, hexToRgba(isCtrl ? '#38bdf8' : pipCol, isCtrl ? 0.82 : 0.56));
-      pipGlow.addColorStop(1, hexToRgba(isCtrl ? '#38bdf8' : pipCol, 0));
-      ctx.fillStyle = pipGlow;
-      ctx.beginPath(); ctx.arc(px, py, haloR, 0, Math.PI * 2); ctx.fill();
-
-      if (isCtrl) {
-        ctx.strokeStyle = '#7dd3fc';
-        ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.arc(px, py, isPortrait ? 4.8 : 5.8, 0, Math.PI * 2); ctx.stroke();
-      }
-      ctx.fillStyle = pipCol;
-      ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = isCtrl ? 1.4 : 1.15;
-      ctx.beginPath(); ctx.arc(px, py, isCtrl ? (isPortrait ? 3.1 : 3.8) : (isPortrait ? 2.5 : 3.1), 0, Math.PI * 2);
-      ctx.fill(); ctx.stroke();
+      const size = isCtrl ? 7 : 5;
+      ctx.fillStyle = isCtrl ? '#0091ff' : s.team === 0 ? '#ffffff' : '#ff8a3d';
+      ctx.fillRect(px(s.x) - size / 2, py(s.y) - size / 2, size, size);
     }
-
-    // High-contrast glowing puck beacon
     if (state.puck) {
-      const pkx = rx + (state.puck.x - RINK.x) * sx, pky = ry + (state.puck.y - RINK.y) * sy;
-      const glow = ctx.createRadialGradient(pkx, pky, 0.6, pkx, pky, 10.0);
-      glow.addColorStop(0, 'rgba(255, 255, 255, 1)');
-      glow.addColorStop(0.45, 'rgba(250, 204, 21, 0.96)');
-      glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
-      ctx.fillStyle = glow;
-      ctx.beginPath(); ctx.arc(pkx, pky, 10.0, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#ffffff';
-      ctx.strokeStyle = 'rgba(2, 6, 23, 0.85)';
-      ctx.lineWidth = 1.0;
-      ctx.beginPath(); ctx.arc(pkx, pky, 2.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = '#ffd60a';
+      ctx.beginPath(); ctx.arc(px(state.puck.x), py(state.puck.y), 2.4, 0, Math.PI * 2); ctx.fill();
     }
     ctx.restore();
   }
 
   function hasActiveMobileTopCard() {
+    if (viewH > viewW) return false; // portrait docks that card at the bottom
     return (hudAnim.shotMap.timer > 0) || (hudAnim.chyronTimer > 0 && !!hudAnim.chyronTitle);
   }
 
@@ -25389,18 +24922,14 @@ window.E3D = E3D;
     const bw = isNarrow ? Math.min(radar.dockX - 20, 232) : 330;
     const bh = 22;
     const bx = isNarrow ? 10 : Math.round((viewW - bw) / 2);
-    const by = isNarrow ? (hasActiveMobileTopCard() ? 114 : 66) : 78;
+    const by = isNarrow ? (hasActiveMobileTopCard() ? 126 : 80) : 80;
 
     ctx.save();
     ctx.globalAlpha = Math.min(1, state.rivalryPromptTimer * 2.0);
-    traceSlantedBox(bx, by, bw, bh, 7, 7);
-    const bg = ctx.createLinearGradient(bx, by, bx + bw, by);
-    bg.addColorStop(0, 'rgba(153, 27, 27, 0.92)');
-    bg.addColorStop(0.5, 'rgba(220, 38, 38, 0.94)');
-    bg.addColorStop(1, 'rgba(153, 27, 27, 0.92)');
-    ctx.fillStyle = bg; ctx.fill();
-    ctx.strokeStyle = `rgba(253, 224, 71, ${0.45 + pulse * 0.45})`;
-    ctx.lineWidth = 1.2; ctx.stroke();
+    ctx.fillStyle = '#c81e2b';
+    ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = `rgba(255, 214, 10, ${pulse})`;
+    ctx.fillRect(bx, by, 3, bh);
 
     const lbl = isNarrow ? 'RIVALRY BOILING • TAP FIGHT' : 'RIVALRY BOILING • PRESS [F] TO DROP GLOVES';
     fitFontToWidth(lbl, '900', isNarrow ? 9.5 : 10.5, 8, 'system-ui, sans-serif', bw - 20);
@@ -25486,7 +25015,7 @@ window.E3D = E3D;
     const tm = TEAMS[s.team === 0 ? state.homeTeamIdx : state.awayTeamIdx];
     const teamColor = teamAccentColor(tm);
     const nameTxt = formatPlayerTagName(s.name);
-    const posTxt = `${s.role || 'F'} #${s.num}`;
+    const posTxt = `${s.num}`;
     const rawSpeed = Math.hypot(s.vx || 0, s.vy || 0);
     const effSpeed = Math.min(rawSpeed, c.smoothSpeed || rawSpeed);
     const skateMph = rawSpeed * 0.062;
@@ -25510,7 +25039,7 @@ window.E3D = E3D;
     const hasLiveShot = liveShotMph > 0;
 
     // Restrained, authentic NHL EDGE TV broadcast trait badge (ZERO RPG buffs or cartoon emojis!)
-    let subBadge = 'QUICK RELEASE';
+    let subBadge = ''; // only shown when there is something live to say
     let badgeAccent = '#dc2626';
     if (s.onFireTimer > 0) {
       subBadge = 'HOT STREAK'; badgeAccent = '#dc2626';
@@ -25518,24 +25047,16 @@ window.E3D = E3D;
       subBadge = `${liveShotMph} MPH SHOT`; badgeAccent = '#dc2626';
     } else if (s.oneTimerWindow > 0 || s.oneTimerReady) {
       subBadge = 'ONE-TIMER'; badgeAccent = '#0ea5e9';
-    } else if (s.chargingShot) {
-      subBadge = 'QUICK RELEASE'; badgeAccent = '#dc2626';
     } else if (state.phase === 'LIVE' && rawSpeed > 250 && effSpeed > 250 && !inDogpile) {
       subBadge = `${skateMph.toFixed(1)} MPH BURST`; badgeAccent = '#0ea5e9';
-    } else if ((s.shotStat || 1) >= 1.10) {
-      subBadge = 'SNIPER'; badgeAccent = '#dc2626';
-    } else if ((s.hitStat || 1) >= 1.12) {
-      subBadge = 'ENFORCER'; badgeAccent = '#d97706';
-    } else {
-      subBadge = 'QUICK RELEASE'; badgeAccent = '#dc2626';
     }
 
     const plateH = isCompact ? 18 : 21;
-    const subH = isCompact ? 12 : 13.5;
-    const iconW = isCompact ? 19 : 22;
-    const fontName = `900 ${isCompact ? 9 : 10.5}px system-ui, -apple-system, sans-serif`;
-    const fontPos = `900 ${isCompact ? 8.5 : 10}px ui-monospace, SFMono-Regular, monospace`;
-    const fontSub = `900 ${isCompact ? 7.2 : 8.2}px system-ui, -apple-system, sans-serif`;
+    const subH = !subBadge ? 0 : isCompact ? 14 : 16;
+    const iconW = 4;
+    const fontName = `800 ${isCompact ? 11 : 13}px ${HUD_FONT}`;
+    const fontPos = `600 ${isCompact ? 11 : 13}px ${HUD_FONT}`;
+    const fontSub = `800 ${isCompact ? 9.5 : 11}px ${HUD_FONT}`;
 
     ctx.save();
     ctx.font = fontName;
@@ -25543,7 +25064,7 @@ window.E3D = E3D;
     ctx.font = fontPos;
     const posW = ctx.measureText(posTxt).width;
     ctx.font = fontSub;
-    const subW = Math.max(ctx.measureText(subBadge).width + 18, isCompact ? 66 : 82);
+    const subW = ctx.measureText(subBadge).width + 14;
 
     const nameBlockW = nameW + (isCompact ? 12 : 16);
     const posBlockW = posW + (isCompact ? 10 : 14);
@@ -25558,13 +25079,13 @@ window.E3D = E3D;
     const zScale = clamp(z, 0.62, 1.15);
     const skaterPxH = in3D ? clamp(Math.abs(feetProj.sy - headProj.sy), 28, 134) : Math.max(76, 94 * zScale);
     const skaterPxW = in3D ? clamp(skaterPxH * 0.78, 36, 94) : Math.max(66, 78 * zScale);
-    const minTop = isCompact ? (hasActiveMobileTopCard() ? 116 : 70) : 84;
+    const minTop = isCompact ? (hasActiveMobileTopCard() ? 126 : 84) : 88;
     const maxBot = isCompact ? (viewH - 220) : (viewH - 34);
     const minLeft = 14;
     const maxRight = viewW - totalW - 14;
 
     // Exact helmet/shoulder chevron anchor computed BEFORE candidate scoring!
-    const helmProj = in3D ? projectToHud(s.x, s.y, 4.05) : { sx: c.x, sy: c.y - 18 * zScale, visible: true };
+    const helmProj = in3D ? projectToHud(s.x, s.y, viewH > viewW ? 3.9 : 3.3) : { sx: c.x, sy: c.y - 18 * zScale, visible: true };
     const anchorX = helmProj.visible ? helmProj.sx : c.x;
     const anchorY = (helmProj.visible ? helmProj.sy : c.y) - (isCompact ? 3 : 5);
     const cw = isCompact ? 5.0 : 5.8;
@@ -25776,167 +25297,42 @@ window.E3D = E3D;
     const tx = Math.round(clamp(c.dispX, minLeft, Math.max(minLeft, maxRight)));
     const ty = Math.round(clamp(c.dispY, minTop, Math.max(minTop, maxBot - totalH)));
 
-    ctx.globalAlpha = c.alpha * 0.97;
+    ctx.globalAlpha = c.alpha;
 
-    // GUARANTEED CRISP HIGH-CONTRAST HAIRLINE TETHER + ANCHOR PIP FROM NEAREST CORNER TO SHOULDER CHEVRON
+    // Hairline from the tag to the skater's helmet
     const cardOnRight = (tx + totalW * 0.5) >= anchorX;
-    const attachX = cardOnRight ? (tx + 1.5) : (tx + totalW - 1.5);
-    const attachY = (tetherEndY >= ty + plateH * 0.5) ? (ty + plateH - 2) : (ty + 2.5);
-    const horizDist = Math.abs(attachX - anchorX);
-    const elbowLen = clamp(horizDist * 0.28, 5, 10);
-    const elbowX = cardOnRight ? (attachX - elbowLen) : (attachX + elbowLen);
-    const chevronColor = badgeAccent === '#dc2626' ? '#f87171' : '#38bdf8';
-
-    ctx.save();
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // Dark high-contrast casing stroke (100% legible over porcelain ice!)
-    ctx.strokeStyle = 'rgba(2, 6, 23, 0.88)';
-    ctx.lineWidth = 2.8;
+    const attachX = cardOnRight ? tx : tx + totalW;
+    const attachY = ty + plateH;
+    ctx.strokeStyle = 'rgba(8, 12, 20, 0.75)';
+    ctx.lineWidth = 1.5;
     ctx.beginPath();
-    ctx.moveTo(attachX, attachY);
-    ctx.lineTo(elbowX, attachY);
-    ctx.lineTo(anchorX, tetherEndY);
+    ctx.moveTo(tx, attachY); ctx.lineTo(tx + totalW, attachY);
+    ctx.moveTo(attachX, attachY); ctx.lineTo(anchorX, tetherEndY);
     ctx.stroke();
 
-    // Crisp pure-white inner broadcast hairline tether
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.96)';
-    ctx.lineWidth = 1.35;
-    ctx.beginPath();
-    ctx.moveTo(attachX, attachY);
-    ctx.lineTo(elbowX, attachY);
-    ctx.lineTo(anchorX, tetherEndY);
-    ctx.stroke();
-
-    // Tiny crisp anchor pip at card corner
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.92)';
-    ctx.beginPath();
-    ctx.arc(attachX, attachY, 3.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = chevronColor;
-    ctx.beginPath();
-    ctx.arc(attachX, attachY, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(attachX, attachY, 0.9, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Crisp glowing downward pointer chevron directly above the tracked skater's helmet/shoulder
-    const chevGlow = ctx.createRadialGradient(anchorX, baseY + ch * 0.4, 1, anchorX, baseY + ch * 0.4, 11);
-    chevGlow.addColorStop(0, hexToRgba(chevronColor, 0.55));
-    chevGlow.addColorStop(1, hexToRgba(chevronColor, 0));
-    ctx.fillStyle = chevGlow;
-    ctx.beginPath();
-    ctx.arc(anchorX, baseY + ch * 0.4, 11, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(anchorX - cw, baseY);
-    ctx.lineTo(anchorX + cw, baseY);
-    ctx.lineTo(anchorX, tipY);
-    ctx.closePath();
-    ctx.lineWidth = 2.4;
-    ctx.strokeStyle = 'rgba(2, 6, 23, 0.92)';
-    ctx.stroke();
-    ctx.fillStyle = chevronColor;
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(anchorX - cw * 0.52, baseY + 1.1);
-    ctx.lineTo(anchorX + cw * 0.52, baseY + 1.1);
-    ctx.lineTo(anchorX, tipY - 1.5);
-    ctx.closePath();
-    ctx.fillStyle = '#ffffff';
-    ctx.fill();
-
-    ctx.restore();
-
-    // Crisp translucent frosted-slate nameplate (EA NHL 26 Kempe style — NO muddy dark shadow!)
-    ctx.save();
-    traceSlantedBox(tx, ty, totalW, plateH, 4, 4);
-    ctx.clip();
-
-    // Left pitch-obsidian icon tile with sharp team-color edge accent
-    ctx.fillStyle = 'rgba(4, 7, 15, 0.92)';
-    ctx.fillRect(tx, ty, iconW, plateH);
+    // Flat tag: team bar | name | number
+    ctx.fillStyle = HUD_INK;
+    ctx.fillRect(tx, ty, totalW, plateH);
     ctx.fillStyle = teamColor;
-    ctx.fillRect(tx, ty, 3, plateH);
-
-    // Center translucent smoked-slate name plate
-    const nameGrad = ctx.createLinearGradient(tx + iconW, ty, tx + iconW + nameBlockW, ty + plateH);
-    nameGrad.addColorStop(0, 'rgba(30, 41, 59, 0.80)');
-    nameGrad.addColorStop(1, 'rgba(15, 23, 42, 0.84)');
-    ctx.fillStyle = nameGrad;
-    ctx.fillRect(tx + iconW, ty, nameBlockW, plateH);
-
-    // Right pitch-black position & number cap ("C #40" / "LW #6")
-    ctx.fillStyle = 'rgba(3, 7, 16, 0.92)';
-    ctx.fillRect(tx + iconW + nameBlockW, ty, posBlockW, plateH);
-
-    // Razor-thin top metallic specular edge
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
-    ctx.fillRect(tx, ty, totalW, 1);
-    ctx.restore();
-
-    // Subtle crisp outer rim
-    traceSlantedBox(tx, ty, totalW, plateH, 4, 4);
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.24)';
-    ctx.lineWidth = 0.8;
-    ctx.stroke();
-
-    // Minimalist vector NHL EDGE X-Factor emblem (mirrors EA NHL 26 Kempe geometric crimson X mark!)
-    const gx = tx + iconW * 0.56;
-    const gy = ty + plateH * 0.5;
-    const gr = isCompact ? 3.8 : 4.6;
-    ctx.save();
-    ctx.strokeStyle = badgeAccent;
-    ctx.lineWidth = isCompact ? 1.8 : 2.1;
-    ctx.lineCap = 'square';
-    ctx.beginPath();
-    ctx.moveTo(gx - gr, gy - gr * 0.82);
-    ctx.lineTo(gx + gr, gy + gr * 0.82);
-    ctx.moveTo(gx + gr, gy - gr * 0.82);
-    ctx.lineTo(gx - gr, gy + gr * 0.82);
-    ctx.stroke();
-    ctx.restore();
-
-    // Player Name
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = fontName;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(nameTxt, tx + iconW + (isCompact ? 5 : 7), ty + plateH / 2 + 0.5);
-
-    // Position & Number
+    ctx.fillRect(tx, ty, iconW, plateH);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#ffffff';
+    ctx.font = fontName;
+    ctx.fillText(nameTxt, tx + iconW + (isCompact ? 6 : 8), ty + plateH / 2 + 0.5);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
     ctx.font = fontPos;
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(posTxt, tx + iconW + nameBlockW + posBlockW / 2 - 1, ty + plateH / 2 + 0.5);
+    ctx.fillText(posTxt, tx + totalW - 7, ty + plateH / 2 + 0.5);
 
-    // Restrained Matte Obsidian Slate NHL EDGE Trait Pill + Subtle Crimson/Cyan Accent Bar
-    const subX = tx + 2;
-    const subY = ty + plateH;
-    ctx.save();
-    traceSlantedBox(subX, subY, subW, subH, 2.5, 3.5);
-    ctx.clip();
-    ctx.fillStyle = 'rgba(10, 15, 26, 0.92)';
-    ctx.fillRect(subX, subY, subW, subH);
-    // Crisp 3px left accent bar (subtle crimson / cyan broadcast indicator)
-    ctx.fillStyle = badgeAccent;
-    ctx.fillRect(subX, subY, 4.2, subH);
-    ctx.restore();
-
-    traceSlantedBox(subX, subY, subW, subH, 2.5, 3.5);
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-    ctx.lineWidth = 0.75;
-    ctx.stroke();
-
-    ctx.fillStyle = '#f8fafc';
-    ctx.font = fontSub;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(subBadge, subX + 8, subY + subH / 2 + 0.5);
-
+    if (subBadge) {
+      ctx.fillStyle = badgeAccent;
+      ctx.fillRect(tx, ty + plateH, subW, subH);
+      ctx.fillStyle = '#ffffff';
+      ctx.textAlign = 'left';
+      ctx.font = fontSub;
+      ctx.fillText(subBadge, tx + 7, ty + plateH + subH / 2 + 0.5);
+    }
     ctx.restore();
   }
 
@@ -26087,46 +25483,10 @@ window.E3D = E3D;
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // 1. SLEEK DARK OBSIDIAN BROADCAST GLASS CARD (Matches top TV scorebug, ZERO clipped cyan fog over ice!)
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.48)';
-    ctx.shadowBlur = 16;
-    ctx.shadowOffsetY = 4;
-    const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
-    cardGrad.addColorStop(0, 'rgba(11, 18, 32, 0.88)');
-    cardGrad.addColorStop(0.55, 'rgba(8, 14, 26, 0.86)');
-    cardGrad.addColorStop(1, 'rgba(5, 10, 20, 0.90)');
-    ctx.fillStyle = cardGrad;
-    ctx.beginPath();
-    ctx.roundRect(cardX, cardY, cardW, cardH, 10);
-    ctx.fill();
-    ctx.restore();
-
-    // Crisp left team-cyan NHL EDGE accent beam + frosted hairline border + top specular catchlight
-    ctx.save();
-    ctx.beginPath();
-    ctx.roundRect(cardX, cardY, cardW, cardH, 10);
-    ctx.clip();
-    const edgeBeam = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
-    edgeBeam.addColorStop(0, '#38bdf8');
-    edgeBeam.addColorStop(0.5, '#0284c7');
-    edgeBeam.addColorStop(1, '#be123c');
-    ctx.fillStyle = edgeBeam;
-    ctx.fillRect(cardX, cardY, 3.5, cardH);
-
-    const topCatch = ctx.createLinearGradient(cardX + 10, cardY, cardX + cardW - 10, cardY);
-    topCatch.addColorStop(0, 'rgba(56, 189, 248, 0.05)');
-    topCatch.addColorStop(0.5, 'rgba(224, 242, 254, 0.48)');
-    topCatch.addColorStop(1, 'rgba(56, 189, 248, 0.05)');
-    ctx.fillStyle = topCatch;
-    ctx.fillRect(cardX + 10, cardY + 0.8, cardW - 20, 1.1);
-    ctx.restore();
-
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.34)';
-    ctx.lineWidth = 1.0;
-    ctx.beginPath();
-    ctx.roundRect(cardX + 0.5, cardY + 0.5, cardW - 1, cardH - 1, 10);
-    ctx.stroke();
+    ctx.fillStyle = HUD_INK;
+    ctx.fillRect(cardX, cardY, cardW, cardH);
+    ctx.fillStyle = '#0091ff';
+    ctx.fillRect(cardX, cardY, 4, cardH);
 
     // 2. Clean 5-Zone White-Bordered Crimson/Teal Net Heatmap
     drawFiveZoneNetGraphic(leftX, netY, netW, netH, sm.zones, sm.activeZone, false);
@@ -26218,11 +25578,13 @@ window.E3D = E3D;
 
   // Mobile Compact Upper-Left Priority Card (Feathered Glass Wash — Zero Overlap with Scorebug or Radar!)
   function renderMobilePriorityBroadcastCard() {
+    if (state.bannerTimer > 0.2) return false; // the goal banner owns this slot
     const sm = hudAnim.shotMap;
     const radar = getMiniRadarRect();
-    const maxW = Math.max(176, radar.dockX - 18);
-    const cx = 10;
-    const cy = 66; // Guaranteed 7px below scorebug wing!
+    const docked = viewH > viewW; // portrait: sit above the skate zone so the far net stays visible
+    const maxW = docked ? viewW - 218 : Math.max(176, radar.dockX - 18);
+    const cx = docked ? 14 : 10;
+    const cy = docked ? viewH - 150 : 80;
 
     // Priority 1: Live Shot / Goal 5-Zone Net Telemetry Wash
     if (sm.timer > 0 && sm.mph > 0) {
@@ -26233,16 +25595,10 @@ window.E3D = E3D;
 
       ctx.save();
       ctx.globalAlpha = alpha;
-      const wash = ctx.createLinearGradient(cx, cy, cx + cw, cy);
-      wash.addColorStop(0, sm.isGoal ? 'rgba(153, 27, 27, 0.84)' : 'rgba(6, 56, 86, 0.84)');
-      wash.addColorStop(0.68, 'rgba(6, 16, 32, 0.72)');
-      wash.addColorStop(1, 'rgba(6, 16, 32, 0)');
-      ctx.fillStyle = wash;
+      ctx.fillStyle = HUD_INK;
       ctx.fillRect(cx, cy, cw, ch);
-
-      // Left glowing accent slash
-      ctx.fillStyle = sm.isGoal ? '#f87171' : '#38bdf8';
-      ctx.fillRect(cx, cy, 3, ch);
+      ctx.fillStyle = sm.isGoal ? '#e11d2e' : '#0091ff';
+      ctx.fillRect(cx, cy, 4, ch);
 
       // Left miniature 5-zone net icon
       drawFiveZoneNetGraphic(cx + 8, cy + 7, 36, 26, sm.zones, sm.activeZone, true);
@@ -26253,13 +25609,13 @@ window.E3D = E3D;
       ctx.shadowColor = 'rgba(0, 0, 0, 0.75)';
       ctx.shadowBlur = 4;
       const topLine = `${sm.mph} MPH • ${sm.zoneName}`;
-      fitFontToWidth(topLine, 'italic 900', 12, 9, 'system-ui, sans-serif', availW);
+      fitFontToWidth(topLine, 'italic 800', 15, 10, HUD_FONT, availW);
       ctx.fillStyle = '#ffffff';
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(topLine, tx, cy + 14);
 
       const botLine = `${sm.shooter}${sm.num !== '' ? ` #${sm.num}` : ''} • ${sm.tag}`;
-      fitFontToWidth(botLine, '800', 9.5, 7.5, 'system-ui, sans-serif', availW);
+      fitFontToWidth(botLine, '600', 12, 9, HUD_FONT, availW);
       ctx.fillStyle = '#bae6fd';
       ctx.fillText(botLine, tx, cy + 29);
 
@@ -26281,28 +25637,20 @@ window.E3D = E3D;
 
       ctx.save();
       ctx.globalAlpha = alpha;
-      const wash = ctx.createLinearGradient(cx + slideX, cy, cx + slideX + cw, cy);
-      wash.addColorStop(0, 'rgba(6, 13, 28, 0.84)');
-      wash.addColorStop(0.68, 'rgba(6, 13, 28, 0.66)');
-      wash.addColorStop(1, 'rgba(6, 13, 28, 0)');
-      ctx.fillStyle = wash;
+      ctx.fillStyle = HUD_INK;
       ctx.fillRect(cx + slideX, cy, cw, ch);
-
-      // Left glowing accent beam
       ctx.fillStyle = accent;
-      ctx.fillRect(cx + slideX, cy, 3, ch);
+      ctx.fillRect(cx + slideX, cy, 4, ch);
 
       // Eyebrow Tag
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-      ctx.shadowBlur = 4;
-      ctx.fillStyle = accent;
-      ctx.font = '900 8px system-ui, sans-serif';
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
+      ctx.font = `700 10.5px ${HUD_FONT}`;
       ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
       ctx.fillText(hudAnim.chyronTag, cx + slideX + 10, cy + 12);
 
       // Headline (auto-scaled, NEVER truncated with ellipsis!)
       const availW = cw - 20;
-      fitFontToWidth(hudAnim.chyronTitle, '900', 10.5, 8, 'system-ui, sans-serif', availW);
+      fitFontToWidth(hudAnim.chyronTitle, 'italic 800', 15, 10, HUD_FONT, availW);
       ctx.fillStyle = '#ffffff';
       ctx.fillText(hudAnim.chyronTitle, cx + slideX + 10, cy + 27);
       ctx.restore();
@@ -26316,70 +25664,19 @@ window.E3D = E3D;
   function renderEdgeTelemetryPill() {
     if (state.screen !== 'PLAYING') return;
     if (state.phase === 'REPLAY') {
-      if (viewW >= 640) renderEdgeShotMapCard();
+      if (viewW >= 640 && viewH >= 520) renderEdgeShotMapCard();
       else renderMobilePriorityBroadcastCard();
     }
-  }
-
-  // Crisp 3D-projected EA NHL 26 perspective cyan control ring on the ice under the user-controlled skater
-  function renderControlledSkaterIceRing() {
-    if (state.screen !== 'PLAYING') return;
-    if (state.phase !== 'LIVE' && state.phase !== 'SHOOTOUT' && state.phase !== 'FACEOFF') return;
-    const s = state.skaters && state.skaters.find(sk => sk && !sk.inPenaltyBox && sk.id === state.controlled[0]);
-    if (!s) return;
-    const rad = 26;
-    const segs = 28;
-    const pts = [];
-    for (let i = 0; i <= segs; i++) {
-      const a = (i / segs) * Math.PI * 2;
-      const p = projectToHud(s.x + Math.cos(a) * rad, s.y + Math.sin(a) * rad, 0.04);
-      if (!p || !p.visible) return;
-      pts.push(p);
-    }
-    ctx.save();
-    // Outer soft cyan broadcast glow
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.34)';
-    ctx.lineWidth = 5.0;
-    ctx.beginPath();
-    pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.sx, pt.sy) : ctx.lineTo(pt.sx, pt.sy));
-    ctx.closePath();
-    ctx.stroke();
-
-    // Crisp razor-clean NHL EDGE cyan ring
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.88)';
-    ctx.lineWidth = 1.9;
-    ctx.beginPath();
-    pts.forEach((pt, idx) => idx === 0 ? ctx.moveTo(pt.sx, pt.sy) : ctx.lineTo(pt.sx, pt.sy));
-    ctx.closePath();
-    ctx.stroke();
-
-    // Directional facing chevron pip at front edge of ring
-    const fTip = projectToHud(s.x + Math.cos(s.angle) * (rad + 10), s.y + Math.sin(s.angle) * (rad + 10), 0.04);
-    const fL = projectToHud(s.x + Math.cos(s.angle - 0.28) * (rad + 1), s.y + Math.sin(s.angle - 0.28) * (rad + 1), 0.04);
-    const fR = projectToHud(s.x + Math.cos(s.angle + 0.28) * (rad + 1), s.y + Math.sin(s.angle + 0.28) * (rad + 1), 0.04);
-    if (fTip.visible && fL.visible && fR.visible) {
-      ctx.fillStyle = '#38bdf8';
-      ctx.beginPath();
-      ctx.moveTo(fTip.sx, fTip.sy);
-      ctx.lineTo(fL.sx, fL.sy);
-      ctx.lineTo(fR.sx, fR.sy);
-      ctx.closePath();
-      ctx.fill();
-    }
-    ctx.restore();
   }
 
   // Dynamic Borderless Optically Feathered EA NHL 26 Lower-Third Event Chyron
   function renderPlayByPlayTicker() {
     if (state.screen !== 'PLAYING') return;
 
-    // 0. Crisp 3D-projected cyan perspective control ring on the ice under controlled skater
-    renderControlledSkaterIceRing();
-
     // 1. Render Collision-Aware Floating On-Ice Player Telemetry Callout
     renderEdgePlayerCallout();
 
-    const isCompact = viewW < 640;
+    const isCompact = viewW < 640 || viewH < 520; // includes phones held sideways
 
     // 2. Mobile (< 640px): Strict Priority Mutex in Upper-Left Slot (ZERO overlap!)
     if (isCompact) {
@@ -26401,109 +25698,47 @@ window.E3D = E3D;
     const slideOffset = (1 - easeIn) * -32 + (1 - exitT) * -20;
     const accent = hudAnim.chyronAccent || '#38bdf8';
 
-    const hasStat = !!hudAnim.chyronStatVal;
-    const statBoxW = hasStat ? 74 : 0;
-    const bandH = 54;
-
-    // Dynamically measure headline & subline so every headline fits with ZERO truncation!
+    // Flat lower third: accent edge | optional stat block | tag over headline
+    const stat = hudAnim.chyronStatVal ? String(hudAnim.chyronStatVal) : '';
+    const bandH = 52;
     ctx.save();
-    ctx.font = 'italic 900 14px system-ui, sans-serif';
-    const rawHeadW = ctx.measureText(hudAnim.chyronTitle).width;
-    ctx.font = '700 10.5px system-ui, sans-serif';
-    const rawSubW = ctx.measureText(hudAnim.chyronSub).width;
-    const neededW = 28 + statBoxW + Math.max(rawHeadW, rawSubW) + 56;
+    ctx.font = `italic 800 19px ${HUD_FONT}`;
+    const headW = ctx.measureText(hudAnim.chyronTitle).width;
+    const statW = stat ? 74 : 0;
     const radar = getMiniRadarRect();
-    const maxSafeW = Math.min(radar.dockX - 36, 540);
-    const bandW = clamp(neededW, hasStat ? 340 : 290, maxSafeW);
+    const touchOn = !document.getElementById('touchLayer').classList.contains('hidden');
+    const maxW = Math.min(radar.dockX - 36, 520);
+    const bandW = clamp(statW + headW + 40, 220, maxW);
     const baseX = 20 + slideOffset;
-    const baseY = viewH - bandH - 18;
-
+    const baseY = touchOn ? 54 : viewH - bandH - 18; // above the thumbstick on touch screens
     ctx.globalAlpha = alpha;
 
-    // 1. Crisp dark-glass horizontal broadcast ribbon (ZERO colored corner haze bleeding onto the ice!)
-    const ribbonGrad = ctx.createLinearGradient(baseX, baseY, baseX + bandW, baseY);
-    ribbonGrad.addColorStop(0, 'rgba(5, 11, 23, 0.88)');
-    ribbonGrad.addColorStop(0.62, 'rgba(8, 17, 34, 0.74)');
-    ribbonGrad.addColorStop(0.86, 'rgba(8, 17, 34, 0.34)');
-    ribbonGrad.addColorStop(1, 'rgba(8, 17, 34, 0)');
-    ctx.fillStyle = ribbonGrad;
+    ctx.fillStyle = HUD_INK;
     ctx.fillRect(baseX, baseY, bandW, bandH);
-
-    // Subtle animated light sheen sweep on entrance
-    if (elapsed < 0.65) {
-      ctx.save();
-      ctx.beginPath(); ctx.rect(baseX, baseY, bandW, bandH); ctx.clip();
-      const sweepP = elapsed / 0.65;
-      const sx = baseX - 50 + sweepP * (bandW + 100);
-      const sweepG = ctx.createLinearGradient(sx - 36, baseY, sx + 36, baseY + bandH);
-      sweepG.addColorStop(0, 'rgba(255,255,255,0)');
-      sweepG.addColorStop(0.5, 'rgba(255,255,255,0.18)');
-      sweepG.addColorStop(1, 'rgba(255,255,255,0)');
-      ctx.fillStyle = sweepG;
-      ctx.fillRect(sx - 44, baseY, 88, bandH);
-      ctx.restore();
-    }
-
-    // Crisp luminous left accent light bar + fading top specular hairline (NO box border!)
     ctx.fillStyle = accent;
-    ctx.fillRect(baseX, baseY, 3.5, bandH);
+    ctx.fillRect(baseX, baseY, 4, bandH);
+    ctx.textBaseline = 'middle';
 
-    const topHair = ctx.createLinearGradient(baseX, baseY, baseX + bandW * 0.88, baseY);
-    topHair.addColorStop(0, hexToRgba(accent, 0.92));
-    topHair.addColorStop(0.45, 'rgba(255, 255, 255, 0.42)');
-    topHair.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = topHair;
-    ctx.fillRect(baseX, baseY, bandW * 0.88, 1.2);
-
-    // 3. Borderless floating category eyebrow right above the ribbon
-    ctx.save();
-    ctx.shadowColor = 'rgba(2, 10, 24, 0.85)';
-    ctx.shadowBlur = 5;
-    ctx.fillStyle = accent;
-    ctx.beginPath(); ctx.arc(baseX + 6, baseY - 10, 2.5, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#e0f2fe';
-    ctx.font = '900 9.5px system-ui, sans-serif';
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    ctx.fillText(hudAnim.chyronTag, baseX + 13, baseY - 9.5);
-    ctx.restore();
-
-    // 4. Optional oversized numeric stat block
-    let textStartX = baseX + 14;
-    if (hasStat) {
-      ctx.save();
-      ctx.shadowColor = 'rgba(2, 12, 28, 0.75)';
-      ctx.shadowBlur = 5;
+    if (stat) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.08)';
+      ctx.fillRect(baseX + 4, baseY, statW - 4, bandH);
+      ctx.textAlign = 'center';
       ctx.fillStyle = '#ffffff';
-      ctx.font = `italic 900 ${hudAnim.chyronStatVal.length > 4 ? 17 : 22}px ui-monospace, SFMono-Regular, monospace`;
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(hudAnim.chyronStatVal, baseX + 6 + statBoxW / 2, baseY + bandH * 0.40);
-
-      ctx.fillStyle = '#bae6fd';
-      ctx.font = '900 8px system-ui, sans-serif';
-      ctx.fillText(hudAnim.chyronStatLbl, baseX + 6 + statBoxW / 2, baseY + bandH * 0.78);
-      ctx.restore();
-
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(baseX + 6 + statBoxW, baseY + 8); ctx.lineTo(baseX + 6 + statBoxW, baseY + bandH - 8); ctx.stroke();
-      textStartX = baseX + 18 + statBoxW;
+      ctx.font = `800 ${stat.length > 4 ? 18 : 24}px ${HUD_FONT}`;
+      ctx.fillText(stat, baseX + 2 + statW / 2, baseY + 21);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.66)';
+      ctx.font = `700 10px ${HUD_FONT}`;
+      ctx.fillText(hudAnim.chyronStatLbl, baseX + 2 + statW / 2, baseY + 40);
     }
 
-    // 5. Auto-sized Headline & Broadcast Subtext (ZERO ELLIPSIS!)
-    const maxTxtW = baseX + bandW - textStartX - 24;
-    ctx.save();
-    ctx.shadowColor = 'rgba(2, 10, 24, 0.80)';
-    ctx.shadowBlur = 5;
-    ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-    fitFontToWidth(hudAnim.chyronTitle, 'italic 900', 14, 10, 'system-ui, -apple-system, sans-serif', maxTxtW);
+    const textX = baseX + statW + 16;
+    ctx.textAlign = 'left';
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.70)';
+    ctx.font = `700 11px ${HUD_FONT}`;
+    ctx.fillText(hudAnim.chyronTag, textX, baseY + 14);
+    fitFontToWidth(hudAnim.chyronTitle, 'italic 800', 19, 12, HUD_FONT, bandW - statW - 28);
     ctx.fillStyle = '#ffffff';
-    ctx.fillText(hudAnim.chyronTitle, textStartX, baseY + bandH * 0.37);
-
-    fitFontToWidth(hudAnim.chyronSub, '700', 10.5, 8.5, 'system-ui, sans-serif', maxTxtW);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(hudAnim.chyronSub, textStartX, baseY + bandH * 0.74);
-    ctx.restore();
-
+    ctx.fillText(hudAnim.chyronTitle, textX, baseY + 34);
     ctx.restore();
   }
 
@@ -26521,6 +25756,7 @@ window.E3D = E3D;
   }
 
   function renderBroadcastHUD() {
+    if (activeOverlay === 'menu') return; // keep the title and pause screens clean
     const home = TEAMS[state.homeTeamIdx], away = TEAMS[state.awayTeamIdx];
     const homePal = getScorebugWingPalette(home);
     const awayPal = getScorebugWingPalette(away);
@@ -26533,358 +25769,85 @@ window.E3D = E3D;
 
     ctx.save();
 
-    // 0. Subtle darkened top-edge broadcast gradient vignette (lighter & shallower in FIGHT for crowd breathing room!)
-    const vigH = inFight ? (isMobile ? 42 : 48) : (isMobile ? 62 : 76);
-    const topVig = ctx.createLinearGradient(0, 0, 0, vigH);
-    topVig.addColorStop(0, inFight ? 'rgba(4, 8, 18, 0.48)' : 'rgba(4, 8, 18, 0.58)');
-    topVig.addColorStop(0.54, inFight ? 'rgba(4, 8, 18, 0.16)' : 'rgba(4, 8, 18, 0.22)');
-    topVig.addColorStop(1, 'rgba(4, 8, 18, 0)');
-    ctx.fillStyle = topVig;
-    ctx.fillRect(0, 0, viewW, vigH);
+    // One flat bar: [crest CODE score] [period / clock] [score CODE crest]
+    const bh = inFight ? 32 : (isMobile ? 40 : 44);
+    const clockW = isMobile ? 66 : 92;
+    const scoreW = isMobile ? 32 : 46;
+    const crestW = isMobile ? 34 : 46;
+    const codeW = isMobile ? Math.min(40, (viewW - 104 - clockW - (scoreW + crestW) * 2) / 2) : 66;
+    const sideW = crestW + codeW + scoreW;
+    const bw = clockW + sideW * 2;
+    const bx = Math.round((viewW - bw) / 2), by = inFight ? 6 : (isMobile ? 10 : 12);
+    const cx = bx + bw / 2, midY = by + bh / 2;
 
-    // Scorebug dimensions — ultra-compact 34px during FIGHT so 3D prizefight arena & crowd breathe!
-    const bh = inFight ? (isMobile ? 30 : 34) : (isMobile ? 35 : 42);
-    const bw = inFight
-      ? (isMobile ? Math.min(viewW - 96, 260) : clamp(Math.min(viewW - 260, 424), 348, 424))
-      : (isMobile ? Math.min(viewW - 96, 296) : clamp(Math.min(viewW - 220, 520), 432, 520));
-    const bx = Math.round((viewW - bw) / 2);
-    const by = inFight ? 6 : 8;
-    const cut = inFight ? 5 : (isMobile ? 6 : 7);
-    const heatH = inFight ? 0 : (isMobile ? 2.5 : 3);
-
-    // Borderless sleek translucent TV network watermark (matches EA NHL 26 "ICE-Q POWERED BY NHL EDGE"!)
-    if (!isMobile && state.screen === 'PLAYING' && viewW >= 920) {
-      const wmX = 56;
-      const wmY = inFight ? 23 : 26;
-      if (wmX + 195 < bx - 18) {
-        ctx.save();
-        ctx.shadowColor = 'rgba(2, 6, 18, 0.85)';
-        ctx.shadowBlur = 5;
-        ctx.shadowOffsetY = 1;
-
-        ctx.font = 'italic 900 11px system-ui, -apple-system, sans-serif';
-        const brandW = ctx.measureText("ENFORCER '26").width;
-        ctx.font = '900 10px system-ui, sans-serif';
-        const edgeW = ctx.measureText('NHL EDGE').width;
-        const pillX = wmX - 7;
-        const pillY = wmY - 10.5;
-        const pillW = 10 + brandW + 16 + edgeW + 14;
-        const pillH = 21;
-
-        ctx.save();
-        ctx.fillStyle = 'rgba(7, 13, 25, 0.78)';
-        ctx.beginPath();
-        ctx.roundRect(pillX, pillY, pillW, pillH, 6);
-        ctx.fill();
-        ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-        ctx.lineWidth = 0.9;
-        ctx.stroke();
-        ctx.restore();
-
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.92)';
-        ctx.beginPath();
-        ctx.moveTo(wmX + 2.5, wmY - 5.5);
-        ctx.lineTo(wmX + 5.5, wmY - 5.5);
-        ctx.lineTo(wmX + 3, wmY + 5.5);
-        ctx.lineTo(wmX, wmY + 5.5);
-        ctx.closePath();
-        ctx.fill();
-
-        ctx.textAlign = 'left'; ctx.textBaseline = 'middle';
-        ctx.fillStyle = 'rgba(241, 245, 249, 0.94)';
-        ctx.font = 'italic 900 11px system-ui, -apple-system, sans-serif';
-        ctx.fillText("ENFORCER '26", wmX + 10, wmY + 0.5);
-
-        ctx.fillStyle = 'rgba(148, 163, 184, 0.48)';
-        ctx.fillRect(wmX + 10 + brandW + 8, wmY - 5.5, 1, 11);
-
-        ctx.fillStyle = 'rgba(56, 189, 248, 0.96)';
-        ctx.font = '900 10px system-ui, sans-serif';
-        ctx.fillText('NHL EDGE', wmX + 10 + brandW + 16, wmY + 0.5);
-        ctx.restore();
-      }
-    }
-
-    // 1. Floating drop shadow + Solid Metallic Brushed National-TV Broadcast Chassis
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
-    ctx.shadowBlur = 18;
-    ctx.shadowOffsetY = 4;
-    traceChamferedBar(bx, by, bw, bh, cut);
-    const chassisGrad = ctx.createLinearGradient(bx, by, bx, by + bh);
-    chassisGrad.addColorStop(0, '#182234');
-    chassisGrad.addColorStop(0.5, '#0e1524');
-    chassisGrad.addColorStop(1, '#090e19');
-    ctx.fillStyle = chassisGrad;
-    ctx.fill();
-    ctx.restore();
-
-    // 2. Clipped interior: SOLID METALLIC BRUSHED TEAM-COLOR IDENTITY PLATES + recessed score wells + clock
-    ctx.save();
-    traceChamferedBar(bx, by, bw, bh, cut);
-    ctx.clip();
-
-    const innerH = bh - heatH;
-    const centerW = inFight ? (isMobile ? 64 : 104) : (isMobile ? 76 : 122);
-    const scoreWellW = inFight ? (isMobile ? 28 : 42) : (isMobile ? 33 : 48);
-    const wingW = (bw - centerW) / 2;
-    const teamPanelW = wingW - scoreWellW;
-    const homeWellX = bx + teamPanelW;
-    const awayWellX = bx + bw - wingW;
-    const midY = by + innerH / 2;
-    const homeCrestX = bx + (isMobile ? (inFight ? 21 : 23) : (inFight ? 29 : 33));
-    const awayCrestX = bx + bw - (isMobile ? (inFight ? 21 : 23) : (inFight ? 29 : 33));
-
-    // Solid Metallic Brushed Home Team Identity Plate (e.g. VAN rich Canucks royal blue-navy gradient!)
-    const hPlateGrad = ctx.createLinearGradient(bx, by, bx + teamPanelW * 0.35, by + innerH);
-    hPlateGrad.addColorStop(0, homePal.start);
-    hPlateGrad.addColorStop(0.52, homePal.mid);
-    hPlateGrad.addColorStop(1, homePal.end);
-    ctx.fillStyle = hPlateGrad;
-    ctx.fillRect(bx, by, teamPanelW, innerH);
-
-    // Subtle metallic diagonal light reflection across Home plate
-    const hSheen = ctx.createLinearGradient(bx, by, bx + teamPanelW, by + innerH);
-    hSheen.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
-    hSheen.addColorStop(0.38, 'rgba(255, 255, 255, 0.04)');
-    hSheen.addColorStop(0.65, 'rgba(0, 0, 0, 0.12)');
-    hSheen.addColorStop(1, 'rgba(0, 0, 0, 0.24)');
-    ctx.fillStyle = hSheen;
-    ctx.fillRect(bx, by, teamPanelW, innerH);
-
-    // Crisp 4px solid secondary team accent bar on far-left architectural edge (zero neon bleed)
-    ctx.fillStyle = homePal.slash;
-    ctx.fillRect(bx, by, isMobile ? 3.5 : 4.5, innerH);
-
-    // Solid Metallic Brushed Away Team Identity Plate (e.g. LAK brushed slate-charcoal-silver gradient!)
-    const awayPlateX = awayWellX + scoreWellW;
-    const aPlateGrad = ctx.createLinearGradient(bx + bw, by, awayPlateX + teamPanelW * 0.65, by + innerH);
-    aPlateGrad.addColorStop(0, awayPal.start);
-    aPlateGrad.addColorStop(0.52, awayPal.mid);
-    aPlateGrad.addColorStop(1, awayPal.end);
-    ctx.fillStyle = aPlateGrad;
-    ctx.fillRect(awayPlateX, by, teamPanelW, innerH);
-
-    // Subtle metallic diagonal light reflection across Away plate
-    const aSheen = ctx.createLinearGradient(bx + bw, by, awayPlateX, by + innerH);
-    aSheen.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
-    aSheen.addColorStop(0.38, 'rgba(255, 255, 255, 0.04)');
-    aSheen.addColorStop(0.65, 'rgba(0, 0, 0, 0.12)');
-    aSheen.addColorStop(1, 'rgba(0, 0, 0, 0.24)');
-    ctx.fillStyle = aSheen;
-    ctx.fillRect(awayPlateX, by, teamPanelW, innerH);
-
-    // Crisp 4px solid secondary team accent bar on far-right architectural edge
-    ctx.fillStyle = awayPal.slash;
-    ctx.fillRect(bx + bw - (isMobile ? 3.5 : 4.5), by, isMobile ? 3.5 : 4.5, innerH);
-
-    // Brushed-aluminum horizontal micro-grain texture across team plates
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.045)';
-    for (let gy = by + 2; gy < by + innerH; gy += 3) {
-      ctx.fillRect(bx, gy, teamPanelW, 1);
-      ctx.fillRect(awayPlateX, gy, teamPanelW, 1);
-    }
-
-    // Recessed Dark Obsidian Score Wells
-    const wellGrad = ctx.createLinearGradient(0, by, 0, by + innerH);
-    wellGrad.addColorStop(0, '#04070e');
-    wellGrad.addColorStop(0.22, '#080e1a');
-    wellGrad.addColorStop(1, '#0c1324');
-    ctx.fillStyle = wellGrad;
-    ctx.fillRect(homeWellX, by, scoreWellW, innerH);
-    ctx.fillRect(awayWellX, by, scoreWellW, innerH);
-
-    // Subtle inset top bevel shadow inside score wells
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.58)';
-    ctx.fillRect(homeWellX, by, scoreWellW, 2.5);
-    ctx.fillRect(awayWellX, by, scoreWellW, 2.5);
-
-    // Crisp 2.5px team-color bottom accent bar inside each recessed score well
-    ctx.fillStyle = homePal.slash;
-    ctx.fillRect(homeWellX + 3, by + innerH - 2.5, scoreWellW - 6, 2.5);
-    ctx.fillStyle = awayPal.slash;
-    ctx.fillRect(awayWellX + 3, by + innerH - 2.5, scoreWellW - 6, 2.5);
-
-    // Goal-scored pulse glow inside scoring team's recessed score well
-    if (state.goalFlash > 0) {
-      const gx = state.goalTeam === 0 ? homeWellX : awayWellX;
-      const gp = state.goalTeam === 0 ? homePal : awayPal;
-      ctx.fillStyle = hexToRgba(gp.glow, clamp(state.goalFlash * 0.65, 0, 0.65));
-      ctx.fillRect(gx, by, scoreWellW, innerH);
-    }
-
-    // Recessed center clock bay with brushed dark-steel depth
-    const clockWellGrad = ctx.createLinearGradient(bx + wingW, by, bx + wingW, by + innerH);
-    clockWellGrad.addColorStop(0, '#090f1d');
-    clockWellGrad.addColorStop(1, '#10182b');
-    ctx.fillStyle = clockWellGrad;
-    ctx.fillRect(bx + wingW, by, centerW, innerH);
-
-    // Subtle matte-satin top bevel sheen across full scorebug
-    const satinSheen = ctx.createLinearGradient(bx, by, bx, by + innerH * 0.44);
-    satinSheen.addColorStop(0, 'rgba(255, 255, 255, 0.12)');
-    satinSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-    ctx.fillStyle = satinSheen;
-    ctx.fillRect(bx, by, bw, innerH * 0.44);
-
-    // Crisp vertical metallic chrome dividers separating Team Plate | Score Well | Center Clock | Score Well | Team Plate
-    ctx.strokeStyle = 'rgba(226, 232, 240, 0.28)';
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(homeWellX + 0.5, by + 2); ctx.lineTo(homeWellX + 0.5, by + innerH - 2);
-    ctx.moveTo(bx + wingW + 0.5, by + 2); ctx.lineTo(bx + wingW + 0.5, by + innerH - 2);
-    ctx.moveTo(bx + bw - wingW + 0.5, by + 2); ctx.lineTo(bx + bw - wingW + 0.5, by + innerH - 2);
-    ctx.moveTo(awayWellX + scoreWellW + 0.5, by + 2); ctx.lineTo(awayWellX + scoreWellW + 0.5, by + innerH - 2);
-    ctx.stroke();
-
-    // Bespoke Vector Team Crest Badges
-    const crestR = inFight ? (isMobile ? 8.5 : 11) : (isMobile ? 9.5 : 13.5);
-    drawTeamCrestBadge(homeCrestX, midY, crestR, home);
-    drawTeamCrestBadge(awayCrestX, midY, crestR, away);
-
-    // Crisp Condensed White Team Abbreviations ("VAN", "LAK")
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = 4;
-    ctx.shadowOffsetY = 1;
+    ctx.fillStyle = 'rgba(8, 12, 20, 0.94)';
+    ctx.fillRect(bx, by, bw, bh);
     ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff';
-    const abbrSz = inFight ? (isMobile ? 10 : 13.5) : (isMobile ? 12 : 16);
-    ctx.font = `900 ${abbrSz}px system-ui, -apple-system, sans-serif`;
-    ctx.textAlign = 'left';
-    ctx.fillText(home.code, homeCrestX + crestR + (isMobile ? 5 : 9), midY + 0.5);
-    ctx.textAlign = 'right';
-    ctx.fillText(away.code, awayCrestX - crestR - (isMobile ? 5 : 9), midY + 0.5);
 
-    // Commanding Ultra-Bold 26px Tabular White Score Numerals in Recessed Dark Wells
-    const scoreSz = inFight ? (isMobile ? 16 : 21) : (isMobile ? 19 : 26);
-    ctx.font = `900 ${scoreSz}px ui-monospace, SFMono-Regular, Menlo, monospace`;
-    ctx.textAlign = 'center';
-    ctx.lineJoin = 'round';
-    ctx.lineWidth = 0.75;
-    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
-    ctx.fillStyle = '#ffffff';
-    ctx.strokeText(String(state.score[0]), homeWellX + scoreWellW / 2, midY + 1);
-    ctx.fillText(String(state.score[0]), homeWellX + scoreWellW / 2, midY + 1);
-    ctx.strokeText(String(state.score[1]), awayWellX + scoreWellW / 2, midY + 1);
-    ctx.fillText(String(state.score[1]), awayWellX + scoreWellW / 2, midY + 1);
-    ctx.restore();
+    const drawSide = (team, pal, score, isHome) => {
+      const at = (off, w) => isHome ? bx + off : bx + bw - off - w; // mirror for the away side
+      const crestX = at(0, crestW);
+      ctx.fillStyle = crestPlate(team);
+      ctx.fillRect(crestX, by, crestW, bh);
+      drawTeamCrestBadge(crestX + crestW / 2, midY, Math.min(crestW, bh) / 2 - (isMobile ? 5 : 6), team, { flat: true });
+      ctx.fillStyle = pal.slash;
+      ctx.fillRect(at(crestW, 3), by, 3, bh);
 
-    // Center Bay: Clean Gold-Amber Period ("1ST") + Bold White Tabular Clock ("1:56")
-    const cx = viewW / 2;
-    if (isMobile) {
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = `900 ${inFight ? 7.5 : 8.5}px system-ui, sans-serif`;
       ctx.textAlign = 'center';
-      ctx.fillText(perStr, cx, by + (inFight ? 9 : 10));
-      ctx.fillStyle = isUrgent ? '#f87171' : '#ffffff';
-      ctx.font = `900 ${inFight ? 12.5 : 14}px ui-monospace, SFMono-Regular, monospace`;
-      ctx.fillText(clockStr, cx, by + (inFight ? 21 : 23.5));
-    } else {
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = `900 ${inFight ? 10 : 11.5}px system-ui, sans-serif`;
-      ctx.textAlign = 'right';
-      ctx.fillText(perStr, cx - (inFight ? 11 : 13), midY + 0.5);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${isMobile ? 17 : 24}px ${HUD_FONT}`;
+      ctx.fillText(team.code, at(crestW + 3, codeW - 3) + (codeW - 3) / 2, midY + 1);
 
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.28)';
-      ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(cx - 5.5, by + 7); ctx.lineTo(cx - 5.5, by + innerH - 7); ctx.stroke();
+      const sx = at(crestW + codeW, scoreW);
+      const scored = state.goalFlash > 0 && state.goalTeam === (isHome ? 0 : 1);
+      ctx.fillStyle = scored ? '#e11d2e' : 'rgba(255, 255, 255, 0.10)';
+      ctx.fillRect(sx, by, scoreW, bh);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `800 ${inFight ? 20 : isMobile ? 24 : 30}px ${HUD_FONT}`;
+      ctx.fillText(String(score), sx + scoreW / 2, midY + 1);
+    };
+    drawSide(home, homePal, state.score[0], true);
+    drawSide(away, awayPal, state.score[1], false);
 
-      ctx.fillStyle = isUrgent ? '#f87171' : '#ffffff';
-      ctx.font = `900 ${inFight ? 16.5 : 20}px ui-monospace, SFMono-Regular, monospace`;
-      ctx.textAlign = 'left';
-      ctx.fillText(clockStr, cx + 3, midY + 1);
+    // Clock block: white so the time is the first thing you read
+    ctx.fillStyle = isUrgent ? '#e11d2e' : '#f4f6f8';
+    ctx.fillRect(cx - clockW / 2, by, clockW, bh);
+    ctx.textAlign = 'center';
+    ctx.fillStyle = isUrgent ? '#ffffff' : '#c81e2b';
+    ctx.font = `800 ${inFight ? 9 : isMobile ? 10 : 11}px ${HUD_FONT}`;
+    ctx.fillText(perStr, cx, by + (inFight ? 8 : 10));
+    ctx.fillStyle = isUrgent ? '#ffffff' : '#0b0f18';
+    ctx.font = `800 ${inFight ? 17 : isMobile ? 21 : 25}px ${HUD_FONT}`;
+    ctx.fillText(clockStr, cx, by + (inFight ? 21 : isMobile ? 27 : 29));
+
+    // Rivalry heat: thin line along the bottom edge, only once it is building
+    const heatFrac = clamp((state.fightHeat || 0) / 100, 0, 1);
+    if (!inFight && heatFrac > 0.2) {
+      ctx.fillStyle = heatFrac >= 0.65 ? '#ff3b30' : '#ff9f0a';
+      ctx.fillRect(cx - bw * heatFrac / 2, by + bh, bw * heatFrac, 2);
     }
 
-    // 3. Razor-thin Integrated Rivalry Heat Bar along the bottom edge (normal play only)
-    if (heatH > 0) {
-      const heatY = by + bh - heatH;
-      ctx.fillStyle = '#070b14';
-      ctx.fillRect(bx, heatY, bw, heatH);
-
-      const heatFrac = clamp((state.fightHeat || 0) / 100, 0, 1);
-      if (heatFrac > 0.01) {
-        const heatW = bw * heatFrac;
-        const hx = cx - heatW / 2;
-        const hGrad = ctx.createLinearGradient(bx, heatY, bx + bw, heatY);
-        hGrad.addColorStop(0, '#38bdf8');
-        hGrad.addColorStop(0.4, '#facc15');
-        hGrad.addColorStop(0.75, '#f97316');
-        hGrad.addColorStop(1, '#ef4444');
-        ctx.fillStyle = hGrad;
-        ctx.fillRect(hx, heatY, heatW, heatH);
-
-        if (state.fightHeat >= 65) {
-          const pulse = 0.45 + Math.sin(performance.now() * 0.016) * 0.45;
-          ctx.fillStyle = `rgba(254, 240, 138, ${pulse})`;
-          ctx.fillRect(hx, heatY, heatW, 1);
-        }
-      }
-    }
-    ctx.restore();
-
-    // 4. Clean Architectural Dark-Steel Rim + Crisp 1px Top Chrome Specular Highlight (ZERO neon outer borders!)
-    traceChamferedBar(bx, by, bw, bh, cut);
-    ctx.strokeStyle = 'rgba(203, 213, 225, 0.34)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    const spec = ctx.createLinearGradient(bx + cut, by, bx + bw - cut, by);
-    spec.addColorStop(0, 'rgba(226, 232, 240, 0.38)');
-    spec.addColorStop(0.22, 'rgba(241, 245, 249, 0.85)');
-    spec.addColorStop(0.5, 'rgba(255, 255, 255, 0.98)');
-    spec.addColorStop(0.78, 'rgba(241, 245, 249, 0.85)');
-    spec.addColorStop(1, 'rgba(226, 232, 240, 0.38)');
-    ctx.strokeStyle = spec;
-    ctx.lineWidth = 1;
-    ctx.beginPath();
-    ctx.moveTo(bx + cut, by + 0.5);
-    ctx.lineTo(bx + bw - cut, by + 0.5);
-    ctx.stroke();
-
-    // 5. Crisp Readable Broadcast Sub-Bar (22px desktop height, 11.5px bold condensed typography — HIDDEN during FIGHT!)
-    const wingY = by + bh;
-    if (!inFight) {
+    // Status tab under the clock: special situations, otherwise shots on goal
+    const tabY = by + bh + 2;
+    if (!inFight && state.screen === 'PLAYING' && state.phase !== 'FACEOFF') {
+      const tab = (text, bg) => {
+        ctx.font = `700 ${isMobile ? 11 : 12}px ${HUD_FONT}`;
+        const w = Math.max(clockW, ctx.measureText(text).width + 20);
+        ctx.fillStyle = bg;
+        ctx.fillRect(cx - w / 2, tabY, w, 18);
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.fillText(text, cx, tabY + 9.5);
+      };
       if (state.phase === 'SHOOTOUT') {
-        renderShootoutDots(viewW / 2, wingY + 11);
+        renderShootoutDots(cx, tabY + 10);
       } else if (state.goaliePulled[0] || state.goaliePulled[1]) {
-        const enTeam = state.goaliePulled[0] ? home : away;
-        renderScorebugWing(viewW / 2, wingY, isMobile ? 186 : 262, isMobile ? 19 : 22,
-          `${enTeam.code} EMPTY NET  •  5v4`, 'rgba(185, 28, 28, 0.94)', '#ffffff', true);
+        tab(`${(state.goaliePulled[0] ? home : away).code} EMPTY NET 5v4`, '#c81e2b');
       } else if (state.penaltyTimer[0] > 0 || state.penaltyTimer[1] > 0) {
-        const ppTeam = state.penaltyTimer[1] > 0 ? home : away;
-        const ppSecs = Math.ceil(Math.max(state.penaltyTimer[0], state.penaltyTimer[1]));
-        renderScorebugWing(viewW / 2, wingY, isMobile ? 196 : 276, isMobile ? 19 : 22,
-          `${ppTeam.code} POWER PLAY  •  4v3  •  0:${ppSecs < 10 ? '0' : ''}${ppSecs}`, 'rgba(180, 83, 9, 0.94)', '#fef3c7', true);
-      } else if (state.screen === 'PLAYING') {
-        const isCup = state.cup && state.cup.active;
-        const shotPulse = hudAnim.shotWingTimer > 0;
-        const wingBg = shotPulse ? 'rgba(12, 34, 58, 0.94)' : 'rgba(9, 14, 24, 0.94)';
-        const wingBorder = shotPulse ? 'rgba(56, 189, 248, 0.56)' : 'rgba(148, 163, 184, 0.34)';
-        const segments = isMobile
-          ? [
-              { text: 'SOG ', color: '#cbd5e1' },
-              { text: `${home.code} ${state.shots[0]} - ${state.shots[1]} ${away.code}`, color: '#ffffff' }
-            ]
-          : isCup && !shotPulse
-            ? [
-                { text: `★ ${state.cup.round === 2 ? 'CUP FINAL' : 'CUP PLAYOFFS'}`, color: '#fbbf24' },
-                { text: '  •  ', color: '#38bdf8' },
-                { text: 'SOG ', color: '#cbd5e1' },
-                { text: `${state.shots[0]} - ${state.shots[1]}`, color: '#ffffff' },
-                { text: '  •  ', color: '#38bdf8' },
-                { text: 'HITS ', color: '#cbd5e1' },
-                { text: `${state.hits[0]} - ${state.hits[1]}`, color: '#ffffff' }
-              ]
-            : [
-                { text: 'SOG ', color: shotPulse ? '#7dd3fc' : '#cbd5e1' },
-                { text: `${home.code} ${state.shots[0]} - ${state.shots[1]} ${away.code}`, color: '#ffffff' },
-                { text: '   •   ', color: '#38bdf8' },
-                { text: 'HITS ', color: '#cbd5e1' },
-                { text: `${state.hits[0]} - ${state.hits[1]}`, color: '#ffffff' }
-              ];
-        renderScorebugWing(viewW / 2, wingY, isMobile ? 190 : 328, isMobile ? 19 : 22,
-          segments, wingBg, '#f8fafc', false, wingBorder);
+        const secs = Math.ceil(Math.max(state.penaltyTimer[0], state.penaltyTimer[1]));
+        tab(`${(state.penaltyTimer[1] > 0 ? home : away).code} POWER PLAY 0:${secs < 10 ? '0' : ''}${secs}`, '#b45309');
+      } else {
+        tab(`${state.cup && state.cup.active ? (state.cup.round === 2 ? 'CUP FINAL  ' : 'CUP  ') : ''}SHOTS ${state.shots[0]}-${state.shots[1]}`, HUD_INK);
       }
     }
 
@@ -26894,67 +25857,14 @@ window.E3D = E3D;
     ctx.restore();
   }
 
-  function renderScorebugWing(cx, y, w, h, label, bgColor, textColor, pulseDot, borderColor) {
-    const x = cx - w / 2;
-    ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + w, y);
-    ctx.lineTo(x + w - 10, y + h);
-    ctx.lineTo(x + 10, y + h);
-    ctx.closePath();
-    ctx.fillStyle = bgColor;
-    ctx.fill();
-    ctx.strokeStyle = borderColor || 'rgba(148, 163, 184, 0.30)';
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    if (pulseDot) {
-      const p = 0.45 + Math.sin(performance.now() * 0.014) * 0.55;
-      ctx.fillStyle = `rgba(255, 255, 255, ${p})`;
-      ctx.beginPath(); ctx.arc(x + 16, y + h / 2, 2.5, 0, Math.PI * 2); ctx.fill();
-    }
-
-    const availW = w - (pulseDot ? 36 : 26);
-    const condFamily = '"Arial Narrow", "Roboto Condensed", system-ui, -apple-system, sans-serif';
-    const maxFont = h <= 19 ? 9.5 : 11.5;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.72)';
-    ctx.shadowBlur = 3;
-    ctx.shadowOffsetY = 0.5;
-
-    if (Array.isArray(label)) {
-      const fullStr = label.map(seg => seg.text).join('');
-      fitFontToWidth(fullStr, '900', maxFont, 8.5, condFamily, availW);
-      const totalW = ctx.measureText(fullStr).width;
-      let curX = cx - totalW / 2;
-      ctx.textAlign = 'left';
-      ctx.textBaseline = 'middle';
-      for (const seg of label) {
-        ctx.fillStyle = seg.color || textColor;
-        ctx.fillText(seg.text, curX, y + h / 2 + 0.5);
-        curX += ctx.measureText(seg.text).width;
-      }
-    } else {
-      ctx.fillStyle = textColor;
-      fitFontToWidth(label, '900', maxFont, 8.5, condFamily, availW);
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(label, cx + (pulseDot ? 4 : 0), y + h / 2 + 0.5);
-    }
-    ctx.restore();
-  }
-
   function renderShootoutDots(cx, cy) {
     const so = state.shootout;
     const rounds = Math.max(3, so.scores[0].length, so.scores[1].length);
     const w = Math.max(210, rounds * 38 + 64), h = 19;
     const x = cx - w / 2, y = cy - h / 2;
     ctx.save();
-    ctx.beginPath();
-    ctx.moveTo(x, y); ctx.lineTo(x + w, y);
-    ctx.lineTo(x + w - 8, y + h); ctx.lineTo(x + 8, y + h);
-    ctx.closePath();
-    ctx.fillStyle = 'rgba(8, 13, 24, 0.94)'; ctx.fill();
-    ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = HUD_INK;
+    ctx.fillRect(x, y, w, h);
 
     for (let r = 0; r < rounds; r++) {
       const hRes = so.scores[0][r], aRes = so.scores[1][r];
@@ -26982,66 +25892,14 @@ window.E3D = E3D;
     const exitT = clamp(state.bannerTimer / 0.30, 0, 1);
     const alpha = Math.min(enterT, exitT);
     const isNarrow = viewW < 640, inFight = !!(state.phase && state.phase.startsWith('FIGHT'));
-    const accent = state.bannerColor || '#38bdf8';
+    const bannerTeam = [TEAMS[state.homeTeamIdx], TEAMS[state.awayTeamIdx]].find(t => t.primary === state.bannerColor);
+    const accent = bannerTeam ? teamAccentColor(bannerTeam) : state.bannerColor || '#38bdf8'; // dark primaries vanish on the panel
 
     const bannerUp = String(state.bannerText || '').toUpperCase();
     const isBigCelebration = bannerUp.includes('GOAL') || bannerUp.includes('KO') || bannerUp.includes('KNOCKOUT') ||
       bannerUp.includes('CHAMPION') || bannerUp.includes('VICTORY') || bannerUp.includes('WINS') ||
       bannerUp.includes('OVERTIME') || bannerUp.includes('SHOOTOUT') || bannerUp.includes('GLOVES') || bannerUp.includes('BRAWL');
-    const isFaceoffPill = !isBigCelebration && (bannerUp.includes('FACEOFF') || state.phase === 'FACEOFF');
-
-    if (isFaceoffPill) {
-      const pillW = isNarrow ? Math.min(viewW - 40, 224) : 244;
-      const pillH = 24;
-      const pillX = Math.round((viewW - pillW) / 2);
-      const pillY = isNarrow ? 65 : 74;
-      const slideY = (1 - (1 - Math.pow(1 - enterT, 3))) * -8;
-
-      ctx.save();
-      ctx.globalAlpha = alpha;
-      ctx.translate(0, slideY);
-
-      // Sleek matte-obsidian translucent pill
-      ctx.save();
-      ctx.shadowColor = 'rgba(0, 0, 0, 0.44)';
-      ctx.shadowBlur = 10;
-      ctx.shadowOffsetY = 2;
-      const pillGrad = ctx.createLinearGradient(pillX, pillY, pillX, pillY + pillH);
-      pillGrad.addColorStop(0, 'rgba(13, 21, 36, 0.88)');
-      pillGrad.addColorStop(1, 'rgba(8, 13, 24, 0.84)');
-      ctx.fillStyle = pillGrad;
-      ctx.beginPath();
-      ctx.roundRect(pillX, pillY, pillW, pillH, 12);
-      ctx.fill();
-      ctx.restore();
-
-      // Crisp 1px metallic rim + subtle cyan top accent highlight
-      ctx.strokeStyle = 'rgba(148, 163, 184, 0.36)';
-      ctx.lineWidth = 1;
-      ctx.beginPath();
-      ctx.roundRect(pillX + 0.5, pillY + 0.5, pillW - 1, pillH - 1, 12);
-      ctx.stroke();
-
-      // Glowing live faceoff indicator dot
-      const pulse = 0.6 + Math.sin(performance.now() * 0.014) * 0.4;
-      ctx.fillStyle = hexToRgba(accent, pulse);
-      ctx.beginPath();
-      ctx.arc(pillX + 14, pillY + pillH / 2, 3, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Concise broadcast faceoff label (e.g. "FACEOFF  •  TAP PASS / SHOOT")
-      const cueTxt = state.bannerSub && state.bannerSub.toUpperCase().includes('DROP')
-        ? 'FACEOFF  •  TAP PASS / SHOOT'
-        : `${bannerUp.replace(/!+/g, '').trim() || 'FACEOFF'}  •  PUCK DROP`;
-      fitFontToWidth(cueTxt, '900', isNarrow ? 9 : 10, 8, 'system-ui, -apple-system, sans-serif', pillW - 34);
-      ctx.fillStyle = '#f8fafc';
-      ctx.textAlign = 'center';
-      ctx.textBaseline = 'middle';
-      ctx.fillText(cueTxt, pillX + pillW / 2 + 5, pillY + pillH / 2 + 0.5);
-
-      ctx.restore();
-      return;
-    }
+    if (!isBigCelebration && (bannerUp.includes('FACEOFF') || state.phase === 'FACEOFF')) return; // the faceoff timing strip owns this moment
 
     const ribbonH = isNarrow ? 58 : 74;
     const ribbonY = inFight ? (isNarrow ? 132 : 148) : (isNarrow ? 120 : 96);
@@ -27051,55 +25909,22 @@ window.E3D = E3D;
     ctx.save();
     ctx.globalAlpha = alpha;
 
-    // 1. Feathered translucent obsidian broadcast band (non-blocking — fades seamlessly to edges!)
-    const bandGrad = ctx.createLinearGradient(rx, ribbonY, rx + spanW, ribbonY);
-    bandGrad.addColorStop(0, 'rgba(6, 10, 20, 0)');
-    bandGrad.addColorStop(0.18, 'rgba(6, 10, 20, 0.84)');
-    bandGrad.addColorStop(0.5, 'rgba(9, 15, 28, 0.92)');
-    bandGrad.addColorStop(0.82, 'rgba(6, 10, 20, 0.84)');
-    bandGrad.addColorStop(1, 'rgba(6, 10, 20, 0)');
-    ctx.fillStyle = bandGrad;
+    // Solid panel with an accent edge and a quick wipe-in
+    const wipe = 1 - Math.pow(1 - enterT, 3);
+    ctx.beginPath(); ctx.rect(rx, ribbonY, spanW * wipe, ribbonH); ctx.clip();
+    ctx.fillStyle = 'rgba(8, 12, 20, 0.92)';
     ctx.fillRect(rx, ribbonY, spanW, ribbonH);
-
-    // 2. Team-color / event-color diagonal light-beam sweep across the ribbon
-    ctx.save();
-    ctx.beginPath(); ctx.rect(rx, ribbonY, spanW, ribbonH); ctx.clip();
-    const beamCenter = rx + spanW * (0.15 + clamp(elapsed / 0.95, 0, 1) * 0.85);
-    const beamGrad = ctx.createLinearGradient(beamCenter - 120, ribbonY, beamCenter + 120, ribbonY + ribbonH);
-    beamGrad.addColorStop(0, hexToRgba(accent, 0));
-    beamGrad.addColorStop(0.45, hexToRgba(accent, 0.34));
-    beamGrad.addColorStop(0.55, 'rgba(255, 255, 255, 0.24)');
-    beamGrad.addColorStop(1, hexToRgba(accent, 0));
-    ctx.fillStyle = beamGrad;
-    ctx.beginPath();
-    ctx.moveTo(beamCenter - 90, ribbonY);
-    ctx.lineTo(beamCenter + 130, ribbonY);
-    ctx.lineTo(beamCenter + 85, ribbonY + ribbonH);
-    ctx.lineTo(beamCenter - 135, ribbonY + ribbonH);
-    ctx.closePath();
-    ctx.fill();
-    ctx.restore();
-
-    // 3. Crisp tapered top & bottom metallic accent rails
-    const railGrad = ctx.createLinearGradient(rx, ribbonY, rx + spanW, ribbonY);
-    railGrad.addColorStop(0, hexToRgba(accent, 0));
-    railGrad.addColorStop(0.24, hexToRgba(accent, 0.9));
-    railGrad.addColorStop(0.5, '#ffffff');
-    railGrad.addColorStop(0.76, hexToRgba(accent, 0.9));
-    railGrad.addColorStop(1, hexToRgba(accent, 0));
-    ctx.fillStyle = railGrad;
-    ctx.fillRect(rx, ribbonY, spanW, 2);
-    ctx.fillRect(rx, ribbonY + ribbonH - 2, spanW, 2);
+    ctx.fillStyle = accent;
+    ctx.fillRect(rx, ribbonY, 8, ribbonH);
+    ctx.fillRect(rx + spanW - 8, ribbonY, 8, ribbonH);
 
     // 4. Kinetic slanted sports-broadcast typography with subtle entrance punch
     const scaleX = 1.06 - 0.06 * (1 - Math.pow(1 - enterT, 3));
     ctx.save();
     ctx.translate(viewW / 2, ribbonY + (isNarrow ? 22 : 28));
     ctx.scale(scaleX, 1);
-    fitFontToWidth(state.bannerText, 'italic 900', isNarrow ? 24 : 36, 15, 'system-ui, -apple-system, sans-serif', spanW - 48);
+    fitFontToWidth(state.bannerText, 'italic 800', isNarrow ? 30 : 44, 15, HUD_FONT, spanW - 48);
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = 'rgba(2, 6, 23, 0.85)';
-    ctx.fillText(state.bannerText, 2, 2.5);
     ctx.fillStyle = '#ffffff';
     ctx.fillText(state.bannerText, 0, 0);
     ctx.restore();
@@ -27107,7 +25932,7 @@ window.E3D = E3D;
     // 5. Crisp broadcast sub-line
     if (state.bannerSub) {
       const subUp = state.bannerSub.toUpperCase();
-      fitFontToWidth(subUp, '800', isNarrow ? 10.5 : 12.5, 8.5, 'system-ui, sans-serif', spanW - 48);
+      fitFontToWidth(subUp, '700', isNarrow ? 12 : 14, 9, HUD_FONT, spanW - 48);
       ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
       ctx.fillStyle = '#e2e8f0';
       ctx.fillText(subUp, viewW / 2, ribbonY + (isNarrow ? 44 : 56));
@@ -27161,6 +25986,7 @@ window.E3D = E3D;
   // =========================================================================
   let lastTime = performance.now();
   function tick(now) {
+    if (E3D.contextLost) { lastTime = now; requestAnimationFrame(tick); return; }
     const rawDt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
     hudAnim.frameId++;
     if (is3DActive()) E3D.resize(viewW, viewH);
@@ -27216,6 +26042,17 @@ window.E3D = E3D;
   // =========================================================================
   // UI WIRING: 12-TEAM WEST/EAST SELECTOR, 3 STARS CEREMONY & PRO CON
   // =========================================================================
+  // Team color bars plus a flat emblem drawn from the in-game crest vectors
+  function paintTeam(el, team, size) {
+    el.style.setProperty('--c1', crestPlate(team));
+    el.style.setProperty('--c2', crestPlate(team) === team.primary ? team.secondary : team.primary);
+    const c = document.createElement('canvas');
+    const scale = Math.max(2, Math.min(3, window.devicePixelRatio || 1));
+    c.width = c.height = Math.round(size * scale);
+    drawTeamCrestBadge(c.width / 2, c.height / 2, c.width / 2, team, { flat: true, ctx: c.getContext('2d') });
+    el.appendChild(c);
+  }
+
   function renderTeamSelectors() {
     const renderList = (boxId, conf, isHome) => {
       const box = document.getElementById(boxId); box.innerHTML = '';
@@ -27224,8 +26061,14 @@ window.E3D = E3D;
         const selected = isHome ? state.homeTeamIdx === idx : state.awayTeamIdx === idx;
         const btn = document.createElement('button');
         btn.className = `team-btn${selected ? ' selected' : ''}`;
-        btn.style.background = `linear-gradient(135deg, ${t.primary}, ${t.dark})`;
-        btn.innerHTML = `<div class="team-code">${t.code}</div><div class="team-name">${t.name}</div>`;
+        btn.type = 'button';
+        btn.setAttribute('aria-label', `${t.city} ${t.name}`);
+        btn.setAttribute('aria-pressed', String(selected));
+        paintTeam(btn, t, 34);
+        const code = document.createElement('span');
+        code.className = 'team-code';
+        code.textContent = t.code;
+        btn.appendChild(code);
         btn.onclick = () => {
           if (isHome) { state.homeTeamIdx = idx; if (state.awayTeamIdx === idx) state.awayTeamIdx = (idx + 1) % TEAMS.length; }
           else { state.awayTeamIdx = idx; if (state.homeTeamIdx === idx) state.homeTeamIdx = (idx + 1) % TEAMS.length; }
@@ -27242,8 +26085,16 @@ window.E3D = E3D;
       tab.classList.toggle('active', active);
     });
     const h = TEAMS[state.homeTeamIdx], a = TEAMS[state.awayTeamIdx];
-    document.getElementById('homeTeamTrait').textContent = `${h.city} ${h.name} • ${h.trait}`;
-    document.getElementById('awayTeamTrait').textContent = `${a.city} ${a.name} • ${a.trait}`;
+    document.getElementById('homeTeamTrait').textContent = `${h.city} ${h.name}`;
+    document.getElementById('awayTeamTrait').textContent = `${a.city} ${a.name}`;
+    const matchup = document.getElementById('matchup');
+    matchup.textContent = '';
+    for (const t of [h, a]) {
+      const side = document.createElement('div');
+      paintTeam(side, t, 46);
+      side.append(t.code);
+      matchup.appendChild(side);
+    }
   }
 
   let activeOverlay = 'menu', overlayReturnTo = 'none';
@@ -27297,7 +26148,7 @@ window.E3D = E3D;
   function refreshOptionButtons() {
     document.querySelectorAll('.mode-btn').forEach(btn => { btn.className = `mode-btn opt-btn ${btn.dataset.mode === state.mode ? 'active-red' : ''}`; });
     document.querySelectorAll('.diff-btn').forEach(btn => { btn.className = `diff-btn opt-btn ${btn.dataset.diff === state.difficulty ? 'active-sky' : ''}`; });
-    document.getElementById('btnStartGame').textContent = state.mode === 'fight' ? 'Drop The Gloves!' : state.mode === 'cup' ? 'Start Cup Playoffs!' : 'Drop The Puck!';
+    document.getElementById('btnStartGame').textContent = state.screen === 'PLAYING' ? 'New match' : state.mode === 'fight' ? 'Drop the gloves' : state.mode === 'cup' ? 'Start the Cup' : 'Drop the puck';
   }
 
   function updateHUDButtons() {
@@ -27388,9 +26239,10 @@ window.E3D = E3D;
     if (playing) state.paused = true;
     document.getElementById('btnResume').classList.toggle('hidden', !playing);
     document.getElementById('inMatchBar').classList.toggle('hidden', !playing);
+    refreshOptionButtons();
     setOverlay('menu'); updateHUDButtons();
   };
-  document.getElementById('btnEndMenu').onclick = () => { document.getElementById('btnResume').classList.add('hidden'); document.getElementById('inMatchBar').classList.add('hidden'); setOverlay('menu'); };
+  document.getElementById('btnEndMenu').onclick = () => { document.getElementById('btnResume').classList.add('hidden'); document.getElementById('inMatchBar').classList.add('hidden'); refreshOptionButtons(); setOverlay('menu'); };
   document.getElementById('btnPause').onclick = togglePause;
   document.getElementById('btnDropGloves').onclick = triggerInstantFightFromIce;
   document.getElementById('btnPullGoalie').onclick = () => { if (state.screen === 'PLAYING' && state.phase === 'LIVE') togglePullGoalie(0); };
@@ -27410,7 +26262,7 @@ window.E3D = E3D;
   document.getElementById('btnGamepad').onclick = () => openModal('gamepad');
   document.getElementById('btnCloseControls').onclick = () => { setOverlay(overlayReturnTo); if (overlayReturnTo === 'none' && state.screen === 'PLAYING') state.paused = false; updateHUDButtons(); };
   document.getElementById('btnCloseGamepad').onclick = () => { setOverlay(overlayReturnTo); if (overlayReturnTo === 'none' && state.screen === 'PLAYING') state.paused = false; updateHUDButtons(); };
-  document.getElementById('btnMute').onclick = () => { const m = SFX.toggleMute(); document.getElementById('btnMute').textContent = m ? '🔇' : '🔊'; };
+  document.getElementById('btnMute').onclick = () => { const m = SFX.toggleMute(); document.getElementById('btnMute').innerHTML = m ? '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16.5 9.5l5 5M21.5 9.5l-5 5"/></svg>' : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="square"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"/><path d="M16 9a4.2 4.2 0 0 1 0 6M18.8 6.5a8 8 0 0 1 0 11"/></svg>'; };
 
   document.addEventListener('click', (e) => { if (e.target && e.target.closest && e.target.closest('button')) e.target.closest('button').blur(); });
   setInterval(updateHUDButtons, 250);

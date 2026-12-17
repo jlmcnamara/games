@@ -26,6 +26,21 @@
   ],
   "games": [
     {
+      "slug": "space-hoops",
+      "title": "Space Hoops Arcade",
+      "shelf": "sports",
+      "kind": "3D basketball shootout",
+      "players": [1, 1],
+      "play": "1 player against the clock",
+      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "tagline": "Sink shots in a space station cargo bay and chain three perfect baskets to light up the court for double points.",
+      "updated": "2026-12-16",
+      "poster": "posters/space-hoops.webp",
+      "backdrop": "posters/space-hoops-wide.webp",
+      "tint": "#142b57",
+      "accent": "#62faff"
+    },
+    {
       "slug": "fall-up",
       "title": "FALL UP",
       "shelf": "adventure",

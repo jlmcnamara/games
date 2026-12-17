@@ -41,6 +41,21 @@
       "accent": "#62faff"
     },
     {
+      "slug": "enforcer-26",
+      "title": "Enforcer '26",
+      "shelf": "sports",
+      "kind": "3D arcade hockey",
+      "players": [1, 2],
+      "play": "1 player vs computer or 2 players on one screen",
+      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "tagline": "Skate, pass and shoot in 4v4 arcade hockey with 12 teams, instant replays, shootouts and drop-the-gloves brawls.",
+      "updated": "2026-12-17",
+      "poster": "posters/enforcer-26.webp",
+      "backdrop": "posters/enforcer-26-wide.webp",
+      "tint": "#0b1a2e",
+      "accent": "#7dd3fc"
+    },
+    {
       "slug": "fall-up",
       "title": "FALL UP",
       "shelf": "adventure",

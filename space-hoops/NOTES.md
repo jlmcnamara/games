@@ -1,7 +1,7 @@
 # Space Hoops Arcade
 
 From the repo root, run `python3 -m http.server 8000` and open
-[Space Hoops](http://localhost:8000/space-hoops/). Keep the local modules and vendored Three.js together. The first shot gesture starts the 60-second clock.
+[Space Hoops](http://localhost:8000/space-hoops/). Keep the local modules and Three.js in `lib/three/` together. The first shot gesture starts the 60-second clock.
 
 ## Play
 
@@ -10,7 +10,21 @@ From the repo root, run `python3 -m http.server 8000` and open
 - Gamepad uses the left stick or D-pad and A. M or the speaker toggles sound.
 - Outer spots pay 3, inner spots 2. A clean swish adds 1. Three consecutive perfect makes double subsequent baskets until a miss.
 
-## Checks
+## Graphics recovery
+
+A lost WebGL context is consistent with the reported white court and sad icon. The cause on the Pixel is still unconfirmed. Three.js and its license moved to `lib/three/`. No external downloads are required.
+
+Normal rendering caps pixel ratio at 1.25 for coarse pointers and 1.65 otherwise. Add `?safe=1` to cap it at 1, disable antialiasing and reduce the deck to 1024 × 1024 and sky to 1024 × 384.
+
+Context loss or restoration shows a restart message and retries once in safe mode for this tab. If session storage is blocked, the retry uses the URL flag. A second loss displays instructions instead of restarting again. Module and renderer startup errors also display a message over navy.
+
+## Recovery checks
+
+Node tests simulated loss, restoration, repeated loss, unavailable storage, the URL flag, failed imports, window errors and unhandled rejections. All passed. Scene setup and a frame ran with local Three.js, mocked canvas drawing and a mock renderer. All three pixel ratio caps, antialias settings and both texture sizes passed. The catalog check passed with 53 games and zero errors or notes.
+
+The sandbox denied HTTP listening and headless Google Chrome with SwiftShader failed to start a working renderer. Desktop, phone and safe-mode visuals, console and request checks, and real `WEBGL_lose_context` recovery remain unverified for this change. Physical Pixel and Chromecast checks are also pending.
+
+## Earlier gameplay checks
 
 Headless Chrome with SwiftShader rendered desktop and portrait views without page console errors. The sandbox blocked HTTP listening, so tests used local files and a DevTools request handler serving the repo files at a localhost origin. All eight resources were local.
 

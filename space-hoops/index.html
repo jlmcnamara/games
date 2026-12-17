@@ -28,5 +28,61 @@
 <div id="hint">Swipe up or hold <strong>Space</strong> / <strong>OK</strong> · Release in green</div>
 </footer>
 <dialog><h2>Time’s up!</h2><p id="result"></p><button id="again">Play again</button></dialog>
-<script type="module" src="src/game.js"></script>
+<div id="graphics" role="alert" hidden></div>
+<script>
+// Keep recovery independent of the game modules so even a failed import is visible.
+{
+  const court=document.getElementById('court')
+  const notice=document.getElementById('graphics')
+  const key='space_hoops_safe'
+  const url=new URL(location.href)
+  let safe=url.searchParams.get('safe')==='1'
+  try { safe ||= sessionStorage.getItem(key)==='1' } catch {}
+  court.toggleAttribute('data-safe',safe)
+
+  function show(message){
+    document.querySelector('dialog').close()
+    notice.textContent=message
+    notice.hidden=false
+  }
+
+  let resetting=false
+  function recover(){
+    if(resetting)return
+    resetting=true
+    if(safe){
+      show('Graphics stopped. Close this tab and try again.')
+      return
+    }
+    show('Graphics reset, restarting…')
+    try {
+      sessionStorage.setItem(key,'1')
+    } catch {
+      url.searchParams.set('safe','1')
+    }
+    setTimeout(()=>location.replace(url.href),1500)
+  }
+  court.addEventListener('webglcontextlost',event=>{
+    event.preventDefault()
+    recover()
+  })
+  court.addEventListener('webglcontextrestored',recover)
+
+  function failed(){
+    if(!resetting)show('The court couldn’t start. Reload the page or try another browser.')
+  }
+  window.addEventListener('error',failed)
+  window.addEventListener('unhandledrejection',failed)
+  import('./src/game.js').then(()=>{
+    // Keep startup error reporting through the first rendered frame.
+    requestAnimationFrame(()=>setTimeout(()=>{
+      window.removeEventListener('error',failed)
+      window.removeEventListener('unhandledrejection',failed)
+    },0))
+  }).catch(error=>{
+    console.error(error)
+    failed()
+  })
+}
+</script>
 </body></html>

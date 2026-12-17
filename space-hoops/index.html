@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Space Hoops Arcade</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="court" aria-label="Space station basketball court"></canvas>
+<header>
+<h1><span>SPACE</span>HOOPS</h1>
+<div id="stats"><div>Score<b id="score">0</b></div><div>Time<b id="time">1:00</b></div><div>Best<b id="best">0</b></div></div>
+<nav><button id="mute" aria-label="Mute sound"><svg viewBox="0 0 24 24"><path d="M3 9H7L13 4V20L7 15H3Z" fill="currentColor"/><path id="waves" d="M16 8Q20 12 16 16M19 5Q26 12 19 19" stroke="currentColor" stroke-width="2" fill="none"/></svg></button><a href="../">‹ Arcade</a></nav>
+</header>
+<div id="feedback" aria-live="polite"></div>
+<div id="streak"></div>
+<footer>
+<div class="row">
+<button id="left" aria-label="Move left">‹</button>
+<section>
+<div class="labels"><span id="spot"></span><span id="power">POWER</span></div>
+<div class="bar"><div id="fill"></div><div id="sweet"></div><i id="pin"></i></div>
+</section>
+<button id="right" aria-label="Move right">›</button>
+</div>
+<div id="hint">Swipe up or hold <strong>Space</strong> / <strong>OK</strong> · Release in green</div>
+</footer>
+<dialog><h2>Time’s up!</h2><p id="result"></p><button id="again">Play again</button></dialog>
+<script type="module" src="src/game.js"></script>
+</body></html>

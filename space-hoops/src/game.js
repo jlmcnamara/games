@@ -152,14 +152,19 @@ window.__spaceHoops=Object.freeze({state:()=>({
   power:game.power,spot:game.index+1,fire:game.fire,best
 })})
 let last=performance.now()
+let started=false
 function frame(now){
-  if(!$('graphics').hidden)return
+  if(court.dataset.lastLoss || (started && !$('graphics').hidden))return
   pollPad()
   if(game.input?.key)charge()
   game.update(Math.min(.25,(now-last)/1000))
   last=now
   hud()
   render(game,now)
+  if(!started){
+    started=true
+    document.dispatchEvent(new Event('courtready'))
+  }
   requestAnimationFrame(frame)
 }
 requestAnimationFrame(frame)

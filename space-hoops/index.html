@@ -39,10 +39,36 @@
   let safe=url.searchParams.get('safe')==='1'
   try { safe ||= sessionStorage.getItem(key)==='1' } catch {}
   court.toggleAttribute('data-safe',safe)
+  // Carry the loss through the automatic safe-mode restart for diagnostics.
+  let previousLoss
+  try{
+    previousLoss=sessionStorage.getItem(key+'_loss')
+    sessionStorage.removeItem(key+'_loss')
+  }catch{}
 
-  function show(message){
+  const currentCourt=()=>document.getElementById('court')
+  function brief(error){
+    return String(error?.message || error || 'Unknown error').split(/[\r\n]/)[0].slice(0,150)
+  }
+  function probe(type){
+    try{
+      const gl=document.createElement('canvas').getContext(type)
+      if(!gl)return type+' no'
+      let name=''
+      try{
+        const info=gl.getExtension('WEBGL_debug_renderer_info')
+        if(info)name=gl.getParameter(info.UNMASKED_RENDERER_WEBGL)
+      }catch{}
+      try{ gl.getExtension('WEBGL_lose_context')?.loseContext() }catch{}
+      return type+' yes'+(name?' '+brief(name).slice(0,48):'')
+    }catch{ return type+' unknown' }
+  }
+  function show(message,detail){
     document.querySelector('dialog').close()
     notice.textContent=message
+    const line=document.createElement('small')
+    line.textContent=detail
+    notice.append(line)
     notice.hidden=false
   }
 
@@ -50,38 +76,68 @@
   function recover(){
     if(resetting)return
     resetting=true
+    const detail=currentCourt().dataset.lastLoss || 'WebGL context restored'
     if(safe){
-      show('Graphics stopped. Close this tab and try again.')
+      show('Graphics stopped. Close this tab and try again.',detail)
       return
     }
-    show('Graphics reset, restarting…')
+    show('Graphics reset, restarting…',detail)
     try {
       sessionStorage.setItem(key,'1')
     } catch {
       url.searchParams.set('safe','1')
     }
+    try{ sessionStorage.setItem(key+'_loss',detail) }catch{}
     setTimeout(()=>location.replace(url.href),1500)
   }
-  court.addEventListener('webglcontextlost',event=>{
+  // Loss events don't bubble. Capture them even after a renderer retry swaps #court.
+  document.addEventListener('webglcontextlost',event=>{
+    if(event.target!==currentCourt())return
     event.preventDefault()
+    event.target.dataset.lastLoss='context lost: '+brief(event.statusMessage || 'no status')
     recover()
-  })
-  court.addEventListener('webglcontextrestored',recover)
+  },true)
+  document.addEventListener('webglcontextrestored',event=>{
+    if(event.target===currentCourt())recover()
+  },true)
 
-  function failed(){
-    if(!resetting)show('The court couldn’t start. Reload the page or try another browser.')
+  let running=false
+  function failed(step,error){
+    if(resetting || running)return
+    const {attempt,rendererAttempt,lastLoss}=currentCourt().dataset
+    const details=[step+': '+brief(error)]
+    if(attempt)details.push('attempt '+attempt)
+    if(lastLoss || previousLoss)details.push(lastLoss || previousLoss)
+    if(step==='init' && attempt && !rendererAttempt)details.push(probe('webgl2'),probe('webgl'))
+    show('The court couldn’t start. Reload the page or try another browser.',details.join(' · '))
   }
-  window.addEventListener('error',failed)
-  window.addEventListener('unhandledrejection',failed)
-  import('./src/game.js').then(()=>{
-    // Keep startup error reporting through the first rendered frame.
-    requestAnimationFrame(()=>setTimeout(()=>{
-      window.removeEventListener('error',failed)
-      window.removeEventListener('unhandledrejection',failed)
-    },0))
-  }).catch(error=>{
+  function report(event){
+    const error=event.reason ?? event.error ?? event.message
+    const source=event.filename || error?.fileName || error?.stack?.match(/(?:https?|chrome-extension|moz-extension):\/\/[^\s)]+/)?.[0]
+    if(source){
+      try{
+        const url=new URL(source,location.href)
+        if(url.origin!==location.origin || url.protocol.endsWith('-extension:'))return
+      }catch{return}
+    }
+    if(event.message==='Script error.' && !event.filename)return
+    failed(event.type,error)
+  }
+  function stopReporting(){
+    window.removeEventListener('error',report)
+    window.removeEventListener('unhandledrejection',report)
+  }
+  window.addEventListener('error',report)
+  window.addEventListener('unhandledrejection',report)
+  document.addEventListener('courtready',()=>{
+    running=true
+    stopReporting()
+    if(!resetting)notice.hidden=true
+  },{once:true})
+  import('./src/game.js').catch(error=>{
+    stopReporting()
     console.error(error)
-    failed()
+    failed('init',error)
   })
 }
 </script>

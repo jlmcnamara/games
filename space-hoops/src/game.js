@@ -37,7 +37,7 @@ function begin(input){
   $('feedback').textContent=''
 }
 function charge(){
-  const cycle=(performance.now()-game.input.start)/1150%2
+  const cycle=((pausedAt ?? performance.now())-game.input.start)/1150%2
   game.power=1-Math.abs(1-cycle)
 }
 function press(key){
@@ -54,6 +54,7 @@ function release(key){
   }
 }
 addEventListener('keydown',e=>{
+  if(court.dataset.lastLoss)return
   const key=e.keyCode===13?'Enter':e.code
   if(!['Enter','Space','ArrowLeft','ArrowRight','KeyA','KeyD','KeyM'].includes(key))return
   if(!dialog.open&&e.target.closest?.('a,button')&&['Enter','Space'].includes(key))return
@@ -77,7 +78,7 @@ function drag(e){
   if(input?.id!==e.pointerId)return
   const dy=Math.max(0,input.y-e.clientY)
   const dx=e.clientX-input.x
-  const speed=dy/Math.max(80,performance.now()-input.start)
+  const speed=dy/Math.max(80,(pausedAt ?? performance.now())-input.start)
   game.power=Math.min(1,dy/innerHeight*1.58+Math.min(.105,speed*.09))
   game.aim=Math.max(-3,Math.min(3,dx/Math.max(40,dy)*3))
   return {dx,dy}
@@ -151,13 +152,14 @@ window.__spaceHoops=Object.freeze({state:()=>({
   phase:dialog.open?'over':deadline?'playing':'ready',ballInFlight:!!game.flight,
   power:game.power,spot:game.index+1,fire:game.fire,best
 })})
+let pausedAt
 let last=performance.now()
 let started=false
 function frame(now){
   if(court.dataset.lastLoss || (started && !$('graphics').hidden))return
   pollPad()
   if(game.input?.key)charge()
-  game.update(Math.min(.25,(now-last)/1000))
+  game.update(Math.min(.25,Math.max(0,now-last)/1000))
   last=now
   hud()
   render(game,now)
@@ -165,6 +167,20 @@ function frame(now){
     started=true
     document.dispatchEvent(new Event('courtready'))
   }
-  requestAnimationFrame(frame)
+  frameId=requestAnimationFrame(frame)
 }
-requestAnimationFrame(frame)
+let frameId=requestAnimationFrame(frame)
+court.addEventListener('webglcontextlost',()=>{
+  pausedAt=performance.now()
+  cancelAnimationFrame(frameId)
+})
+// Registered after Three.js so the renderer has rebuilt its state first.
+court.addEventListener('webglcontextrestored',()=>{
+  if(court.dataset.lastLoss || pausedAt===undefined)return
+  last=performance.now()
+  const elapsed=last-pausedAt
+  if(deadline)deadline+=elapsed
+  if(game.input)game.input.start+=elapsed
+  pausedAt=undefined
+  frameId=requestAnimationFrame(frame)
+})

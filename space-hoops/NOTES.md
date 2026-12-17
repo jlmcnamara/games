@@ -14,9 +14,13 @@ From the repo root, run `python3 -m http.server 8000` and open
 
 A lost WebGL context is consistent with the reported white court and sad icon. The cause on the Pixel is still unconfirmed. Three.js and its license moved to `lib/three/`. No external downloads are required.
 
-Normal rendering caps pixel ratio at 1.25 for coarse pointers and 1.65 otherwise. Add `?safe=1` to cap it at 1, disable antialiasing and reduce the deck to 1024 × 1024 and sky to 1024 × 384.
+Coarse pointers and safe mode use Lambert lighting with hemisphere and directional lights only. The ball still glows through its emissive color. Canvas textures use a 2D context with `willReadFrequently`, linear filtering, no mipmaps and anisotropy 1 on these profiles. The deck is 1024 × 1024 and the sky is 1024 × 384. Desktop keeps Standard materials, the fire light and full-size mipmapped textures.
 
-Context loss or restoration shows a restart message and retries once in safe mode for this tab. If session storage is blocked, the retry uses the URL flag. A second loss displays instructions instead of restarting again. Module and renderer startup errors also display a message over navy.
+The pixel ratio cap is 1.25 for coarse pointers and 1.65 for desktop. Add `?safe=1` to cap it at 1, disable antialiasing and skip additive strip glows, the separate 3,000-star layer, fire trail and halo. Sky paint, deck markings and the core game remain.
+
+On context loss the game pauses rendering and gives Three.js four seconds to restore the court. A timely restore resumes the same round with frame timing reset and the clock adjusted for the pause. On timeout the game reloads once with `?safe=1` and remembers safe mode for the tab when session storage works. If recovery times out in safe mode, the diagnostic stays visible with a **Try again** button for a manual reload.
+
+Local checks used real Three.js scene objects with a mocked renderer, canvas and browser events. Desktop, coarse pointer, safe mode and blocked storage passed, including restore, timeout and manual retry. Chrome could not launch in the sandbox. Real WebGL restoration, visual quality and physical Pixel and Chromecast checks remain pending.
 
 ## Mobile startup retries
 
@@ -26,7 +30,7 @@ Sky, deck paint, jersey number, glows, stars, halo and trail can fail independen
 
 The overlay includes a short error and attempt number when available. After renderer exhaustion it probes WebGL2 and WebGL1 on separate test canvases for diagnostics only. Startup error listeners ignore identifiable extension and foreign sources and retire after the first successful frame.
 
-### Local checks for this change
+### Earlier startup checks
 
 A Node simulation with local Three.js geometry and mocked DOM and renderer passed all three success paths and total failure. It checked distinct retry canvases, minimal settings, pointer binding, unavailable storage and 2D drawing, a simulated upload failure, startup errors and rejections, foreign and extension filtering, first-frame dismissal, late errors and context loss after replacement. Browser rendering, real GPU loss, Pixel and Chromecast remain unverified for this change.
 

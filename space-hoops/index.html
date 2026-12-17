@@ -72,43 +72,58 @@
     notice.hidden=false
   }
 
-  let resetting=false
-  function recover(){
-    if(resetting)return
-    resetting=true
-    const detail=currentCourt().dataset.lastLoss || 'WebGL context restored'
+  let recoveryTimer, roundOver=false
+  function stopped(detail){
+    show('Graphics stopped.',detail)
+    const retry=document.createElement('button')
+    retry.textContent='Try again'
+    retry.onclick=()=>location.reload()
+    notice.append(retry)
+    retry.focus()
+  }
+  function fallback(){
+    recoveryTimer=null
+    const detail=currentCourt().dataset.lastLoss
     if(safe){
-      show('Graphics stopped. Close this tab and try again.',detail)
+      stopped(detail)
       return
     }
-    show('Graphics reset, restarting…',detail)
-    try {
+    try{
       sessionStorage.setItem(key,'1')
-    } catch {
-      url.searchParams.set('safe','1')
-    }
-    try{ sessionStorage.setItem(key+'_loss',detail) }catch{}
-    setTimeout(()=>location.replace(url.href),1500)
+      sessionStorage.setItem(key+'_loss',detail)
+    }catch{}
+    url.searchParams.set('safe','1')
+    location.replace(url.href)
   }
-  // Loss events don't bubble. Capture them even after a renderer retry swaps #court.
+  // Capture non-bubbling events even after a renderer retry swaps #court.
   document.addEventListener('webglcontextlost',event=>{
     if(event.target!==currentCourt())return
     event.preventDefault()
-    event.target.dataset.lastLoss='context lost: '+brief(event.statusMessage || 'no status')
-    recover()
+    if(event.target.dataset.lastLoss)return
+    const detail='context lost: '+brief(event.statusMessage || 'no status')
+    event.target.dataset.lastLoss=detail
+    roundOver=document.querySelector('dialog').open
+    show('Graphics reset, recovering...',detail)
+    recoveryTimer=setTimeout(fallback,4000)
   },true)
   document.addEventListener('webglcontextrestored',event=>{
-    if(event.target===currentCourt())recover()
+    if(event.target!==currentCourt() || !recoveryTimer)return
+    clearTimeout(recoveryTimer)
+    recoveryTimer=null
+    delete event.target.dataset.lastLoss
+    notice.hidden=true
+    if(roundOver)document.querySelector('dialog').showModal()
   },true)
 
   let running=false
   function failed(step,error){
-    if(resetting || running)return
+    if(recoveryTimer || running)return
     const {attempt,rendererAttempt,lastLoss}=currentCourt().dataset
     const details=[step+': '+brief(error)]
     if(attempt)details.push('attempt '+attempt)
     if(lastLoss || previousLoss)details.push(lastLoss || previousLoss)
     if(step==='init' && attempt && !rendererAttempt)details.push(probe('webgl2'),probe('webgl'))
+    if(safe && attempt && !rendererAttempt)return stopped(details.join(' · '))
     show('The court couldn’t start. Reload the page or try another browser.',details.join(' · '))
   }
   function report(event){
@@ -132,7 +147,7 @@
   document.addEventListener('courtready',()=>{
     running=true
     stopReporting()
-    if(!resetting)notice.hidden=true
+    if(!currentCourt().dataset.lastLoss)notice.hidden=true
   },{once:true})
   import('./src/game.js').catch(error=>{
     stopReporting()

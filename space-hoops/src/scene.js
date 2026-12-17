@@ -4,6 +4,8 @@ const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(48,1,.05,70)
 let court=document.getElementById('court')
 const safe=court.hasAttribute('data-safe')
+const lightMode=safe || matchMedia('(pointer: coarse)').matches
+const LitMaterial=lightMode ? T.MeshLambertMaterial : T.MeshStandardMaterial
 function createRenderer(){
   const minimal={antialias:false,alpha:false,depth:true,stencil:false,powerPreference:'default'}
   for(let attempt=1;attempt<=3;attempt++){
@@ -44,7 +46,7 @@ const pi = Math.PI, white=0xe4f5ff, blue=0x155198, dark=0x101f40
 const flat = color => new T.MeshBasicMaterial({color})
 const cyan = flat(0x62faff), amber = flat(0xffad36)
 function mesh(parent,geo,texture,x,y,z){
-  const obj = new T.Mesh(geo,texture.isMaterial ? texture : new T.MeshStandardMaterial({color:texture}))
+  const obj = new T.Mesh(geo,texture.isMaterial ? texture : new LitMaterial({color:texture}))
   obj.position.set(x,y,z)
   parent.add(obj)
   return obj
@@ -62,15 +64,19 @@ function oval(p,c,x,y,z,w,h=w,d=w){
 }
 function texture(w,h,paint){
   const canvas=document.createElement('canvas')
-  const scale=safe && w>=2048 ? .5 : 1
+  const scale=lightMode ? Math.min(1,1024/w) : 1
   canvas.width=w*scale
   canvas.height=h*scale
-  const ctx=canvas.getContext('2d')
+  const ctx=canvas.getContext('2d',{willReadFrequently:true})
   ctx.scale(scale,scale)
   paint(ctx)
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
-  map.anisotropy=4
+  if(lightMode){
+    map.generateMipmaps=false
+    map.minFilter=map.magFilter=T.LinearFilter
+    map.anisotropy=1
+  }else map.anisotropy=4
   return map
 }
 function panel(p,map,x,y,z,w,h){
@@ -86,7 +92,7 @@ function glow(c,x,y,r,color){
 let lightMap
 function strip(x,y,z,w,h){
   box(scene,cyan,x,y,z,w,h,.06)
-  optional('strip glow',scene,group=>{
+  if(!safe)optional('strip glow',scene,group=>{
     lightMap ??= texture(128,128,c=>glow(c,64,64,64,'#26eaff'))
     const shine=panel(group,lightMap,x,y,z+.04,w*1.55,h*15)
     shine.material.opacity=.6
@@ -160,7 +166,7 @@ const space=optional('sky',scene,group=>{
   return space
 })
 scene.background=new T.Color(0x0a1036)
-optional('stars',scene,group=>{
+if(!safe)optional('stars',scene,group=>{
   const horizon=[]
   for(let i=0;i<3000;i++){
     horizon.push(Math.random()*90-45,Math.random()*28-7,-6-Math.random()*4)
@@ -280,8 +286,8 @@ scene.add(new T.HemisphereLight(0xe4faff,0x899aff,1.65))
 const sun=new T.DirectionalLight(0xfff5e2,2.2)
 sun.position.set(5,8,4)
 scene.add(sun)
-const flame=new T.PointLight(0xff7014,0,8)
-scene.add(flame)
+const flame=lightMode ? null : new T.PointLight(0xff7014,0,8)
+if(flame)scene.add(flame)
 const player=new T.Group()
 scene.add(player)
 const suit=new T.Group()
@@ -320,7 +326,7 @@ for(let i=0;i<4;i++){
   else seam.rotation.y=i*pi/4
 }
 const dots=Array.from({length:20},()=>oval(scene,flat(white),0,0,0,.042))
-const trail=optional('trail',scene,group=>{
+const trail=safe ? [] : optional('trail',scene,group=>{
   const ember=texture(64,64,c=>glow(c,32,32,32,'#ffffff'))
   const trail=Array.from({length:12},(_,i)=>{
     const material=new T.SpriteMaterial({
@@ -334,7 +340,7 @@ const trail=optional('trail',scene,group=>{
   })
   return trail
 }) ?? []
-const halo=optional('halo',scene,group=>{
+const halo=safe ? null : optional('halo',scene,group=>{
   const halo=panel(group,texture(128,128,c=>glow(c,64,64,64,'#ff8000')),0,0,0,1.55,1.55)
   halo.material.blending=T.AdditiveBlending
   halo.material.depthWrite=false
@@ -344,7 +350,7 @@ function resize(){
   camera.aspect=innerWidth/innerHeight
   camera.fov=camera.aspect<1?59:48
   camera.updateProjectionMatrix()
-  const cap=safe ? 1 : matchMedia('(pointer: coarse)').matches ? 1.25 : 1.65
+  const cap=safe ? 1 : lightMode ? 1.25 : 1.65
   renderer.setPixelRatio(Math.min(devicePixelRatio,cap))
   renderer.setSize(innerWidth,innerHeight,false)
 }
@@ -371,8 +377,10 @@ export function render(g,now){
     halo.position.copy(g.pos)
     halo.material.opacity=.68
   }
-  flame.position.copy(g.pos)
-  flame.intensity=burning?8:0
+  if(flame){
+    flame.position.copy(g.pos)
+    flame.intensity=burning?8:0
+  }
   cyan.color.setHex(g.fire?0xff8122:0x62faff)
   net.scale.y=1+(g.flight?.made ? .26*Math.sin(g.flight.after*10) : 0)
   trail.forEach((p,i)=>{
@@ -395,6 +403,7 @@ export function render(g,now){
   try{
     renderer.render(scene,camera)
   }catch(error){
+    if(renderer.getContext().isContextLost())return
     if(!extras.length)throw error
     console.warn('Retrying without visual extras',error)
     for(const group of extras)group.removeFromParent()

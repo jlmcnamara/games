@@ -1152,6 +1152,22 @@
       "tint": "#32222f",
       "accent": "#f4b982",
       "hidden": true
+    },
+    {
+      "slug": "phone-mocap",
+      "title": "Pip Motion Capture",
+      "shelf": "kids",
+      "kind": "Pose capture tool",
+      "players": [1, 1],
+      "play": "1 player, act it out",
+      "controls": ["touch", "keyboard", "mouse", "remote"],
+      "tagline": "Act out a move on your phone and watch Pip copy it, then save the animation for an arcade game.",
+      "updated": "2026-12-17",
+      "status": "concept",
+      "poster": "posters/phone-mocap.webp",
+      "backdrop": "posters/phone-mocap-wide.webp",
+      "tint": "#1b1638",
+      "accent": "#ffd34d"
     }
   ]
 }

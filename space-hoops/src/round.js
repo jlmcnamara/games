@@ -1,4 +1,4 @@
-import {Vector3} from '../vendor/three/build/three.module.js'
+import {Vector3} from '../lib/three/build/three.module.js'
 
 const spots=[[-3.3,6.3],[-2.3,5.1],[0,4.9],[2.3,5.1],[3.3,6.3]].map(([x,z])=>{
   const distance=Math.hypot(x,z)

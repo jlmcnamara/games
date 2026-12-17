@@ -45,7 +45,7 @@ Build a kid-friendly three.js basketball shooting game set in a space station ca
 ## Repository rules for this build
 
 - Folder: `space-hoops/`. Entry: `space-hoops/index.html`. Keep source readable: `space-hoops/index.html`, `space-hoops/style.css`, `space-hoops/src/*.js` ES modules.
-- three.js r187 is already vendored at `space-hoops/vendor/three/` (MIT). Import it with a relative path or an import map. Do not load anything from a CDN or the network; the game must work fully offline from a static server.
+- three.js r187 is already vendored at `space-hoops/lib/three/` (MIT). Import it with a relative path or an import map. Do not load anything from a CDN or the network; the game must work fully offline from a static server.
 - Register the game in `games.json` following `ADDING-GAMES.md`: slug `space-hoops`, shelf `sports`, players, play, controls, kind, a tagline under 150 characters with no long dashes, updated 2026-12-16, poster and backdrop.
 - Make posters from a gameplay screenshot with no menus: `python3 tools/make_poster.py space-hoops <screenshot.png>` writes `posters/space-hoops.webp` and `posters/space-hoops-wide.webp`. If that fails, leave posters out rather than adding broken paths.
 - Run `node tools/check-catalog.mjs` and fix every ERROR.

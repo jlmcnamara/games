@@ -1,8 +1,10 @@
-import * as T from '../vendor/three/build/three.module.js'
+import * as T from '../lib/three/build/three.module.js'
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(48,1,.05,70)
-const renderer = new T.WebGLRenderer({canvas:document.querySelector('canvas'),antialias:true})
+const court=document.getElementById('court')
+const safe=court.hasAttribute('data-safe')
+const renderer = new T.WebGLRenderer({canvas:court,antialias:!safe})
 const pi = Math.PI, white=0xe4f5ff, blue=0x155198, dark=0x101f40
 const flat = color => new T.MeshBasicMaterial({color})
 const cyan = flat(0x62faff), amber = flat(0xffad36)
@@ -25,9 +27,12 @@ function oval(p,c,x,y,z,w,h=w,d=w){
 }
 function texture(w,h,paint){
   const canvas=document.createElement('canvas')
-  canvas.width=w
-  canvas.height=h
-  paint(canvas.getContext('2d'))
+  const scale=safe && w>=2048 ? .5 : 1
+  canvas.width=w*scale
+  canvas.height=h*scale
+  const ctx=canvas.getContext('2d')
+  ctx.scale(scale,scale)
+  paint(ctx)
   const map=new T.CanvasTexture(canvas)
   map.colorSpace=T.SRGBColorSpace
   map.anisotropy=4
@@ -286,7 +291,8 @@ function resize(){
   camera.aspect=innerWidth/innerHeight
   camera.fov=camera.aspect<1?59:48
   camera.updateProjectionMatrix()
-  renderer.setPixelRatio(Math.min(devicePixelRatio,1.65))
+  const cap=safe ? 1 : matchMedia('(pointer: coarse)').matches ? 1.25 : 1.65
+  renderer.setPixelRatio(Math.min(devicePixelRatio,cap))
   renderer.setSize(innerWidth,innerHeight,false)
 }
 addEventListener('resize',resize)

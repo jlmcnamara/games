@@ -153,6 +153,7 @@ window.__spaceHoops=Object.freeze({state:()=>({
 })})
 let last=performance.now()
 function frame(now){
+  if(!$('graphics').hidden)return
   pollPad()
   if(game.input?.key)charge()
   game.update(Math.min(.25,(now-last)/1000))

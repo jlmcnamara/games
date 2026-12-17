@@ -2,9 +2,44 @@ import * as T from '../lib/three/build/three.module.js'
 
 const scene = new T.Scene()
 const camera = new T.PerspectiveCamera(48,1,.05,70)
-const court=document.getElementById('court')
+let court=document.getElementById('court')
 const safe=court.hasAttribute('data-safe')
-const renderer = new T.WebGLRenderer({canvas:court,antialias:!safe})
+function createRenderer(){
+  const minimal={antialias:false,alpha:false,depth:true,stencil:false,powerPreference:'default'}
+  for(let attempt=1;attempt<=3;attempt++){
+    if(attempt>1){
+      const fresh=court.cloneNode(false)
+      court.replaceWith(fresh)
+      court=fresh
+    }
+    court.dataset.attempt=attempt
+    try{
+      const options=attempt===1 ? {antialias:!safe} : minimal
+      const renderer=new T.WebGLRenderer({canvas:court,...options})
+      if(renderer.getContext().isContextLost())throw new Error('WebGL context already lost')
+      court.dataset.rendererAttempt=attempt
+      return renderer
+    }catch(error){
+      if(attempt===3)throw error
+      console.warn('Renderer attempt',attempt,error)
+    }
+  }
+}
+const renderer=createRenderer()
+
+// Attach only complete effects. Keep track of them for lazy GPU upload failures.
+const extras=[]
+function optional(name,parent,build){
+  const group=new T.Group()
+  try{
+    const result=build(group)
+    parent.add(group)
+    extras.push(group)
+    return result
+  }catch(error){
+    console.warn('Skipping '+name,error)
+  }
+}
 const pi = Math.PI, white=0xe4f5ff, blue=0x155198, dark=0x101f40
 const flat = color => new T.MeshBasicMaterial({color})
 const cyan = flat(0x62faff), amber = flat(0xffad36)
@@ -48,133 +83,143 @@ function glow(c,x,y,r,color){
   c.fillStyle=g
   c.fillRect(x-r,y-r,2*r,2*r)
 }
-const lightMap=texture(128,128,c=>glow(c,64,64,64,'#26eaff'))
+let lightMap
 function strip(x,y,z,w,h){
   box(scene,cyan,x,y,z,w,h,.06)
-  const shine=panel(scene,lightMap,x,y,z+.04,w*1.55,h*15)
-  shine.material.opacity=.6
-  shine.material.depthWrite=false
-  shine.material.blending=T.AdditiveBlending
+  optional('strip glow',scene,group=>{
+    lightMap ??= texture(128,128,c=>glow(c,64,64,64,'#26eaff'))
+    const shine=panel(group,lightMap,x,y,z+.04,w*1.55,h*15)
+    shine.material.opacity=.6
+    shine.material.depthWrite=false
+    shine.material.blending=T.AdditiveBlending
+  })
 }
-const sky=texture(2048,768,c=>{
-  c.fillStyle='#0a1036'
-  c.fillRect(0,0,2048,768)
-  glow(c,620,470,575,'#7034b0')
-  glow(c,1420,625,630,'#185ea7')
-  for(let i=0;i<2600;i++){
-    const x=Math.random()*2048,y=Math.random()*768,r=Math.random()**5*1.8+.35
-    c.fillStyle='#e8f8ff'
-    c.fillRect(x,y,r,r)
-    if(i%50===0){
-      glow(c,x,y,14,'#708bff')
-      c.fillStyle='white'
-      c.fillRect(x-4,y,9,1)
-      c.fillRect(x,y-4,1,9)
-    }
-  }
-  function planet(x,y,r,colors,rings){
-    c.save()
-    c.translate(x,y)
-    c.scale(r,r)
-    c.rotate(-.3)
-    glow(c,0,0,1.45,colors[0])
-    function ring(start){
-      for(const [width,size] of [[.11,1.64],[.025,1.78],[.04,1.49]]){
-        c.beginPath()
-        c.ellipse(0,0,size,size*.19,0,start,start+pi)
-        c.strokeStyle='#ffcfabbf'
-        c.lineWidth=width
-        c.stroke()
+const space=optional('sky',scene,group=>{
+  const sky=texture(2048,768,c=>{
+    c.fillStyle='#0a1036'
+    c.fillRect(0,0,2048,768)
+    glow(c,620,470,575,'#7034b0')
+    glow(c,1420,625,630,'#185ea7')
+    for(let i=0;i<2600;i++){
+      const x=Math.random()*2048,y=Math.random()*768,r=Math.random()**5*1.8+.35
+      c.fillStyle='#e8f8ff'
+      c.fillRect(x,y,r,r)
+      if(i%50===0){
+        glow(c,x,y,14,'#708bff')
+        c.fillStyle='white'
+        c.fillRect(x-4,y,9,1)
+        c.fillRect(x,y-4,1,9)
       }
     }
-    if(rings)ring(pi)
-    c.save()
-    c.beginPath()
-    c.arc(0,0,1,0,2*pi)
-    c.clip()
-    const g=c.createLinearGradient(0,-1,0,1)
-    colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
-    c.fillStyle=g
-    c.fillRect(-1,-1,2,2)
-    for(let i=0;i<36;i++){
-      c.strokeStyle=i%2?'#ffffff22':'#44176622'
-      c.lineWidth=Math.random()*.1
+    function planet(x,y,r,colors,rings){
+      c.save()
+      c.translate(x,y)
+      c.scale(r,r)
+      c.rotate(-.3)
+      glow(c,0,0,1.45,colors[0])
+      function ring(start){
+        for(const [width,size] of [[.11,1.64],[.025,1.78],[.04,1.49]]){
+          c.beginPath()
+          c.ellipse(0,0,size,size*.19,0,start,start+pi)
+          c.strokeStyle='#ffcfabbf'
+          c.lineWidth=width
+          c.stroke()
+        }
+      }
+      if(rings)ring(pi)
+      c.save()
       c.beginPath()
-      c.ellipse(0,i/16-1.4,1.4,.26,0,0,pi)
-      c.stroke()
+      c.arc(0,0,1,0,2*pi)
+      c.clip()
+      const g=c.createLinearGradient(0,-1,0,1)
+      colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
+      c.fillStyle=g
+      c.fillRect(-1,-1,2,2)
+      for(let i=0;i<36;i++){
+        c.strokeStyle=i%2?'#ffffff22':'#44176622'
+        c.lineWidth=Math.random()*.1
+        c.beginPath()
+        c.ellipse(0,i/16-1.4,1.4,.26,0,0,pi)
+        c.stroke()
+      }
+      const shade=c.createRadialGradient(-.35,.65,0,-.35,.65,1.65)
+      shade.addColorStop(0,'#100e46')
+      shade.addColorStop(.64,'#20115a55')
+      shade.addColorStop(1,'#ffffff77')
+      c.fillStyle=shade
+      c.fillRect(-1,-1,2,2)
+      c.restore()
+      if(rings)ring(0)
+      c.restore()
     }
-    const shade=c.createRadialGradient(-.35,.65,0,-.35,.65,1.65)
-    shade.addColorStop(0,'#100e46')
-    shade.addColorStop(.64,'#20115a55')
-    shade.addColorStop(1,'#ffffff77')
-    c.fillStyle=shade
-    c.fillRect(-1,-1,2,2)
-    c.restore()
-    if(rings)ring(0)
-    c.restore()
-  }
-  planet(646,449,120,['#ffd780','#fa7562','#aa3b9e','#42248b'],true)
-  planet(1410,456,62,['#a4fdff','#438aff','#221464'])
+    planet(646,449,120,['#ffd780','#fa7562','#aa3b9e','#42248b'],true)
+    planet(1410,456,62,['#a4fdff','#438aff','#221464'])
+  })
+  const space=panel(group,sky,0,5,-5,32,12)
+  space.material.transparent=false
+  return space
 })
-const space=panel(scene,sky,0,5,-5,32,12)
-space.material.transparent=false
 scene.background=new T.Color(0x0a1036)
-const horizon=[]
-for(let i=0;i<3000;i++){
-  horizon.push(Math.random()*90-45,Math.random()*28-7,-6-Math.random()*4)
-}
-const stars=new T.BufferGeometry()
-stars.setAttribute('position',new T.Float32BufferAttribute(horizon,3))
-scene.add(new T.Points(stars,new T.PointsMaterial({color:white,size:.035})))
+optional('stars',scene,group=>{
+  const horizon=[]
+  for(let i=0;i<3000;i++){
+    horizon.push(Math.random()*90-45,Math.random()*28-7,-6-Math.random()*4)
+  }
+  const stars=new T.BufferGeometry()
+  stars.setAttribute('position',new T.Float32BufferAttribute(horizon,3))
+  group.add(new T.Points(stars,new T.PointsMaterial({color:white,size:.035})))
+})
 box(scene,dark,0,-.18,3,65,.34,14)
 box(scene,dark,0,8.8,-3,64,2,1)
 
 // Deck panels, painted key and three-point arc share one surface.
-const deck=texture(2048,2048,c=>{
-  for(let i=0;i<16;i++)for(let j=0;j<16;j++){
-    const x=i*128,y=j*128
-    c.fillStyle=(i+j)%2?'#203e66':'#1f395f'
-    c.fillRect(x,y,128,128)
-    c.strokeStyle='#122847'
-    c.lineWidth=2
-    c.strokeRect(x,y,128,128)
-    c.fillStyle='#42628a'
-    for(const u of [5,121])for(const v of [5,121])c.fillRect(x+u,y+v,2,2)
-  }
-  for(const x of [413,1635]){
-    glow(c,x,460,470,'#0a9fd6')
-    glow(c,x,1100,320,'#3c4dba')
-  }
-  glow(c,1024,540,370,'#2967a2')
-  c.translate(1024,410)
-  c.shadowBlur=12
-  c.shadowColor='#00caff'
-  c.scale(102.4,102.4)
-  c.fillStyle='#167db688'
-  c.fillRect(-2,-1,4,5)
-  c.lineWidth=.06
-  c.strokeStyle='#91ebff'
-  c.strokeRect(-6,-1,12,11)
-  c.strokeRect(-2,-1,4,5)
-  function arc(y,r,a,b){
-    c.beginPath()
-    c.arc(0,y,r,a,b)
-    c.stroke()
-  }
-  arc(4,1.35,0,pi)
-  arc(0,1.25,0,pi)
-  c.setLineDash([.28,.18])
-  arc(4,1.35,pi,pi*2)
-  c.strokeRect(-5.8,-.8,11.6,10.6)
-  c.setLineDash([])
-  c.shadowColor='#ff7025'
-  c.strokeStyle='#ffaf3f'
-  c.lineWidth=.095
-  arc(0,6,0,pi)
+optional('deck paint',scene,group=>{
+  const deck=texture(2048,2048,c=>{
+    for(let i=0;i<16;i++)for(let j=0;j<16;j++){
+      const x=i*128,y=j*128
+      c.fillStyle=(i+j)%2?'#203e66':'#1f395f'
+      c.fillRect(x,y,128,128)
+      c.strokeStyle='#122847'
+      c.lineWidth=2
+      c.strokeRect(x,y,128,128)
+      c.fillStyle='#42628a'
+      for(const u of [5,121])for(const v of [5,121])c.fillRect(x+u,y+v,2,2)
+    }
+    for(const x of [413,1635]){
+      glow(c,x,460,470,'#0a9fd6')
+      glow(c,x,1100,320,'#3c4dba')
+    }
+    glow(c,1024,540,370,'#2967a2')
+    c.translate(1024,410)
+    c.shadowBlur=12
+    c.shadowColor='#00caff'
+    c.scale(102.4,102.4)
+    c.fillStyle='#167db688'
+    c.fillRect(-2,-1,4,5)
+    c.lineWidth=.06
+    c.strokeStyle='#91ebff'
+    c.strokeRect(-6,-1,12,11)
+    c.strokeRect(-2,-1,4,5)
+    function arc(y,r,a,b){
+      c.beginPath()
+      c.arc(0,y,r,a,b)
+      c.stroke()
+    }
+    arc(4,1.35,0,pi)
+    arc(0,1.25,0,pi)
+    c.setLineDash([.28,.18])
+    arc(4,1.35,pi,pi*2)
+    c.strokeRect(-5.8,-.8,11.6,10.6)
+    c.setLineDash([])
+    c.shadowColor='#ff7025'
+    c.strokeStyle='#ffaf3f'
+    c.lineWidth=.095
+    arc(0,6,0,pi)
+  })
+  const floor=panel(group,deck,0,0,6,20,20)
+  floor.rotation.x=-pi/2
+  floor.material.transparent=false
 })
-const floor=panel(scene,deck,0,0,6,20,20)
-floor.rotation.x=-pi/2
-floor.material.transparent=false
 box(scene,dark,0,.42,-3,64,.84,.6)
 for(const s of [-1,1]){
   strip(s*5,.82,-2.67,9.8,.06)
@@ -258,11 +303,13 @@ for(const s of [-1,1]){
 }
 box(suit,dark,0,.91,.29,.6,.64,.24)
 box(suit,blue,0,.91,.42,.54,.58,.06)
-panel(suit,texture(128,128,c=>{
-  c.fillStyle='white'
-  c.font='900 88px sans-serif'
-  c.fillText('07',4,98)
-}),0,.91,.46,.52,.52)
+optional('jersey number',suit,group=>{
+  panel(group,texture(128,128,c=>{
+    c.fillStyle='white'
+    c.font='900 88px sans-serif'
+    c.fillText('07',4,98)
+  }),0,.91,.46,.52,.52)
+})
 box(suit,cyan,0,1.61,.52,.35,.052,.06)
 const shadow=mesh(player,new T.CircleGeometry(.58,36),new T.MeshBasicMaterial({color:0x06122f,transparent:true,opacity:.65}),0,.015,0)
 shadow.rotation.x=-pi/2
@@ -273,20 +320,26 @@ for(let i=0;i<4;i++){
   else seam.rotation.y=i*pi/4
 }
 const dots=Array.from({length:20},()=>oval(scene,flat(white),0,0,0,.042))
-const ember=texture(64,64,c=>glow(c,32,32,32,'#ffffff'))
-const trail=Array.from({length:12},(_,i)=>{
-  const material=new T.SpriteMaterial({
-    map:ember,color:i<4?0xffb51a:0xff4109,
-    blending:T.AdditiveBlending,depthWrite:false
+const trail=optional('trail',scene,group=>{
+  const ember=texture(64,64,c=>glow(c,32,32,32,'#ffffff'))
+  const trail=Array.from({length:12},(_,i)=>{
+    const material=new T.SpriteMaterial({
+      map:ember,color:i<4?0xffb51a:0xff4109,
+      blending:T.AdditiveBlending,depthWrite:false
+    })
+    const spark=new T.Sprite(material)
+    spark.scale.setScalar(.69-i*.047)
+    group.add(spark)
+    return spark
   })
-  const spark=new T.Sprite(material)
-  spark.scale.setScalar(.69-i*.047)
-  scene.add(spark)
-  return spark
+  return trail
+}) ?? []
+const halo=optional('halo',scene,group=>{
+  const halo=panel(group,texture(128,128,c=>glow(c,64,64,64,'#ff8000')),0,0,0,1.55,1.55)
+  halo.material.blending=T.AdditiveBlending
+  halo.material.depthWrite=false
+  return halo
 })
-const halo=panel(scene,texture(128,128,c=>glow(c,64,64,64,'#ff8000')),0,0,0,1.55,1.55)
-halo.material.blending=T.AdditiveBlending
-halo.material.depthWrite=false
 function resize(){
   camera.aspect=innerWidth/innerHeight
   camera.fov=camera.aspect<1?59:48
@@ -305,7 +358,7 @@ export function render(g,now){
   player.rotation.y=Math.atan2(x-.83,z)
   camera.position.set(x*(portrait?2:1.4),3.85,z+(portrait?6.9:7.8))
   camera.lookAt(0,portrait?1.85:1.46,0)
-  space.position.x=(portrait?3.65:0)-x*.65
+  if(space)space.position.x=(portrait?3.65:0)-x*.65
   suit.position.y=.025*Math.sin(now*.004)
   suit.rotation.x=g.flight ? -.15*Math.max(0,1-g.age*2) : 0
   ball.position.copy(g.pos)
@@ -313,9 +366,11 @@ export function render(g,now){
   ball.rotation.y=.5
   const burning=g.fire||g.flight?.perfect
   ball.material.emissive.setHex(burning?0xb63400:0)
-  halo.visible=!!burning
-  halo.position.copy(g.pos)
-  halo.material.opacity=.68
+  if(halo){
+    halo.visible=!!burning
+    halo.position.copy(g.pos)
+    halo.material.opacity=.68
+  }
   flame.position.copy(g.pos)
   flame.intensity=burning?8:0
   cyan.color.setHex(g.fire?0xff8122:0x62faff)
@@ -337,5 +392,13 @@ export function render(g,now){
       p.material.color.setHex(g.perfect?0x51ff9a:0xffffff)
     }
   })
-  renderer.render(scene,camera)
+  try{
+    renderer.render(scene,camera)
+  }catch(error){
+    if(!extras.length)throw error
+    console.warn('Retrying without visual extras',error)
+    for(const group of extras)group.removeFromParent()
+    extras.length=0
+    renderer.render(scene,camera)
+  }
 }

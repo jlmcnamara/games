@@ -18,7 +18,19 @@ Normal rendering caps pixel ratio at 1.25 for coarse pointers and 1.65 otherwise
 
 Context loss or restoration shows a restart message and retries once in safe mode for this tab. If session storage is blocked, the retry uses the URL flag. A second loss displays instructions instead of restarting again. Module and renderer startup errors also display a message over navy.
 
-## Recovery checks
+## Mobile startup retries
+
+Three.js requires WebGL2. Startup tries the normal settings, then makes up to two attempts on fresh court canvases with antialiasing, alpha and stencil disabled, depth enabled and default power preference. Inspect `#court` for `data-renderer-attempt` (1–3) on success. Pointer handlers bind after scene creation. Document capture handles context events on the current court. The last loss status is recorded in `data-last-loss` and passed through the safe restart when session storage works.
+
+Sky, deck paint, jersey number, glows, stars, halo and trail can fail independently. A render exception retries once without those extras in case GPU upload failed. The floor base, hoop, ball and player remain required.
+
+The overlay includes a short error and attempt number when available. After renderer exhaustion it probes WebGL2 and WebGL1 on separate test canvases for diagnostics only. Startup error listeners ignore identifiable extension and foreign sources and retire after the first successful frame.
+
+### Local checks for this change
+
+A Node simulation with local Three.js geometry and mocked DOM and renderer passed all three success paths and total failure. It checked distinct retry canvases, minimal settings, pointer binding, unavailable storage and 2D drawing, a simulated upload failure, startup errors and rejections, foreign and extension filtering, first-frame dismissal, late errors and context loss after replacement. Browser rendering, real GPU loss, Pixel and Chromecast remain unverified for this change.
+
+## Earlier recovery checks
 
 Node tests simulated loss, restoration, repeated loss, unavailable storage, the URL flag, failed imports, window errors and unhandled rejections. All passed. Scene setup and a frame ran with local Three.js, mocked canvas drawing and a mock renderer. All three pixel ratio caps, antialias settings and both texture sizes passed. The catalog check passed with 53 games and zero errors or notes.
 

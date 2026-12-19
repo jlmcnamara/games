@@ -29,7 +29,8 @@ The launcher (`index.html`) and the offline worker (`sw.js`) read every game fro
 ```
 
 4. Check it: `node tools/check-catalog.mjs`. Fix anything marked ERROR.
-5. Push to `main`. The launcher and the offline list pick it up on the next load.
+5. Optional playtest shots: `node tools/playtest-shot.mjs snow-fort --click-play --out /tmp/playtest-snow-fort`. That captures desktop, 1080p TV, and phone frames and fails on console or page errors. See the header of `tools/playtest-shot.mjs` for flags. Needs Playwright.
+6. Push to `main`. The launcher and the offline list pick it up on the next load.
 
 ## The fields
 

@@ -26,6 +26,7 @@ Do **not** create duplicate studio status or architecture docs; consolidate stat
 
 - `games.json` is the only list of games. `index.html` and `sw.js` read it; never hard-code a game in either.
 - Adding or changing a game: follow `ADDING-GAMES.md`, then run `node tools/check-catalog.mjs` and fix every ERROR before pushing.
+- Playtest screenshots: `node tools/playtest-shot.mjs <slug>` (or `--all-smoke`) captures desktop 1280x720, 1080p TV 1920x1080, and phone 412x915 frames, and fails on `console.error`, page errors, or HTTP 404s. Use `--click-play` for a post-start frame, `--out <dir>` for the folder, and `--url` if a static server is already running. Needs Playwright.
 - Posters live in `posters/<slug>.webp` (640x360) and `posters/<slug>-wide.webp` (1280x720). Make them with `python3 tools/make_poster.py`.
 - One tile per game on the home screen. No game appears in two rows, and an older build of a game goes in as `"versionOf": "<main slug>"`, never as a second tile. See Catalog rules in `ADDING-GAMES.md`.
 - Never rename a slug that has shipped; Recently opened and saved progress key off it.

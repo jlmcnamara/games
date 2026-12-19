@@ -4370,7 +4370,7 @@ var as=0,ss=0,k0=!1,sm=new WeakMap;function oD(){let i=Vt.events;for(let t=0;t<i
     Ce.play(i.winner === 0 ? "win" : "lose");
     return;
   }
-  let e=i.winner===0,n=Vt.ball,o=i.faultBy===0,a=o?"You":t.name,r="Point",s="",p=Math.abs(n.x)>at.HALF_W+.03,l=Math.abs(n.x)>8||Math.abs(n.z)>13;switch(i.reason){case"winner":r=e?"Point":"Point, "+t.name,s=L0(e?["Clean winner.","Too good.","Nothing "+t.name+" could do.","Right where you wanted it."]:["Too good.","Out of reach.",t.name+" found the gap."]);break;case"out":r="Out",s=l?o?"Over the wall. That one is on Main Street now.":t.name+" sent it off the roof.":o?p?"Wide.":"Just long.":t.name+" hit it "+(p?"wide.":"long.");break;case"net":r="Net",s=o?"Give it a little more lift.":t.name+" found the net.";break;case"short":r="Short",s=a+" did not get it over.";break;case"serve-short":r="Fault",s="The serve has to land past the kitchen.";break;case"serve-long":r="Fault",s=o?"Your serve was long.":t.name+" served long.";break;case"serve-wide":r="Fault",s=o?"Your serve missed the box.":t.name+" missed the box.";break;case"kitchen":r="Kitchen",s="No volleys from inside the kitchen.";break;case"twobounce":r="Let it bounce",s="The serve and the return must each bounce.";break}if(ts(Dn[i.winner],"cheer"),ts(Dn[1-i.winner],"miss"),dt.call(r,s,e?"good":"bad",1650),dt.score(i.score[0],i.score[1],Vt.server,i.winner),Ce.play(i.reason==="out"||i.reason.indexOf("serve-")===0?"out":e?"win":"lose"),i.reason==="out"&&!l&&Rf(n.x,n.z,16738890,1.5,.5),xe){iD(i,r,s);return}qo===null&&(jo=Hi(Math.max(i.score[0],i.score[1])/Mt.target,0,1))}var ps=new O(6,5.6,22),ls=new O(3,12.5,-30),Ko=new O,Qo=new O,er={pos:new O,look:new O,fov:60},Ho=60,Yo=60;function sD(){let i=Wo/Ni,t=Hi((i-.62)/.88,0,1),e=Vt.P[0],n=Vt.ball.x,o=Math.max(0,e.z-7);Yo=roofPlayFov(fi(74,46,t),i,Vt),Ko.set(e.x*fi(.1,.42,t),fi(11,4.2,t)+o*fi(.5,.35,t),at.HALF_L+fi(10,6.5,t)+o*fi(.7,1.3,t)),Qo.set(n*.07+e.x*fi(.1,.24,t),0,fi(-4,-2.5,t)+o*.5)}function pm(i){let t=Wo/Ni<.8,e=ll?0:Math.sin(i*.11)*2.4,n=ll?0:Math.sin(i*.07)*.3;t?(Yo=64,Ko.set(4+e,12+n,62),Qo.set(4.5+e*.4,5.5,0)):(Yo=56,Ko.set(6+e,5.6+n,22),Qo.set(3+e*.3,12.5,-30))}function pD(){let i=Vt.P[Vt.winner],t=Wo/Ni<.8;Yo=t?50:40,Ko.set(i.x+1.3,1.5,i.z+(t?5.4:4.6)),Qo.set(i.x,t?.6:1.2,i.z)}function lD(i,t){if(ce==="title"?pm(t):ce==="over"&&hi>.5?pD():sD(),ce==="intro"&&ir<1.5){let e=ol(Hi(ir/1.5,0,1));ps.lerpVectors(er.pos,Ko,e),ls.lerpVectors(er.look,Qo,e),Ho=fi(er.fov,Yo,e)}else{let e=$o?1:1-Math.exp(-i*(ce==="play"?6:2.2));ps.lerp(Ko,e),ls.lerp(Qo,e),Ho+=(Yo-Ho)*e}yn.position.copy(ps),as>.001&&(yn.position.x+=(Math.random()-.5)*as,yn.position.y+=(Math.random()-.5)*as,as*=Math.exp(-i*9)),yn.lookAt(ls),Math.abs(yn.fov-Ho)>.01&&(yn.fov=Ho,yn.updateProjectionMatrix())}var gs=performance.now(),lm=0,Ya=0,Af=0,uD=gs,is=0,X0=new Array(30).fill(0);function nr(){_n&&(qn=Z0()),Wo=Math.max(1,window.innerWidth),Ni=Math.max(1,window.innerHeight),ze.setPixelRatio(qn),ze.setSize(Wo,Ni,!1),bn&&(bn.setPixelRatio(qn),bn.setSize(Wo,Ni)),yn.aspect=Wo/Ni,yn.updateProjectionMatrix()}function um(i){if(roofWaitingForFeed()){roofAdvanceFeed(i);return}if(ce==="intro"&&!sn&&(ir+=i,ir>=1.5&&(ce="play",an.needRelease())),ce==="play"&&!sn){let t=an.axes();Vt.setInput(0,t[0],-t[1],t[0],t[1]),Go+=roofHitStop(i);let e=0;for(;Go>=at.STEP&&e<30&&(Vt.step(at.STEP),Go-=at.STEP,e++,Vt.events.length&&oD(),ce==="play"&&!roofWaitingForFeed()););e>=30&&(Go=0)}ce==="over"&&(hi+=i,hi>2&&!Lf&&tD()),Math.abs(jo-gi)>5e-4&&(gi+=(jo-gi)*Math.min(1,i*.8)),_s(!1)}function cm(i){let t=Vt.P,e=Vt.ball,n=lm;for(let f=0;f<2;f++){let c=Dn[f],h=Vt.phase==="serve"&&Vt.server===f;if(c.kind==="kid"){if(C0(c,t[f],f===0?-1:1,e,i,n,h,Vt,!1,sm.get(Vt)),ce==="over"&&hi>.4)if(Vt.winner===f){let m=ol(Hi((hi-.4)/.6,0,1));c.root.rotation.y=(f===0?Math.PI*(1-m):0)+Math.sin(n*2)*.12*m,ts(c,"victory",{loop:!0})}else ts(c,"miss",{hold:.55});continue}if(l0(c,t[f],f===0?-1:1,e,i,n,h),ce==="over"&&hi>.4)if(Vt.winner===f){let y=Math.abs(Math.sin(n*7))*.12,g=ol(Hi((hi-.4)/.6,0,1));c.root.rotation.y=(f===0?Math.PI*(1-g):0)+Math.sin(n*2)*.12*g,c.body.position.y=y,c.legL.up.rotation.x=c.legR.up.rotation.x=-.1,c.legL.low.rotation.x=c.legR.low.rotation.x=.2,c.armR.up.rotation.set(-2.9,0,-.25),c.armR.low.rotation.x=-.15,c.armL.up.rotation.set(-2.9,0,.25),c.armL.low.rotation.x=-.15}else c.body.rotation.x=.22,c.head.rotation.x=.35;else c.head.rotation.x=0}let o=Vt.phase==="rally"||Vt.phase==="point"||Vt.phase==="over";di.position.set(e.x,e.y,e.z),Vt.phase==="serve"&&Dn[Vt.server]&&Dn[Vt.server].kind==="kid"&&e.held&&O0(Dn[Vt.server],di.position);let a=yn.position.distanceTo(di.position),r=Hi((a-5)/3,0,1),s=fi(.55,Math.max(1,a/13),r*r*(3-2*r));di.scale.setScalar(s),al.position.copy(di.position),al.scale.setScalar(Math.max(.45,a*.032)),al.material.opacity=bn?.16+fe.lampLevel*.14:.34+fe.lampLevel*.3,tr.position.set(e.x,.03,e.z);let p=.3*s*(1+e.y*.22);tr.scale.set(p,p,1),tr.material.opacity=.55/(1+e.y*.7),o&&Vt.phase==="rally"?(zn.unshift(e.x,e.y,e.z),zn.length>os*3&&(zn.length=os*3)):zn.length&&(zn.length=Math.max(0,zn.length-3));for(let f=0;f<os;f++){let c=f*3;if(c+2<zn.length){let h=(1-f/os)*.95*s;il.makeScale(h,h,h),il.setPosition(zn[c],zn[c+1],zn[c+2])}else il.makeScale(0,0,0);cl.setMatrixAt(f,il)}cl.instanceMatrix.needsUpdate=!0;for(let f of ds){if(!f.m.visible)continue;f.t+=i;let c=f.t/f.life;if(c>=1){f.m.visible=!1;continue}let h=f.size*(.3+c*.9);f.m.scale.set(h,h,1),f.m.material.opacity=(1-c)*.8}if(sl+=i,sl<.7){let f=sl/.7;Fi.visible=!0,Fi.scale.setScalar(.6+f*2.6),Fi.position.y+=i*.8,Fi.material.opacity=(1-f)*(1-f)*.95}else Fi.visible=!1;if(rl+=i,rl<.2){let f=rl/.2;ko.scale.setScalar(.5+f*1.5),ko.material.opacity=(1-f)*.9}else ko.material.opacity=0;ss>.01?(or.userData.net.position.z=Math.sin(n*46)*.035*ss,ss*=Math.exp(-i*6)):or.userData.net.position.z=0;let u=ce==="play"&&!sn&&Vt.phase==="serve"&&Vt.server===0;if(dt.serve(u,u?K3():void 0,Vt.meter),ce==="over"&&Ja.parent){let f=Vt.P[Vt.winner];Ja.position.set(f.x+1.6,2.3,f.z+3.2),Ja.intensity=26*ol(Hi((hi-.4)/.8,0,1))}else Ja.intensity=0;roofBallFx(i),clubShowGuides(),lD(i,n),roofCameraPunch(i),fe.update(i,n,yn),bn?(Mf.uniforms.uTime.value=n,bn.render(i)):ze.render(Be,yn)}var pl="waiting",No=null;async function fm(){No&&No.abort();let i=new AbortController;No=i,pl="preparing";let t=new Pe;for(let e of[di,ds[0].m,clubMarker,ko,Fi,roofTrail,roofSparks]){let n=e.clone(!1);n.visible=!0,t.add(n)}try{await n0({renderer:ze,scene:Be,camera:yn,roots:[t],textures:[fe.glowTex],signal:i.signal,drawFirstFrame:()=>{ce==="title"&&cm(0)}}),No===i&&(pl="ready")}catch(e){No===i&&(pl=e&&e.name==="AbortError"?"interrupted":"deferred")}}var Pf=0,q0=!1;function hm(i){window.requestAnimationFrame(hm);let t=Math.min(.25,Math.max(0,(i-gs)/1e3));gs=i,lm+=t,an.poll(i),$o||um(t),clubDrawReplay(i);let e=(jn||_n)&&!$o&&(ce==="title"||sn||!!Xe);if(Pf+=$o?.016:t,(!e||(q0=!q0))&&(cm(Pf),Pf=0),ce==="play"&&!sn&&!document.hidden?cs.record(i,ze.info.render):cs.record(NaN),!$o&&!yo&&!document.hidden&&(X0[Ya++]=t,Af+=t,Ya>=30||Ya>=3&&Af>1.5)){let n=X0.slice(0,Ya).sort((o,a)=>o-a)[Ya>>1];Ya=0,Af=0,i-uD<2500||(!_n&&n>.045?++is>=2&&mm(!0):!_n&&n>.027&&qn>1.01?(is=0,qn=Math.max(1,qn-.34),nr()):!_n&&n>.029&&bn?(is=0,bn=null,nr()):!_n&&n>.031&&$i?(is=0,dm()):_n&&n>.04&&Cf<Y0.length-1?(Cf++,nr()):is=0)}}function dm(){$i&&($i=!1,fe.sun.castShadow=!1,ze.shadowMap.enabled=!1,Xn&&e0(Xn.lit,tm()),Be.traverse(i=>{i.material&&(Array.isArray(i.material)?i.material:[i.material]).forEach(t=>{t.needsUpdate=!0})}))}function mm(i){if(!_n){_n=!0,bn=null,di.castShadow=!1;for(let t of Dn)t&&t.root.traverse(e=>{e.castShadow=!1});im(),dm(),N3(),nr(),i&&Mt.gfx==="auto"&&(Mt.slow=!0,ni())}}
+  let e=i.winner===0,n=Vt.ball,o=i.faultBy===0,a=o?"You":t.name,r="Point",s="",p=Math.abs(n.x)>at.HALF_W+.03,l=Math.abs(n.x)>8||Math.abs(n.z)>13;switch(i.reason){case"winner":r=e?"Point":"Point, "+t.name,s=L0(e?["Clean winner.","Too good.","Nothing "+t.name+" could do.","Right where you wanted it."]:["Too good.","Out of reach.",t.name+" found the gap."]);break;case"out":r="Out",s=l?o?"Over the wall. That one is on Main Street now.":t.name+" sent it off the roof.":o?p?"Wide.":"Just long.":t.name+" hit it "+(p?"wide.":"long.");break;case"net":r="Net",s=o?"Give it a little more lift.":t.name+" found the net.";break;case"short":r="Short",s=a+" did not get it over.";break;case"serve-short":r="Fault",s="The serve has to land past the kitchen.";break;case"serve-long":r="Fault",s=o?"Your serve was long.":t.name+" served long.";break;case"serve-wide":r="Fault",s=o?"Your serve missed the box.":t.name+" missed the box.";break;case"kitchen":r="Kitchen",s="No volleys from inside the kitchen.";break;case"twobounce":r="Let it bounce",s="The serve and the return must each bounce.";break}if(ts(Dn[i.winner],"cheer"),ts(Dn[1-i.winner],"miss"),dt.call(r,s,e?"good":"bad",1650),dt.score(i.score[0],i.score[1],Vt.server,i.winner),Ce.play(i.reason==="out"||i.reason.indexOf("serve-")===0?"out":e?"win":"lose"),i.reason==="out"&&!l&&Rf(n.x,n.z,16738890,1.5,.5),xe){iD(i,r,s);return}qo===null&&(jo=Hi(Math.max(i.score[0],i.score[1])/Mt.target,0,1))}var ps=new O(6,5.6,22),ls=new O(3,12.5,-30),Ko=new O,Qo=new O,er={pos:new O,look:new O,fov:60},Ho=60,Yo=60;function sD(){let i=Wo/Ni,t=Hi((i-.62)/.88,0,1),e=Vt.P[0],n=Vt.ball.x,o=Math.max(0,e.z-7);Yo=roofPlayFov(fi(74,46,t),i,Vt),Ko.set(e.x*fi(.1,.42,t),fi(11,4.2,t)+o*fi(.5,.35,t),at.HALF_L+fi(10,6.5,t)+o*fi(.7,1.3,t)),Qo.set(n*.07+e.x*fi(.1,.24,t),0,fi(-4,-2.5,t)+o*.5)}function pm(i){let t=Wo/Ni<.8,e=ll?0:Math.sin(i*.11)*2.4,n=ll?0:Math.sin(i*.07)*.3;t?(Yo=64,Ko.set(4+e,12+n,62),Qo.set(4.5+e*.4,5.5,0)):(Yo=56,Ko.set(6+e,5.6+n,22),Qo.set(3+e*.3,12.5,-30))}function pD(){let i=Vt.P[Vt.winner],t=Wo/Ni<.8;Yo=t?50:40,Ko.set(i.x+1.3,1.5,i.z+(t?5.4:4.6)),Qo.set(i.x,t?.6:1.2,i.z)}function lD(i,t){if(ce==="title"?pm(t):ce==="over"&&hi>.5?pD():sD(),ce==="intro"&&ir<1.5){let e=ol(Hi(ir/1.5,0,1));ps.lerpVectors(er.pos,Ko,e),ls.lerpVectors(er.look,Qo,e),Ho=fi(er.fov,Yo,e)}else{let e=$o?1:1-Math.exp(-i*(ce==="play"?6:2.2));ps.lerp(Ko,e),ls.lerp(Qo,e),Ho+=(Yo-Ho)*e}yn.position.copy(ps),as>.001&&(yn.position.x+=(Math.random()-.5)*as,yn.position.y+=(Math.random()-.5)*as,as*=Math.exp(-i*9)),yn.lookAt(ls),Math.abs(yn.fov-Ho)>.01&&(yn.fov=Ho,yn.updateProjectionMatrix())}var gs=performance.now(),lm=0,Ya=0,Af=0,uD=gs,is=0,X0=new Array(30).fill(0);function nr(){_n&&(qn=Z0()),Wo=Math.max(1,window.innerWidth),Ni=Math.max(1,window.innerHeight),ze.setPixelRatio(qn),ze.setSize(Wo,Ni,!1),bn&&(bn.setPixelRatio(qn),bn.setSize(Wo,Ni)),yn.aspect=Wo/Ni,yn.updateProjectionMatrix()}function um(i){if(roofWaitingForFeed()){roofAdvanceFeed(i);return}if(ce==="intro"&&!sn&&(ir+=i,ir>=1.5&&(ce="play",an.needRelease())),ce==="play"&&!sn){let t=an.axes();Vt.setInput(0,t[0],-t[1],t[0],t[1]),Go+=roofHitStop(i);let e=0;for(;Go>=at.STEP&&e<30&&(Vt.step(at.STEP),Go-=at.STEP,e++,Vt.events.length&&oD(),ce==="play"&&!roofWaitingForFeed()););e>=30&&(Go=0)}ce==="over"&&(hi+=i,hi>2&&!Lf&&tD()),Math.abs(jo-gi)>5e-4&&(gi+=(jo-gi)*Math.min(1,i*.8)),_s(!1)}function cm(i){let t=Vt.P,e=Vt.ball,n=lm;for(let f=0;f<2;f++){let c=Dn[f],h=Vt.phase==="serve"&&Vt.server===f;if(c.kind==="kid"){if(C0(c,t[f],f===0?-1:1,e,i,n,h,Vt,!1,sm.get(Vt)),ce==="over"&&hi>.4)if(Vt.winner===f){let m=ol(Hi((hi-.4)/.6,0,1));c.root.rotation.y=(f===0?Math.PI*(1-m):0)+Math.sin(n*2)*.12*m,ts(c,"victory",{loop:!0})}else ts(c,"miss",{hold:.55});continue}if(l0(c,t[f],f===0?-1:1,e,i,n,h),ce==="over"&&hi>.4)if(Vt.winner===f){let y=Math.abs(Math.sin(n*7))*.12,g=ol(Hi((hi-.4)/.6,0,1));c.root.rotation.y=(f===0?Math.PI*(1-g):0)+Math.sin(n*2)*.12*g,c.body.position.y=y,c.legL.up.rotation.x=c.legR.up.rotation.x=-.1,c.legL.low.rotation.x=c.legR.low.rotation.x=.2,c.armR.up.rotation.set(-2.9,0,-.25),c.armR.low.rotation.x=-.15,c.armL.up.rotation.set(-2.9,0,.25),c.armL.low.rotation.x=-.15}else c.body.rotation.x=.22,c.head.rotation.x=.35;else c.head.rotation.x=0}let o=Vt.phase==="rally"||Vt.phase==="point"||Vt.phase==="over";di.position.set(e.x,e.y,e.z),Vt.phase==="serve"&&Dn[Vt.server]&&Dn[Vt.server].kind==="kid"&&e.held&&O0(Dn[Vt.server],di.position);let a=yn.position.distanceTo(di.position),r=Hi((a-5)/3,0,1),s=fi(.55,Math.max(1,a/13),r*r*(3-2*r));di.scale.setScalar(s),al.position.copy(di.position),al.scale.setScalar(Math.max(.45,a*.032)),al.material.opacity=bn?.16+fe.lampLevel*.14:.34+fe.lampLevel*.3,tr.position.set(e.x,.03,e.z);let p=.3*s*(1+e.y*.22);tr.scale.set(p,p,1),tr.material.opacity=.55/(1+e.y*.7),o&&Vt.phase==="rally"?(zn.unshift(e.x,e.y,e.z),zn.length>os*3&&(zn.length=os*3)):zn.length&&(zn.length=Math.max(0,zn.length-3));for(let f=0;f<os;f++){let c=f*3;if(c+2<zn.length){let h=(1-f/os)*.95*s;il.makeScale(h,h,h),il.setPosition(zn[c],zn[c+1],zn[c+2])}else il.makeScale(0,0,0);cl.setMatrixAt(f,il)}cl.instanceMatrix.needsUpdate=!0;for(let f of ds){if(!f.m.visible)continue;f.t+=i;let c=f.t/f.life;if(c>=1){f.m.visible=!1;continue}let h=f.size*(.3+c*.9);f.m.scale.set(h,h,1),f.m.material.opacity=(1-c)*.8}if(sl+=i,sl<.7){let f=sl/.7;Fi.visible=!0,Fi.scale.setScalar(.6+f*2.6),Fi.position.y+=i*.8,Fi.material.opacity=(1-f)*(1-f)*.95}else Fi.visible=!1;if(rl+=i,rl<.2){let f=rl/.2;ko.scale.setScalar(.5+f*1.5),ko.material.opacity=(1-f)*.9}else ko.material.opacity=0;ss>.01?(or.userData.net.position.z=Math.sin(n*46)*.035*ss,ss*=Math.exp(-i*6)):or.userData.net.position.z=0;let u=ce==="play"&&!sn&&Vt.phase==="serve"&&Vt.server===0;if(dt.serve(u,u?K3():void 0,Vt.meter),ce==="over"&&Ja.parent){let f=Vt.P[Vt.winner];Ja.position.set(f.x+1.6,2.3,f.z+3.2),Ja.intensity=26*ol(Hi((hi-.4)/.8,0,1))}else Ja.intensity=0;roofBallFx(i),clubShowGuides(),lD(i,n),roofCameraPunch(i),fe.update(i,n,yn),bn?(Mf.uniforms.uTime.value=n,bn.render(i)):ze.render(Be,yn)}var pl="waiting",No=null;async function fm(){No&&No.abort();let i=new AbortController;No=i,pl="preparing";let t=new Pe;for(let e of[di,ds[0].m,clubMarker,ko,Fi]){let n=e.clone(!1);n.visible=!0,t.add(n)}try{await n0({renderer:ze,scene:Be,camera:yn,roots:[t],textures:[fe.glowTex],signal:i.signal,drawFirstFrame:()=>{ce==="title"&&cm(0)}}),No===i&&(pl="ready")}catch(e){No===i&&(pl=e&&e.name==="AbortError"?"interrupted":"deferred")}}var Pf=0,q0=!1;function hm(i){window.requestAnimationFrame(hm);roofNoteCleanFrame();let t=Math.min(.25,Math.max(0,(i-gs)/1e3));gs=i,lm+=t,an.poll(i),$o||um(t),clubDrawReplay(i);let e=(jn||_n)&&!$o&&(ce==="title"||sn||!!Xe);if(Pf+=$o?.016:t,(!e||(q0=!q0))&&(cm(Pf),Pf=0),ce==="play"&&!sn&&!document.hidden?cs.record(i,ze.info.render):cs.record(NaN),!$o&&!yo&&!document.hidden&&(X0[Ya++]=t,Af+=t,Ya>=30||Ya>=3&&Af>1.5)){let n=X0.slice(0,Ya).sort((o,a)=>o-a)[Ya>>1];Ya=0,Af=0,i-uD<2500||(!_n&&n>.045?++is>=2&&mm(!0):!_n&&n>.027&&qn>1.01?(is=0,qn=Math.max(1,qn-.34),nr()):!_n&&n>.029&&bn?(is=0,bn=null,nr()):!_n&&n>.031&&$i?(is=0,dm()):_n&&n>.04&&Cf<Y0.length-1?(Cf++,nr()):is=0)}}function dm(){$i&&($i=!1,fe.sun.castShadow=!1,ze.shadowMap.enabled=!1,Xn&&e0(Xn.lit,tm()),Be.traverse(i=>{i.material&&(Array.isArray(i.material)?i.material:[i.material]).forEach(t=>{t.needsUpdate=!0})}))}function mm(i){if(!_n){_n=!0,bn=null,di.castShadow=!1;for(let t of Dn)t&&t.root.traverse(e=>{e.castShadow=!1});im(),dm(),N3(),nr(),i&&Mt.gfx==="auto"&&(Mt.slow=!0,ni())}}
 window.addEventListener("blur", () => fl("Window focus changed."));
 window.addEventListener("resize",nr);for(let i of["pointerup","touchend","click"])window.addEventListener(i,()=>Ce.unlock(),{passive:!0});document.addEventListener("visibilitychange",()=>{document.hidden?(an.clear(),(ce==="play"||ce==="intro")&&fl("")):gs=performance.now()});ys.addEventListener("webglcontextlost",i=>{i.preventDefault(),ce==="play"&&fl("Graphics were interrupted.")});
 /* Roof Club 3.4 — game additions kept readable in the standalone build. */
@@ -5228,44 +5228,130 @@ const roofFlight = createFlightGuide({
 
 /* Ball, contact and serve feedback. One ribbon, one point cloud, nothing allocated per frame. */
 const roofBallSize = 1.4;
-di.material = new Ee({ color: 0xeaff4a, fog: false, toneMapped: false });
-const roofBallRim = new Gt(di.geometry, new Ee({ color: 0x0b231e, side: 1, fog: false, toneMapped: false }));
-roofBallRim.scale.setScalar(1.3);
-di.add(roofBallRim);
-cl.visible = false; // The ribbon below replaces the old dotted trail.
+const roofOldBallMaterial = di.material;
+const roofBootKey = "roofClubBootPending";
+let roofBootPending = false;
+try { roofBootPending = localStorage.getItem(roofBootKey) === "1"; } catch {}
+const roofSafeGpu = $e.get("fx") === "0" || roofBootPending;
+const roofSafeFromCrash = roofBootPending && $e.get("fx") !== "0";
+const roofSkipWarm = $e.get("warm") === "0";
+let roofUseHalo = !roofSafeGpu && $e.get("rim") !== "0";
+let roofUseTrail = !roofSafeGpu && $e.get("trail") !== "0";
+let roofUseSparks = !roofSafeGpu && $e.get("sparks") !== "0";
+let roofCleanFrames = 0;
+let roofBootCleared = false;
+let roofSafeToast = roofSafeFromCrash;
+
+if (!roofSafeGpu) {
+  di.material = new Ee({ color: 0xeaff4a, fog: false, toneMapped: false });
+}
+
+let roofBallHalo = null;
+if (roofUseHalo) {
+  // Dark halo sprite uses the same glow path as the v3.6 ball, without a BackSide mesh.
+  roofBallHalo = new no(new Mi({
+    map: fe.glowTex, color: 0x0b231e, transparent: true, opacity: 0.7,
+    depthWrite: false, fog: false, toneMapped: false,
+  }));
+  roofBallHalo.renderOrder = 3;
+  Be.add(roofBallHalo);
+}
+
+if (roofUseTrail) cl.visible = false; // The ribbon replaces the old dotted trail.
+else cl.visible = true;
 
 const roofTrailMax = 24;
 const roofTrailLife = 0.3;
 const roofTrailPoints = Array.from({ length: roofTrailMax }, () => ({ x: 0, y: 0, z: 0, t: 0 }));
 let roofTrailCount = 0;
 let roofTrailMatch = null;
-const roofTrailGeometry = new de();
-roofTrailGeometry.setAttribute("position", new ie(new Float32Array(roofTrailMax * 6), 3));
-roofTrailGeometry.setAttribute("color", new ie(new Float32Array(roofTrailMax * 6), 3));
-roofTrailGeometry.setIndex(Array.from({ length: roofTrailMax - 1 }, (_, i) =>
-  [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat());
-roofTrailGeometry.setDrawRange(0, 0);
-const roofTrail = new Gt(roofTrailGeometry, new Ee({
-  vertexColors: true, transparent: true, opacity: 0.82, depthWrite: false, side: We, fog: false, toneMapped: false,
-}));
-roofTrail.frustumCulled = false;
-roofTrail.visible = false;
-roofTrail.renderOrder = 4;
-Be.add(roofTrail);
+let roofTrailGeometry = null;
+let roofTrail = null;
+if (roofUseTrail) {
+  roofTrailGeometry = new de();
+  roofTrailGeometry.setAttribute("position", new ie(new Float32Array(roofTrailMax * 6), 3));
+  roofTrailGeometry.setAttribute("color", new ie(new Float32Array(roofTrailMax * 6), 3));
+  roofTrailGeometry.setIndex(Array.from({ length: roofTrailMax - 1 }, (_, i) =>
+    [i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2]).flat());
+  roofTrailGeometry.setDrawRange(0, 0);
+  roofTrail = new Gt(roofTrailGeometry, new Ee({
+    vertexColors: true, transparent: true, opacity: 0.82, depthWrite: false, side: We, fog: false, toneMapped: false,
+  }));
+  roofTrail.frustumCulled = false;
+  roofTrail.visible = false;
+  roofTrail.renderOrder = 4;
+  Be.add(roofTrail);
+}
 
 const roofSparkMax = 20;
 const roofSparkLife = 0.38;
 const roofSparkVelocity = new Float32Array(roofSparkMax * 3);
 let roofSparkCount = 0;
 let roofSparkAge = 9;
-const roofSparkGeometry = new de();
-roofSparkGeometry.setAttribute("position", new ie(new Float32Array(roofSparkMax * 3), 3));
-const roofSparks = new Vi(roofSparkGeometry, new ui({
-  map: fe.glowTex, size: 0.34, transparent: true, depthWrite: false, blending: xn, fog: false, toneMapped: false,
-}));
-roofSparks.frustumCulled = false;
-roofSparks.visible = false;
-Be.add(roofSparks);
+let roofSparkGeometry = null;
+let roofSparks = null;
+if (roofUseSparks) {
+  roofSparkGeometry = new de();
+  roofSparkGeometry.setAttribute("position", new ie(new Float32Array(roofSparkMax * 3), 3));
+  roofSparks = new Vi(roofSparkGeometry, new ui({
+    map: fe.glowTex, size: 0.34, transparent: true, depthWrite: false, blending: xn, fog: false, toneMapped: false,
+  }));
+  roofSparks.frustumCulled = false;
+  roofSparks.visible = false;
+  Be.add(roofSparks);
+}
+
+function roofMarkBootPending() {
+  try { localStorage.setItem(roofBootKey, "1"); } catch {}
+}
+
+function roofClearBootPending() {
+  if (roofBootCleared) return;
+  roofBootCleared = true;
+  try { localStorage.removeItem(roofBootKey); } catch {}
+}
+
+function roofNoteCleanFrame() {
+  if (roofBootCleared) return;
+  try {
+    const gl = ze.getContext();
+    if (gl && gl.isContextLost && gl.isContextLost()) return;
+  } catch {}
+  roofCleanFrames++;
+  if (roofCleanFrames >= 60) roofClearBootPending();
+}
+
+function roofEnterSafeGpu() {
+  roofUseHalo = false;
+  roofUseTrail = false;
+  roofUseSparks = false;
+  if (roofBallHalo) roofBallHalo.visible = false;
+  if (roofTrail) roofTrail.visible = false;
+  if (roofSparks) roofSparks.visible = false;
+  cl.visible = true;
+  if (roofOldBallMaterial) di.material = roofOldBallMaterial;
+  roofMarkBootPending();
+  roofSafeToast = true;
+  try { dt.toast("Safe graphics mode", 2200); } catch {}
+}
+
+function roofOnContextLost(event) {
+  if (event && event.preventDefault) event.preventDefault();
+  if (No) No.abort();
+  roofEnterSafeGpu();
+}
+
+function roofOnContextRestored() {
+  if (No) No.abort();
+  nr();
+  try {
+    ze.shadowMap.needsUpdate = true;
+    if (fe.sun && fe.sun.shadow) fe.sun.shadow.needsUpdate = true;
+  } catch {}
+  if (roofSafeToast) {
+    try { dt.toast("Safe graphics mode", 2200); } catch {}
+  }
+}
 
 let roofHold = 0;
 let roofPunch = 0;
@@ -5279,6 +5365,7 @@ J0.append(roofGrade);
 if (Un) J0.classList.add("tv");
 
 function roofBurst(x, y, z, color, count, speed) {
+  if (!roofUseSparks || !roofSparkGeometry) return;
   const position = roofSparkGeometry.attributes.position;
   roofSparkCount = Math.min(count, roofSparkMax);
   for (let i = 0; i < roofSparkCount; i++) {
@@ -5356,6 +5443,7 @@ function roofCameraPunch(seconds) {
 }
 
 function roofDrawTrail() {
+  if (!roofUseTrail || !roofTrail || !roofTrailGeometry) return;
   if (roofTrailMatch !== Vt) { roofTrailMatch = Vt; roofTrailCount = 0; }
   const now = Vt.time;
   const points = roofTrailPoints;
@@ -5406,9 +5494,16 @@ function roofBallFx(seconds) {
   if (Number.isFinite(al.scale.x)) al.scale.multiplyScalar(roofBallSize);
   if (Number.isFinite(tr.scale.x)) tr.scale.multiplyScalar(1.5);
   tr.material.opacity = Math.min(0.95, tr.material.opacity * 1.8);
+  if (roofBallHalo) {
+    roofBallHalo.position.copy(di.position);
+    const halo = Math.max(0.24, di.scale.x * 0.26);
+    roofBallHalo.scale.set(halo, halo, 1);
+    roofBallHalo.visible = roofUseHalo;
+  }
   roofDrawTrail();
   roofServePanel.classList.toggle("hot", clubIsGold(Vt.meter));
 
+  if (!roofUseSparks || !roofSparks || !roofSparkGeometry) return;
   roofSparkAge += seconds;
   roofSparks.visible = roofSparkAge < roofSparkLife;
   if (!roofSparks.visible) return;
@@ -5465,7 +5560,7 @@ async function roofShare() {
 }
 
 roofClear();
-Ce.setMuted(Mt.muted);dt.setMode(("ontouchstart"in window||navigator.maxTouchPoints>0)&&!window.matchMedia("(pointer: fine)").matches?"touch":"mouse");an.mode=dt.mode;nr();Hf();fe.setSun(6,244);Un?(fe.noEnv=!0,fe.skyAmbient=Q0):fe.makeEnv(ze,Be);_s(!0);dt.showTitle(!0);rs();dt.open(0);if ($e.has("circuit")) roofBrief(); else if ($e.get("challenge")==="1") Xo("tour");pm(0);ps.copy(Ko);ls.copy(Qo);Ho=Yo;window.__game={version:"3.7.1",clubTest:$o?()=>({practice:clubPractice&&{...clubPractice},circuit:roofCircuit&&{round:roofRound?.index,target:roofRound&&roofCircuit.rounds[roofRound.index].target,results:roofCircuit.run.results.slice(),points:roofCircuit.run.points,first:roofCircuit.first},coach:clubCoach(Vt)}):void 0,state:()=>({state:ce,paused:sn,card:Xe,phase:Vt.phase,score:Vt.score.slice(),server:Vt.server,hits:Vt.hits,mode:dt.mode,pad:an.pad.status,focus:dt.focused(),time:Vt.time,dayT:gi,lamp:fe.lampLevel,alt:fe.alt,az:fe.az,clock:ms,ball:{x:Vt.ball.x,y:Vt.ball.y,z:Vt.ball.z},p0:{x:Vt.P[0].x,z:Vt.P[0].z},p1:{x:Vt.P[1].x,z:Vt.P[1].z},pr:qn,shadowsOn:$i,phone:jn,tv:Un,fast:_n,lines:Math.round(Ni*qn),gfx:Mt.gfx,lightmap:Xn?{matched:Xn.matched,of:Xn.total,on:em}:null,kids:!!hs,figs:Dn.map(i=>i.look),over:Vt.over,winner:Vt.winner}),advance:(i,t)=>{t=t||1/60;for(let e=0;e<i-1e-9;e+=t)um(Math.min(t,i-e))},challenge:()=>xe&&JSON.parse(JSON.stringify(xe)),frames:()=>cs.report(),frameCheck:()=>am(),chip:()=>Bf,warmup:()=>pl,renderer:ze,goFast:mm,match:()=>Vt,settings:Mt,input:an,ui:dt,world:fe,camera:yn,setDay:i=>{gi=jo=i,_s(!0)},shot:rm,act:Xo,sound:Ce};{let i=document.getElementById("splash");i&&i.remove()}window.requestAnimationFrame(hm);ys.addEventListener("webglcontextlost",()=>{No&&No.abort()});ys.addEventListener("webglcontextrestored",fm);fm();})();
+Ce.setMuted(Mt.muted);dt.setMode(("ontouchstart"in window||navigator.maxTouchPoints>0)&&!window.matchMedia("(pointer: fine)").matches?"touch":"mouse");an.mode=dt.mode;nr();Hf();fe.setSun(6,244);Un?(fe.noEnv=!0,fe.skyAmbient=Q0):fe.makeEnv(ze,Be);_s(!0);dt.showTitle(!0);rs();dt.open(0);if ($e.has("circuit")) roofBrief(); else if ($e.get("challenge")==="1") Xo("tour");pm(0);ps.copy(Ko);ls.copy(Qo);Ho=Yo;window.__game={version:"3.7.2",clubTest:$o?()=>({practice:clubPractice&&{...clubPractice},circuit:roofCircuit&&{round:roofRound?.index,target:roofRound&&roofCircuit.rounds[roofRound.index].target,results:roofCircuit.run.results.slice(),points:roofCircuit.run.points,first:roofCircuit.first},coach:clubCoach(Vt)}):void 0,state:()=>({state:ce,paused:sn,card:Xe,phase:Vt.phase,score:Vt.score.slice(),server:Vt.server,hits:Vt.hits,mode:dt.mode,pad:an.pad.status,focus:dt.focused(),time:Vt.time,dayT:gi,lamp:fe.lampLevel,alt:fe.alt,az:fe.az,clock:ms,ball:{x:Vt.ball.x,y:Vt.ball.y,z:Vt.ball.z},p0:{x:Vt.P[0].x,z:Vt.P[0].z},p1:{x:Vt.P[1].x,z:Vt.P[1].z},pr:qn,shadowsOn:$i,phone:jn,tv:Un,fast:_n,lines:Math.round(Ni*qn),gfx:Mt.gfx,lightmap:Xn?{matched:Xn.matched,of:Xn.total,on:em}:null,kids:!!hs,figs:Dn.map(i=>i.look),over:Vt.over,winner:Vt.winner}),advance:(i,t)=>{t=t||1/60;for(let e=0;e<i-1e-9;e+=t)um(Math.min(t,i-e))},challenge:()=>xe&&JSON.parse(JSON.stringify(xe)),frames:()=>cs.report(),frameCheck:()=>am(),chip:()=>Bf,warmup:()=>pl,renderer:ze,goFast:mm,match:()=>Vt,settings:Mt,input:an,ui:dt,world:fe,camera:yn,setDay:i=>{gi=jo=i,_s(!0)},shot:rm,act:Xo,sound:Ce};{let i=document.getElementById("splash");i&&i.remove()}if(roofSafeToast)dt.toast("Safe graphics mode",2200);roofMarkBootPending();window.requestAnimationFrame(hm);ys.addEventListener("webglcontextlost",roofOnContextLost);ys.addEventListener("webglcontextrestored",roofOnContextRestored);if(!roofSkipWarm)fm();else pl="skipped";})();
 
 }, 30); });
 </script>

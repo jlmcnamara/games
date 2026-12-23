@@ -14,7 +14,7 @@ Do **not** create duplicate studio status or architecture docs; consolidate stat
 ## Operating Rules
 
 1. **Never load multi-MB standalone HTML files into context.**
-   Each `<game>/index.html` is a bundled single-file playable build (e.g., `whistler/index.html` is 4.69 MB). Do not read full game HTML files into model context. Use targeted header/metadata reads, `grep`/regex queries, or the editable source archives in Google Drive instead.
+   Each `<game>/index.html` is a bundled single-file playable build (e.g., `whistler/index.html` is several MB). Do not read full game HTML files into model context. Use targeted header/metadata reads, `grep`/regex queries, or the editable source archives in Google Drive instead.
 2. **Push directly to `main`.**
    This repository deploys directly from `main` to GitHub Pages (`https://jlmcnamara.github.io/games/`). Pull/fast-forward `origin/main` before committing, push directly to `main`, and do not commit untracked local scratch scripts (such as `audit_cards.py`).
 3. **Update `START-HERE.md` on every build or deployment change.**

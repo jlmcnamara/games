@@ -1,0 +1,8 @@
+MediaPipe Tasks Vision 0.10.21
+Copyright 2023 The MediaPipe Authors.
+https://github.com/google-ai-edge/mediapipe
+Licensed under the Apache License, Version 2.0. See LICENSE.
+
+Pose model: pose_landmarker_lite, float16, task version 1
+https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task
+The model runs locally in the browser. Video stays on the device.

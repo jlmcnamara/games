@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#090a14">
+<meta name="description" content="Act out a move on your phone. Pip copies it in 3D, then you can save the animation.">
+<title>Pip Motion Capture</title>
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Inter:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="./style.css">
+<!--
+  Pip is an original cartoon. Pose detection is MediaPipe Pose Landmarker (Apache-2.0),
+  stored in vendor/tasks-vision. 3D is three.js r170 (MIT), stored in vendor/three.
+  Video stays on this device.
+-->
+</head>
+<body>
+<header class="top">
+  <a class="mark" href="../"><b>Arcade</b><span>McNamara</span></a>
+  <div class="titles">
+    <h1>Pip Motion Capture</h1>
+    <p>Act out a move. Pip does it too.</p>
+  </div>
+  <button class="pill" id="sound" type="button" data-focus aria-pressed="true">Sound on</button>
+</header>
+<div class="layout">
+  <section class="stage" id="stage" aria-label="Pip, the 3D character">
+    <div id="countOverlay" hidden><span id="countNum">3</span></div>
+    <video id="preview" hidden playsinline muted></video>
+  </section>
+  <section class="panel" aria-label="Capture controls">
+    <p id="status" role="status">Loading Pip...</p>
+    <p id="engine" role="status"></p>
+    <div class="modes" role="tablist" aria-label="Input">
+      <button type="button" id="tabDemo" data-mode="demo" data-focus role="tab" aria-selected="true">Demo move</button>
+      <button type="button" id="tabCamera" data-mode="camera" data-focus role="tab" aria-selected="false">Camera</button>
+      <button type="button" id="tabVideo" data-mode="video" data-focus role="tab" aria-selected="false">Video</button>
+    </div>
+
+    <div id="demoTools">
+      <p class="help">This built-in move needs no camera. Watch Pip, then download the clip. Or record your own with the camera or a video.</p>
+    </div>
+
+    <div id="cameraTools" hidden>
+      <p class="help">Your video stays on this phone. Nothing is uploaded. Stand far enough back that Pip can see your head and your feet.</p>
+      <div class="stack">
+        <button type="button" id="record" class="record" data-focus>Record</button>
+        <button type="button" id="stop" data-focus disabled>Stop</button>
+        <button type="button" id="switchCam" data-focus>Switch camera</button>
+      </div>
+      <label class="check"><input type="checkbox" id="mirror" data-focus checked> Mirror (selfie view)</label>
+      <div class="error" id="cameraError" hidden>
+        <p id="cameraErrorText" class="note"></p>
+        <div class="row">
+          <button type="button" id="retryCam" data-focus>Try the camera again</button>
+          <button type="button" id="errorDemo" data-focus>Play the demo</button>
+          <button type="button" id="errorUpload" data-focus>Upload a video</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="videoTools" hidden>
+      <p class="help">Pick a short phone clip, or record one with the camera app. Pip reads the first 20 seconds on this device.</p>
+      <div class="stack">
+        <label class="btn" for="file">Upload a clip</label>
+        <input id="file" type="file" accept="video/*" hidden>
+        <label class="btn" for="captureFile">Take a video</label>
+        <input id="captureFile" type="file" accept="video/*" capture="user" hidden>
+        <button type="button" id="captureClip" class="good" data-focus disabled>Capture this clip</button>
+        <button type="button" id="playRecord" data-focus disabled>Play and record</button>
+      </div>
+      <label class="check"><input type="checkbox" id="videoMirror" data-focus> Mirror the clip</label>
+      <div id="progressWrap" hidden>
+        <div id="progressTrack"><div id="progressBar"></div></div>
+        <p id="progressLabel" class="note">Reading the clip…</p>
+      </div>
+    </div>
+
+    <div class="row">
+      <button type="button" id="play" class="primary" data-focus>Pause</button>
+      <button type="button" id="watch" data-focus hidden>Watch saved take</button>
+    </div>
+    <div class="seg-row" role="group" aria-label="Speed">
+      <span>Speed</span>
+      <button type="button" data-speed="0.5" data-focus>0.5×</button>
+      <button type="button" data-speed="1" data-focus aria-pressed="true">1×</button>
+      <button type="button" data-speed="1.5" data-focus>1.5×</button>
+      <button type="button" data-speed="2" data-focus>2×</button>
+    </div>
+    <div class="seg-row" role="group" aria-label="Camera angle">
+      <span>Camera</span>
+      <button type="button" data-cam="front" data-focus>Front</button>
+      <button type="button" data-cam="three" data-focus aria-pressed="true">3/4</button>
+      <button type="button" data-cam="side" data-focus>Side</button>
+      <button type="button" data-cam="top" data-focus>Top</button>
+    </div>
+    <label class="field"><span id="timeLabel">Place 0.0s</span><input id="scrub" data-focus type="range" min="0" max="6" step="0.01" value="0"></label>
+    <label class="field"><span>Trim start</span><input id="trimStart" data-focus type="range" min="0" max="6" step="0.05" value="0"></label>
+    <label class="field"><span>Trim end</span><input id="trimEnd" data-focus type="range" min="0" max="6" step="0.05" value="6"></label>
+    <label class="check"><input type="checkbox" id="skeleton" data-focus> Show the detected stick figure</label>
+    <div class="row">
+      <button type="button" id="exportGlb" class="primary" data-focus>Download GLB</button>
+      <button type="button" id="exportJson" data-focus>Download JSON</button>
+    </div>
+    <p class="note">The GLB is Pip plus the move, ready for three.js r170. The JSON is the move by itself, for a rig that already uses Pip's bone names.</p>
+    <details>
+      <summary>How to load this clip in an arcade game</summary>
+      <p class="help">Pip is an original cartoon, not a scan of a person. Drop the GLB in as its own character, or play the JSON on a rig with the same bone names. Bones point along local +Y. Pip faces +Z. Hips.position is in meters.</p>
+      <p class="help">Bones: Hips, Spine, Chest, Neck, Head, UpperArmL, LowerArmL, HandL, UpperArmR, LowerArmR, HandR, UpperLegL, LowerLegL, FootL, UpperLegR, LowerLegR, FootR.</p>
+      <pre>import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const gltf = await new GLTFLoader().loadAsync('pip-move.glb');
+scene.add(gltf.scene);
+const mixer = new THREE.AnimationMixer(gltf.scene);
+const action = mixer.clipAction(gltf.animations[0]);
+action.setLoop(THREE.LoopRepeat, Infinity);
+action.play();
+// each frame, delta is seconds
+mixer.update(delta);</pre>
+      <pre>const data = await (await fetch('pip-move.clip.json')).json();
+const clip = THREE.AnimationClip.parse(data.clip);
+const mixer = new THREE.AnimationMixer(yourPipRig);
+mixer.clipAction(clip).setLoop(THREE.LoopRepeat, Infinity).play();</pre>
+    </details>
+    <p class="keys">Keys: Space plays and pauses. R records. 1 to 4 pick a camera. Arrows move between buttons on a TV remote. Esc stops a take.</p>
+  </section>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>

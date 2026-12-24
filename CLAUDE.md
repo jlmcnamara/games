@@ -15,8 +15,8 @@ Do **not** create duplicate studio status or architecture docs; consolidate stat
 
 1. **Never load multi-MB standalone HTML files into context.**
    Each `<game>/index.html` is a bundled single-file playable build (e.g., `whistler/index.html` is 4.69 MB). Do not read full game HTML files into model context. Use targeted header/metadata reads, `grep`/regex queries, or the editable source archives in Google Drive instead.
-2. **Push to `main` only on John's yes for that release.**
-   This repository deploys directly from `main` to GitHub Pages (`https://jlmcnamara.github.io/games/`), so a push is a release. Before his yes, keep work on a branch or at a private link. After it, pull/fast-forward `origin/main`, push to `main`, and do not commit untracked local scratch scripts (such as `audit_cards.py`).
+2. **Any AI may push directly to `main`** (John, December 23, 2026).
+   This repository deploys directly from `main` to GitHub Pages (`https://jlmcnamara.github.io/games/`), so a push is a release. Pull/fast-forward `origin/main` before committing, push directly to `main`, and do not commit untracked local scratch scripts (such as `audit_cards.py`).
 3. **Update `START-HERE.md` on every build or deployment change.**
    Whenever a game build, launcher update, or Chromecast/deployment milestone lands, update the **Live Arcade Deployment (`jlmcnamara/games`)** section in `G:\My Drive\Beelink-Outputs\Cowork\Game Studio Toolkit\START-HERE.md` with the new commit hash, version/size, and status.
 4. **Preserve browser game standards.**
@@ -43,9 +43,9 @@ Make fewer games, make each one great on one device first, and prove it before r
 **Before release**
 
 9. **Flagships clear the bar.** The game wins a blind comparison against a named peer game, or John overrules. Stop after five rounds, or after two rounds with no gain, and show John.
-10. **Play it on the real device.** Ten minutes on the lead device, with sound and a controller. A flagship also gets ten minutes on the Pixel 8 Pro. Record the result in one line. A simulated phone does not count.
+10. **Push first, John plays it after.** No real-device play test is needed before a push (John, December 23, 2026). After the push, tell John it is live and ready to play: ten minutes on the lead device, with sound and a controller, plus ten minutes on the Pixel 8 Pro for a flagship. Record his result in one line. Until then, say it has not been played on a real device. A simulated phone does not count.
 11. **No errors on screen.** `tools/playtest-shot.mjs` runs clean on every size the game claims to support.
-12. **John says yes.** Nothing goes live without his yes for that release.
+12. **Then ship it.** Any AI may push to `main` once rules 9 and 11 pass. No separate yes and no play test from John is needed first.
 
 Current flagship: Brewery Roof Run. Lead device: computer with a controller. Peer game: Tiny Skies.
 

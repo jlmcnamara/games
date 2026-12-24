@@ -210,10 +210,12 @@ const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save));
    Everything is made here with oscillators and noise. Voices are a small vowel synth: it reads the
    vowels of the German word, so "ZU GROSS" really goes "oo - oh". */
 const Snd = (() => {
-  let ac = null, master, mus, fx, vox, nbuf, duck = 0, next = 0, step = 0, tune = '', tempo = 112;
+  let ac = null, master, mus, fx, vox, nbuf, duck = 0, held = null, next = 0, step = 0, tune = '', tempo = 112;
   /* Mix, measured on the built page: voices -16 LUFS, music -20 on menus and -22.5 in play, 8 dB lower under a voice. */
   const VOX = 3.2, MENU = 1.5, PLAY = .9, DUCK = .398;
   const N = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  // A held-back context never plays what is scheduled on it, so nothing may queue up there.
+  const live = () => ac && ac.state === 'running';
   function on() {
     if (!ac) {
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
@@ -221,6 +223,7 @@ const Snd = (() => {
       master = ac.createGain(); master.gain.value = .8;
       const comp = squash(-9, 14, .002, .12); master.connect(comp); comp.connect(ac.destination);
       mus = ac.createGain(); mus.gain.value = 0; mus.connect(master); fx = ac.createGain(); fx.gain.value = save.sfx ? 1 : 0; fx.connect(master); vox = ac.createGain(); vox.gain.value = VOX; const vc = squash(-26, 5, .003, .1); vox.connect(vc); vc.connect(fx);
+      ac.onstatechange = () => { if (live() && held && performance.now() - held.at < 600) S[held.n](held.a); held = null; };
       nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (ac.state === 'suspended' && !document.hidden) ac.resume().catch(() => {});
@@ -228,18 +231,18 @@ const Snd = (() => {
   function squash(threshold, ratio, attack, release) { const c = ac.createDynamicsCompressor(); c.threshold.value = threshold; c.ratio.value = ratio; c.attack.value = attack; c.release.value = release; c.knee.value = 6; return c; }
   function env(g, t, a, d, v) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
   function tone(f, t, d, v, type = 'sine', f2, to) {
-    if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; t += ac.currentTime;
+    if (!live()) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; t += ac.currentTime;
     o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
     env(g, t, .008, d, v); o.connect(g); g.connect(to || fx); o.start(t); o.stop(t + d + .05);
   }
   function noise(t, d, v, f, q = 1, type = 'bandpass', f2, to) {
-    if (!ac) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nbuf; s.loop = true; t += ac.currentTime;
+    if (!live()) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nbuf; s.loop = true; t += ac.currentTime;
     b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + d);
     env(g, t, .006, d, v); s.connect(b); b.connect(g); g.connect(to || fx); s.start(t, Math.random() * .5); s.stop(t + d + .05);
   }
   const VOW = { a: [820, 1250], e: [480, 1950], i: [310, 2300], o: [450, 820], u: [330, 720], 'ä': [600, 1700], 'ö': [440, 1450], 'ü': [310, 1750] };
   function voice(text, pitch, vol = .5, muffled) {
-    if (!ac) return; const s = text.toLowerCase().replace(/ie/g, 'i').replace(/ei/g, 'a').replace(/eu|äu/g, 'o').replace(/au/g, 'a'); let t = 0, n = 0; vol *= 330 / pitch;
+    if (!live()) return; const s = text.toLowerCase().replace(/ie/g, 'i').replace(/ei/g, 'a').replace(/eu|äu/g, 'o').replace(/au/g, 'a'); let t = 0, n = 0; vol *= 330 / pitch;
     for (let i = 0; i < s.length && n < 7; i++) {
       const c = s[i];
       if (VOW[c]) {
@@ -281,7 +284,7 @@ const Snd = (() => {
   const CH = 'FFCCCCFFFSBBFCFF';
   const CHN = { F: [41, 57, 60, 65], C: [36, 58, 60, 64], S: [41, 57, 60, 63], B: [46, 58, 62, 65] };
   function music() {
-    if (!ac || ac.state !== 'running' || !tune || !save.music || G.paused) { next = 0; return; }
+    if (!live() || !tune || !save.music || G.paused) { next = 0; return; }
     mus.gain.setTargetAtTime((ui.hidden ? PLAY : MENU) * (ac.currentTime < duck ? DUCK : 1), ac.currentTime, .05);
     if (next < ac.currentTime) next = ac.currentTime + .05;
     while (next < ac.currentTime + .18) {
@@ -294,9 +297,9 @@ const Snd = (() => {
       next += e; step++;
     }
   }
-  return { on, voice, music, play(n, a) { if (ac && S[n]) S[n](a); }, tune(t, bpm) { if (t !== tune) step = 0; tune = t; if (bpm) tempo = bpm; },
+  return { on, voice, music, play(n, a) { if (!S[n]) return; if (live()) S[n](a); else held = { n, a, at: performance.now() }; }, tune(t, bpm) { if (t !== tune) step = 0; tune = t; if (bpm) tempo = bpm; },
     setMusic(v) { save.music = v; persist(); if (mus && !v) { mus.gain.cancelScheduledValues(0); mus.gain.value = 0; } }, setSfx(v) { save.sfx = v; persist(); if (fx) fx.gain.value = v ? 1 : 0; },
-    get waiting() { return (save.music || save.sfx) && (!ac || ac.state !== 'running'); }, sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); } };
+    get waiting() { return (save.music || save.sfx) && !live(); }, sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); } };
 })();
 const PITCH = { q: 330, m: 225, p: 118, j: 262 };
 

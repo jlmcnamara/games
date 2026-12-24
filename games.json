@@ -618,11 +618,11 @@
       "players": [1, 1],
       "play": "1 player vs the hungry family",
       "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
-      "tagline": "Quinn polices the family pizza: cut perfect wedges, stop sneaky hands, hoard the pepperoni and hide a mountain of crusts.",
+      "tagline": "Hold on to steal the family's pizza, let go before the big hand shuts, and unleash Quinn, the tiniest villain in uniform.",
       "updated": "2026-12-24",
       "poster": "posters/pizza-polizist.webp",
       "backdrop": "posters/pizza-polizist-wide.webp",
-      "tint": "#173f49",
+      "tint": "#4f3868",
       "accent": "#ffc531"
     },
     {

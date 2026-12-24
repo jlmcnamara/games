@@ -33,6 +33,12 @@ button.hard { background: #ff8a5c; }
 button.night { background: #2a3370; color: #fff; }
 button:focus, button.on { outline: calc(var(--u) * .5) solid #fff; outline-offset: calc(var(--u) * .1); box-shadow: 0 0 0 calc(var(--u) * 1.1) var(--blue); transform: translateY(calc(var(--u) * -.25)) scale(1.03); }
 button:active { transform: translateY(calc(var(--u) * .3)); }
+button.snd { font-size: calc(var(--u) * 1.7); }
+.btns i { flex-basis: 100%; height: 0; margin-top: calc(var(--u) * -1.1); }
+@media (min-aspect-ratio: 8/10) { .btns i.tall { display: none; } }
+.title .snd { align-self: center; }
+#tap { position: fixed; top: max(1.5vmin, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); pointer-events: none; background: var(--ink); color: #fff; font-weight: 900; font-size: max(13px, min(2.1vw, 3.6vh)); padding: .45em 1em; border-radius: 9em; white-space: nowrap; }
+#tap[hidden] { display: none; }
 .big { font-size: calc(var(--u) * 2.9); }
 .stats { display: flex; justify-content: center; gap: calc(var(--u) * 2.6); margin: calc(var(--u) * 1) 0 0; }
 .stat { font-size: calc(var(--u) * 4); font-weight: 900; line-height: 1; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .4); }
@@ -54,6 +60,7 @@ button:active { transform: translateY(calc(var(--u) * .3)); }
 <body>
 <canvas id="c" aria-label="Pizza Polizist game"></canvas>
 <div id="ui" hidden></div>
+<div id="tap" hidden>TAP OR PRESS ANY BUTTON FOR SOUND</div>
 <script>
 (() => {
 'use strict';
@@ -78,7 +85,9 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const ease = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
 const outBack = (t) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
 const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
-const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const lastPick = new WeakMap();
+// Never returns the same entry of a list twice in a row.
+const pick = (a) => { let i = Math.floor(Math.random() * a.length); if (a.length > 1 && lastPick.get(a) === i) i = (i + 1 + Math.floor(Math.random() * (a.length - 1))) % a.length; lastPick.set(a, i); return a[i]; };
 const seeded = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0) >>> 0) / 4294967296;
 const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 
@@ -193,7 +202,7 @@ const RANKS = [
 ];
 
 /* ================================================================== SAVE */
-let save = { v: 1, best: { easy: 0, hard: 0 }, stars: { easy: 0, hard: 0 }, night: 0, ends: [], seen: [], tut: {}, muted: false, plays: 0 };
+let save = { v: 1, best: { easy: 0, hard: 0 }, stars: { easy: 0, hard: 0 }, night: 0, ends: [], seen: [], tut: {}, music: true, sfx: true, plays: 0 };
 try { const d = JSON.parse(localStorage.getItem(STORE) || 'null'); if (d && d.v === 1) save = Object.assign(save, d); } catch (_) {}
 const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (_) {} };
 
@@ -201,44 +210,48 @@ const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save));
    Everything is made here with oscillators and noise. Voices are a small vowel synth: it reads the
    vowels of the German word, so "ZU GROSS" really goes "oo - oh". */
 const Snd = (() => {
-  let ac = null, master, mus, nbuf, next = 0, step = 0, tune = '', tempo = 112;
+  let ac = null, master, mus, fx, vox, nbuf, duck = 0, next = 0, step = 0, tune = '', tempo = 112;
+  /* Mix, measured on the built page: voices -16 LUFS, music -20 on menus and -22.5 in play, 8 dB lower under a voice. */
+  const VOX = 3.2, MENU = 1.5, PLAY = .9, DUCK = .398;
   const N = (n) => 440 * Math.pow(2, (n - 69) / 12);
   function on() {
     if (!ac) {
       const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
       try { ac = new A(); } catch (_) { return; }
-      master = ac.createGain(); master.gain.value = save.muted ? 0 : .8;
-      const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
-      mus = ac.createGain(); mus.gain.value = .3; mus.connect(master);
+      master = ac.createGain(); master.gain.value = .8;
+      const comp = squash(-9, 14, .002, .12); master.connect(comp); comp.connect(ac.destination);
+      mus = ac.createGain(); mus.gain.value = 0; mus.connect(master); fx = ac.createGain(); fx.gain.value = save.sfx ? 1 : 0; fx.connect(master); vox = ac.createGain(); vox.gain.value = VOX; const vc = squash(-26, 5, .003, .1); vox.connect(vc); vc.connect(fx);
       nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
-    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (ac.state === 'suspended' && !document.hidden) ac.resume().catch(() => {});
   }
+  function squash(threshold, ratio, attack, release) { const c = ac.createDynamicsCompressor(); c.threshold.value = threshold; c.ratio.value = ratio; c.attack.value = attack; c.release.value = release; c.knee.value = 6; return c; }
   function env(g, t, a, d, v) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
   function tone(f, t, d, v, type = 'sine', f2, to) {
     if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; t += ac.currentTime;
     o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-    env(g, t, .008, d, v); o.connect(g); g.connect(to || master); o.start(t); o.stop(t + d + .05);
+    env(g, t, .008, d, v); o.connect(g); g.connect(to || fx); o.start(t); o.stop(t + d + .05);
   }
   function noise(t, d, v, f, q = 1, type = 'bandpass', f2, to) {
     if (!ac) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nbuf; s.loop = true; t += ac.currentTime;
     b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + d);
-    env(g, t, .006, d, v); s.connect(b); b.connect(g); g.connect(to || master); s.start(t, Math.random() * .5); s.stop(t + d + .05);
+    env(g, t, .006, d, v); s.connect(b); b.connect(g); g.connect(to || fx); s.start(t, Math.random() * .5); s.stop(t + d + .05);
   }
   const VOW = { a: [820, 1250], e: [480, 1950], i: [310, 2300], o: [450, 820], u: [330, 720], 'ä': [600, 1700], 'ö': [440, 1450], 'ü': [310, 1750] };
   function voice(text, pitch, vol = .5, muffled) {
-    if (!ac) return; const s = text.toLowerCase().replace(/ie/g, 'i').replace(/ei/g, 'a').replace(/eu|äu/g, 'o').replace(/au/g, 'a'); let t = 0, n = 0;
+    if (!ac) return; const s = text.toLowerCase().replace(/ie/g, 'i').replace(/ei/g, 'a').replace(/eu|äu/g, 'o').replace(/au/g, 'a'); let t = 0, n = 0; vol *= 330 / pitch;
     for (let i = 0; i < s.length && n < 7; i++) {
       const c = s[i];
       if (VOW[c]) {
         const f = VOW[c], t0 = ac.currentTime + t, d = n ? .13 : .16, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth';
         o.frequency.setValueAtTime(pitch * (1.12 - n * .035), t0); o.frequency.linearRampToValueAtTime(pitch * (.95 - n * .03), t0 + d);
-        env(g, t0, .02, d, vol); f.forEach((h, k) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = muffled ? 380 + k * 200 : h * (pitch > 220 ? 1.15 : 1); b.Q.value = 7; o.connect(b); b.connect(g); });
-        g.connect(master); o.start(t0); o.stop(t0 + d + .06); t += d + .02; n++;
-      } else if (/[szßcfv]/.test(c)) { noise(t, .06, vol * .22, 5200, 1.2); t += .035; }
-      else if (/[ktpbdg]/.test(c)) { noise(t, .025, vol * .3, 1800, .8); t += .02; }
+        g.gain.setValueAtTime(.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + .02); g.gain.setValueAtTime(vol, t0 + d * .8); g.gain.exponentialRampToValueAtTime(.0001, t0 + d + .03); f.forEach((h, k) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = muffled ? 380 + k * 200 : h * (pitch > 220 ? 1.15 : 1); b.Q.value = 7; o.connect(b); b.connect(g); });
+        g.connect(vox); o.start(t0); o.stop(t0 + d + .06); t += d + .02; n++;
+      } else if (/[szßcfv]/.test(c)) { noise(t, .06, vol * .22, 5200, 1.2, 'bandpass', 0, vox); t += .035; }
+      else if (/[ktpbdg]/.test(c)) { noise(t, .025, vol * .3, 1800, .8, 'bandpass', 0, vox); t += .02; }
       else if (c === ' ') t += .05;
     }
+    if (save.sfx) duck = Math.max(duck, ac.currentTime + t);
   }
   const S = {
     whistle() { for (let i = 0; i < 9; i++) { tone(2350 + (i % 2) * 190, i * .034, .045, .16, 'square'); } noise(0, .3, .05, 2500, 3); },
@@ -268,7 +281,8 @@ const Snd = (() => {
   const CH = 'FFCCCCFFFSBBFCFF';
   const CHN = { F: [41, 57, 60, 65], C: [36, 58, 60, 64], S: [41, 57, 60, 63], B: [46, 58, 62, 65] };
   function music() {
-    if (!ac || ac.state !== 'running' || !tune || save.muted) { next = 0; return; }
+    if (!ac || ac.state !== 'running' || !tune || !save.music || G.paused) { next = 0; return; }
+    mus.gain.setTargetAtTime((ui.hidden ? PLAY : MENU) * (ac.currentTime < duck ? DUCK : 1), ac.currentTime, .05);
     if (next < ac.currentTime) next = ac.currentTime + .05;
     while (next < ac.currentTime + .18) {
       const i = step % 64, bar = CHN[CH[i >> 2]], k = i % 4, t = next - ac.currentTime, e = 60 / tempo / 2;
@@ -281,7 +295,8 @@ const Snd = (() => {
     }
   }
   return { on, voice, music, play(n, a) { if (ac && S[n]) S[n](a); }, tune(t, bpm) { if (t !== tune) step = 0; tune = t; if (bpm) tempo = bpm; },
-    mute(v) { save.muted = v; persist(); if (master) master.gain.value = v ? 0 : .8; }, sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); } };
+    setMusic(v) { save.music = v; persist(); if (mus && !v) { mus.gain.cancelScheduledValues(0); mus.gain.value = 0; } }, setSfx(v) { save.sfx = v; persist(); if (fx) fx.gain.value = v ? 1 : 0; },
+    get waiting() { return (save.music || save.sfx) && (!ac || ac.state !== 'running'); }, sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); } };
 })();
 const PITCH = { q: 330, m: 225, p: 118, j: 262 };
 
@@ -1033,7 +1048,7 @@ const View = (() => {
     head(c, 'q', cx, qy + bob, r, { t, mouth: 'grin', whistle: whis, brow: .9, lx: Math.sin(t * .8), ly: .2, blink: (t % 3.1) < .12, tilt: Math.sin(t * 1.4) * .04, mo: false });
     for (const [id, x, y, k] of fam) { const u = hold(x), sd = x < cx ? 1 : -1, tx = pz.x - sd * pz.r * .78, ty = pz.y - 10, hx = lerp(x + sd * 50, tx, .35 + u * .6), hy = lerp(y + 330, ty, .35 + u * .6); if (id !== 'p') arm(c, x + sd * 60, y + k * 2.3, hx, hy, 34, id, { bend: x < cx ? -.8 : .8, tool: TOOL[id], flip: id === 'j' }); }
     const n2 = port ? 9 : 12, by = port ? E.y1 - 0 : E.y1; for (let i = 0; i < n2; i++) crust(c, (port ? 40 : 800) + i * (port ? 104 : 72), by - 22 - (i % 3) * 14, (i * 53 % 10 - 5) * .06, i, .95);
-    logo(c, port ? 450 : 420, port ? 210 + E.y0 * .5 + (H - 1400) * .08 : 225, port ? 1.0 : .92 + 0);
+    logo(c, port ? 450 : 420, port ? 210 + E.y0 * .5 + (H - 1400) * .08 : G.poster ? 300 : 252, port ? 1.0 : .92 + 0);
   }
   function wedgeHold(c, x, y, s) { c.save(); c.translate(x, y); c.rotate(.18); c.translate(0, -56 * s); wedgeIcon(c, 0, 0, 118 * s); c.restore(); }
   return { L, resize, draw, bakePizza, bakeSlice, pileSpot, heapSpot, heapAdd, heapReset, grip, edge, crust, slice, drawArm, drawFamily, bubble, drawFx, drawTicket, drawQuinn, drawBubbles, arm,
@@ -1118,20 +1133,23 @@ function moveFocus(dir) {
   if (best < 0) best = foc + (dir === 'left' || dir === 'up' ? -1 : 1); focusBtn(best); Snd.play('ui');
 }
 const starRow = (n, of = 3) => '<div style="font-size:calc(var(--u)*7);line-height:1;letter-spacing:.06em">' + Array.from({ length: of }, (_, i) => '<span style="color:' + (i < n ? '#ffb41f' : '#dcc7a0') + ';-webkit-text-stroke:calc(var(--u)*.22) #35160f">★</span>').join('') + '</div>';
+const SOUND = { music: () => 'MUSIC ' + (save.music ? 'ON' : 'OFF'), sfx: () => 'VOICE & EFFECTS ' + (save.sfx ? 'ON' : 'OFF') };
+const soundBtns = (k = '') => '<i' + k + '></i><button class="snd" data-act="music">' + SOUND.music() + '</button><button class="snd" data-act="sfx">' + SOUND.sfx() + '</button>';
+const soundActs = (redraw) => { const re = () => { const i = foc; redraw(); focusBtn(i); }; return { music: () => { Snd.setMusic(!save.music); re(); }, sfx: () => { Snd.setSfx(!save.sfx); re(); } }; };
 function showTitle() {
   G.mode = 'title'; G.paused = false; G.ticket = null; Snd.tune('dinner', 112); const stars = (n) => n ? ' <span style="color:#a14b00">★' + n + '/15</span>' : '';
   showUI('title', '<div class="btns"><button class="primary big" data-act="easy" data-first="1">▶ Leicht' + stars(save.stars.easy) + '<small>Easy. For new officers.</small></button><button class="hard big" data-act="hard">▶ Schwer' + stars(save.stars.hard) + '<small>Hard. For big brothers.</small></button>' +
     (save.ends.length ? '<button class="night" data-act="night">☾ Nachtschicht' + (save.night ? ' ' + save.night : '') + '<small>Endless night shift</small></button>' : '') +
-    '<button data-act="book">Strafzettel ' + save.seen.length + '/' + RULINGS.length + '<small>Ticket book</small></button><button data-act="snd">' + (save.muted ? 'Ton: aus' : 'Ton: an') + '<small>Sound ' + (save.muted ? 'off' : 'on') + '</small></button><button data-act="home">← Arcade<small>All games</small></button></div>',
-    { easy: () => startWeek(false), hard: () => startWeek(true), night: startEndless, book: () => showBook(0), snd: () => { Snd.mute(!save.muted); const i = foc; showTitle(); focusBtn(i); }, home: () => { location.href = '../'; } });
+    '<button data-act="book">Strafzettel ' + save.seen.length + '/' + RULINGS.length + '<small>Ticket book</small></button><button data-act="home">← Arcade<small>All games</small></button>' + soundBtns(save.ends.length ? ' class="tall"' : '') + '</div>',
+    { easy: () => startWeek(false), hard: () => startWeek(true), night: startEndless, book: () => showBook(0), ...soundActs(showTitle), home: () => { location.href = '../'; } });
 }
 function showPause() {
-  if (G.paused || ['title', 'report', 'end'].includes(G.mode) || (!ui.hidden)) return; G.paused = true; Snd.sleep(true); const key = { keys: ['←', '↑', '→', 'OK', '↓'], pad: ['←', '↑', '→', 'A', '↓'], touch: ['Mama', 'Papa', 'Jax', 'Pizza', 'Crusts'] }[G.input] || [];
+  if (G.paused || ['title', 'report', 'end'].includes(G.mode) || (!ui.hidden)) return; G.paused = true; const key = { keys: ['←', '↑', '→', 'OK', '↓'], pad: ['←', '↑', '→', 'A', '↓'], touch: ['Mama', 'Papa', 'Jax', 'Pizza', 'Crusts'] }[G.input] || [];
   const how = G.input === 'touch' ? 'Tap a person: HALT! &nbsp; Tap the pizza: cut or take. &nbsp; Tap 4 crusts: wall.' : key[0] + ' Mama &nbsp; ' + key[1] + ' Papa &nbsp; ' + key[2] + ' Jax: HALT!<br>' + key[3] + ' cut, take a slice &nbsp; ' + key[4] + ' crust wall';
-  showUI('center', '<div class="panel"><h2>PAUSE</h2><p>' + how + '</p><div class="btns"><button class="primary" data-act="go">▶ Weiter<small>Keep playing</small></button><button data-act="snd">' + (save.muted ? 'Ton: aus' : 'Ton: an') + '<small>Sound ' + (save.muted ? 'off' : 'on') + '</small></button><button data-act="menu">Menü<small>Stop this game</small></button></div></div>',
-    { go: resume, snd: () => { Snd.mute(!save.muted); const i = foc; hideUI(); G.paused = false; showPause(); focusBtn(i); }, menu: () => { Snd.sleep(false); hideUI(); G.paused = false; showTitle(); } }, resume);
+  showUI('center', '<div class="panel"><h2>PAUSE</h2><p>' + how + '</p><div class="btns"><button class="primary" data-act="go">▶ Weiter<small>Keep playing</small></button><button data-act="menu">Menü<small>Stop this game</small></button>' + soundBtns() + '</div></div>',
+    { go: resume, ...soundActs(() => { hideUI(); G.paused = false; showPause(); }), menu: () => { hideUI(); G.paused = false; showTitle(); } }, resume);
 }
-function resume() { hideUI(); G.paused = false; Snd.sleep(false); guardBack(); }
+function resume() { hideUI(); G.paused = false; guardBack(); }
 function showReport(s) {
   Snd.play('fan'); Snd.tune('sneak', 96); [0, 1, 2].forEach((i) => i < s && setTimeout(() => Snd.play('star', i), 700 + i * 260)); const line = pick(REPORT_LINES[G.night]);
   showUI('center', '<div class="panel"><h2>' + NIGHTS[G.night].de + ': POLIZEIBERICHT</h2>' + starRow(s) + '<div class="stats"><div class="stat"><canvas data-i="q"></canvas>' + G.got + '<span>Quinn</span></div><div class="stat"><canvas data-i="f"></canvas>' + G.fam + '<span>Familie</span></div><div class="stat"><canvas data-i="crust"></canvas>' + G.crusts + '<span>Krusten</span></div></div><p>“' + line + '”</p><div class="btns"><button class="primary big" data-act="go">▶ ' + (G.night >= 4 ? 'Samstag' : NIGHTS[G.night + 1].de.charAt(0) + NIGHTS[G.night + 1].de.slice(1).toLowerCase()) + '</button></div></div>', { go: () => { hideUI(); afterReport(); } }); miniIcons();
@@ -1166,7 +1184,7 @@ const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown:
 const CODES = { 13: 'ok', 23: 'ok', 37: 'left', 38: 'up', 39: 'right', 40: 'down', 27: 'back', 4: 'back', 461: 'back', 10009: 'back' };
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey) return; const k = KEYS[e.key] || KEYS[(e.key || '').toLowerCase()] || CODES[e.keyCode];
-  if (e.key === 'm' || e.key === 'M') { if (!e.repeat) Snd.mute(!save.muted); return; } if (!k) return; if (k === 'back' && G.mode === 'title' && ui.className === 'title') return;
+  if (e.key === 'm' || e.key === 'M') { if (!e.repeat) { const v = !(save.music || save.sfx); Snd.setMusic(v); Snd.setSfx(v); ui.querySelectorAll('[data-act=music],[data-act=sfx]').forEach((b) => { b.textContent = SOUND[b.dataset.act](); }); } return; } if (!k) return; if (k === 'back' && G.mode === 'title' && ui.className === 'title') return;
   e.preventDefault(); if (e.repeat && (ui.hidden || k === 'ok' || k === 'back')) return; act(k, 'keys');
 });
 const pads = new Map();
@@ -1198,18 +1216,19 @@ cv.addEventListener('pointerdown', (e) => {
 window.addEventListener('contextmenu', (e) => e.preventDefault());
 document.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
 window.addEventListener('blur', () => { if (!DEBUG) showPause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { showPause(); Snd.sleep(true); } else if (!G.paused) Snd.sleep(false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { showPause(); Snd.sleep(true); } else Snd.sleep(false); });
 let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => View.resize(), 80); });
 
 /* ================================================================== LOOP */
-let last = 0, slow = 0, frames = 0;
+let last = 0, slow = 0, frames = 0; const tap = document.getElementById('tap');
+for (const e of ['pointerdown', 'pointerup', 'keydown']) window.addEventListener(e, () => Snd.on(), true);
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, 1 / 20); pollPads(now); if (!G.manual) update(dt); Snd.music(); View.draw();
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, 1 / 20); pollPads(now); if (!G.manual) update(dt); Snd.music(); const w = G.mode === 'title' && now > 700 && Snd.waiting; if (tap.hidden === w) tap.hidden = !w; View.draw();
   if (!DEBUG && raw < .5 && !document.hidden) { frames++; if (raw > .03) slow++; if (frames >= 180) { if (slow > 90 && View.q > .55) View.quality(View.q * .8); frames = slow = 0; } }
 }
 G.people = { m: newPerson('m'), p: newPerson('p'), j: newPerson('j') }; G.q = newQuinn(); G.clock = 0;
-View.resize(); View.bakePizza(0); showTitle(); requestAnimationFrame(frame);
-if (DEBUG) window.PP = { G, act, update, View, save, startWeek, startNight, startEndless, Finale, hideUI, showTitle, command, cfg, bestSlice, RULINGS, SHAPES, QUINN_CUT, quinnAccepts, showEnd, endWrap, NIGHTS, angDiff, L: View.L, VERSION };
+View.resize(); View.bakePizza(0); showTitle(); Snd.on(); requestAnimationFrame(frame);
+if (DEBUG) window.PP = { G, Snd, act, update, View, save, startWeek, startNight, startEndless, Finale, hideUI, showTitle, command, cfg, bestSlice, RULINGS, SHAPES, QUINN_CUT, quinnAccepts, showEnd, endWrap, NIGHTS, angDiff, L: View.L, VERSION };
 })();
 </script>
 </body>

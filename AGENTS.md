@@ -43,9 +43,9 @@ Make fewer games, make each one great on one device first, and prove it before r
 **Before release**
 
 9. **Flagships clear the bar.** The game wins a blind comparison against a named peer game, or John overrules. Stop after five rounds, or after two rounds with no gain, and show John.
-10. **Play it on the real device.** Ten minutes on the lead device, with sound and a controller. A flagship also gets ten minutes on the Pixel 8 Pro. Record the result in one line. A simulated phone does not count.
+10. **Push first, John plays it after.** No real-device play test is needed before a push (John, December 23, 2026). After the push, tell John it is live and ready to play: ten minutes on the lead device, with sound and a controller, plus ten minutes on the Pixel 8 Pro for a flagship. Record his result in one line. Until then, say it has not been played on a real device. A simulated phone does not count.
 11. **No errors on screen.** `tools/playtest-shot.mjs` runs clean on every size the game claims to support.
-12. **Then ship it.** Any AI may push to `main` once the checks above pass. No separate yes from John is needed.
+12. **Then ship it.** Any AI may push to `main` once rules 9 and 11 pass. No separate yes and no play test from John is needed first.
 
 Current flagship: Brewery Roof Run. Lead device: computer with a controller. Peer game: Tiny Skies.
 

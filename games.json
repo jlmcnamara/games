@@ -611,6 +611,21 @@
       "accent": "#69bf95"
     },
     {
+      "slug": "pizza-polizist",
+      "title": "Pizza Polizist",
+      "shelf": "kids",
+      "kind": "Pizza cop comedy",
+      "players": [1, 1],
+      "play": "1 player vs the hungry family",
+      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "tagline": "Quinn polices the family pizza: cut perfect wedges, stop sneaky hands, hoard the pepperoni and hide a mountain of crusts.",
+      "updated": "2026-12-24",
+      "poster": "posters/pizza-polizist.webp",
+      "backdrop": "posters/pizza-polizist-wide.webp",
+      "tint": "#173f49",
+      "accent": "#ffc531"
+    },
+    {
       "slug": "quinns-arcade",
       "title": "Quinn’s Arcade",
       "shelf": "kids",

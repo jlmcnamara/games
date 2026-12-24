@@ -1,0 +1,1215 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#173f49">
+<meta name="description" content="Pizza Polizist: Quinn polices the family pizza, keeps every pepperoni slice for himself and leaves every crust behind.">
+<title>Pizza Polizist</title>
+<link rel="icon" href="../favicon.ico">
+<style>
+:root { --ink: #35160f; --cream: #fff4dc; --red: #d8392b; --blue: #2459a9; --gold: #ffc531; }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #173f49; overscroll-behavior: none; }
+body { font-family: ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", Roboto, "Segoe UI", system-ui, sans-serif; color: var(--ink); user-select: none; -webkit-user-select: none; touch-action: none; }
+canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+#ui { position: fixed; inset: 0; display: flex; pointer-events: none;
+  padding: max(4vmin, env(safe-area-inset-top)) max(5vw, env(safe-area-inset-right)) max(4vmin, env(safe-area-inset-bottom)) max(5vw, env(safe-area-inset-left)); --u: min(1vw, 1.78vh); }
+#ui[hidden] { display: none; }
+#ui.center { align-items: center; justify-content: center; }
+#ui.low { align-items: flex-end; justify-content: center; }
+#ui.title { align-items: flex-end; justify-content: flex-start; }
+.panel { pointer-events: auto; background: var(--cream); border: calc(var(--u) * .38) solid var(--ink); border-radius: calc(var(--u) * 1.8); box-shadow: 0 calc(var(--u) * .6) 0 rgba(30, 10, 5, .45); padding: calc(var(--u) * 2) calc(var(--u) * 2.6); text-align: center; max-width: 100%; max-height: 100%; overflow: hidden; }
+.panel h2 { margin: 0; font-size: calc(var(--u) * 4); line-height: 1.05; font-weight: 900; color: var(--blue); letter-spacing: .01em; }
+.panel h2.red { color: var(--red); }
+.panel p { margin: calc(var(--u) * .7) 0; font-size: calc(var(--u) * 2.05); font-weight: 700; line-height: 1.25; }
+.panel canvas { position: static; width: auto; height: auto; display: inline-block; vertical-align: middle; }
+.btns { display: flex; flex-wrap: wrap; gap: calc(var(--u) * 1.1); justify-content: center; margin-top: calc(var(--u) * 1.3); }
+.title .btns { pointer-events: auto; justify-content: flex-start; max-width: calc(var(--u) * 58); margin: 0; }
+button { font: inherit; font-weight: 900; font-size: calc(var(--u) * 2.2); color: var(--ink); background: #fff; border: calc(var(--u) * .34) solid var(--ink); border-radius: calc(var(--u) * 1.4); padding: calc(var(--u) * .9) calc(var(--u) * 1.7); min-height: 44px; cursor: pointer; box-shadow: 0 calc(var(--u) * .5) 0 var(--ink); outline: none; line-height: 1.05; text-align: center; }
+button small { display: block; font-size: .62em; font-weight: 700; opacity: .85; margin-top: .15em; }
+button.primary { background: var(--gold); }
+button.hard { background: #ff8a5c; }
+button.night { background: #2a3370; color: #fff; }
+button:focus, button.on { outline: calc(var(--u) * .5) solid #fff; outline-offset: calc(var(--u) * .1); box-shadow: 0 0 0 calc(var(--u) * 1.1) var(--blue); transform: translateY(calc(var(--u) * -.25)) scale(1.03); }
+button:active { transform: translateY(calc(var(--u) * .3)); }
+.big { font-size: calc(var(--u) * 2.9); }
+.stats { display: flex; justify-content: center; gap: calc(var(--u) * 2.6); margin: calc(var(--u) * 1) 0 0; }
+.stat { font-size: calc(var(--u) * 4); font-weight: 900; line-height: 1; display: flex; flex-direction: column; align-items: center; gap: calc(var(--u) * .4); }
+.stat span { font-size: calc(var(--u) * 1.6); font-weight: 800; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: calc(var(--u) * .8); margin-top: calc(var(--u) * 1.2); width: calc(var(--u) * 78); max-width: 100%; }
+.tick { border: calc(var(--u) * .22) solid var(--ink); border-radius: calc(var(--u) * .8); background: #fff; padding: calc(var(--u) * .7); min-height: calc(var(--u) * 9.4); font-size: calc(var(--u) * 1.32); font-weight: 700; line-height: 1.2; text-align: left; }
+.tick b { display: block; font-size: 1.25em; color: var(--red); }
+.tick.no { background: #ead9b6; color: #9b7f5b; display: flex; align-items: center; justify-content: center; font-size: calc(var(--u) * 4); font-weight: 900; }
+@media (max-aspect-ratio: 8/10) {
+  #ui { --u: min(1.95vw, 1.12vh); }
+  #ui.title { justify-content: center; }
+  .title .btns { justify-content: center; max-width: none; }
+  .title button { flex: 1 1 40%; }
+  .grid { grid-template-columns: repeat(2, 1fr); width: auto; }
+  .tick { min-height: calc(var(--u) * 8); font-size: calc(var(--u) * 1.6); }
+}
+</style>
+</head>
+<body>
+<canvas id="c" aria-label="Pizza Polizist game"></canvas>
+<div id="ui" hidden></div>
+<script>
+(() => {
+'use strict';
+
+/* ================================================================== THE CUT
+   The one place that says which slice Quinn accepts. Change `shape` to any key of SHAPES
+   (further down) and the cutting, the drawing, the leftovers and the rulings all follow.
+   'wedge' is the classic: sharp tip, two straight sides, rounded crust. */
+const QUINN_CUT = {
+  shape: 'wedge',
+  slices: 8,          // slices in a normal pizza
+  bigSlices: 12,      // slices in the family-size finale
+  tolerance: 0.31     // how far from the ideal width a slice may be before Quinn refuses it
+};
+
+const VERSION = '1.0.0';
+const STORE = 'mcnamara_pizza_polizist_v1';
+const DEBUG = /[?&]debug=1/.test(location.search);
+const TAU = Math.PI * 2;
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
+const lerp = (a, b, t) => a + (b - a) * t;
+const ease = (t) => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+const outBack = (t) => 1 + 2.7 * Math.pow(t - 1, 3) + 1.7 * Math.pow(t - 1, 2);
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a);
+const pick = (a) => a[Math.floor(Math.random() * a.length)];
+const seeded = (s) => () => ((s = Math.imul(s ^ (s >>> 15), 1 | s) + 0x6d2b79f5 | 0) >>> 0) / 4294967296;
+const reduced = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+/* ================================================================== WORDS
+   Rulings: [id, icon, German headline, English line, only for (m p j) or '' for anyone] */
+const RULINGS = [
+  ['viel1', 'many', 'ZU VIEL!', 'You had one. That is almost a hundred.', ''],
+  ['viel2', 'many', 'ZU VIEL!', 'You also had pizza in a dream. It counts.', ''],
+  ['viel3', 'many', 'ZU VIEL!', 'I counted. One, two, eleventy. Stop.', ''],
+  ['gross1', 'big', 'ZU GROSS!', 'That slice is too big. I will carry it for you.', ''],
+  ['gross2', 'big', 'ZU GROSS!', 'It does not fit in your mouth. It fits in mine.', ''],
+  ['klein', 'small', 'ZU KLEIN!', 'That slice is still a baby. Put it back.', ''],
+  ['schnell', 'speed', 'ZU SCHNELL!', 'You chewed 50 in a 30 zone.', ''],
+  ['langsam', 'clock', 'ZU LANGSAM!', 'You waited one second. Now it is mine.', ''],
+  ['heiss', 'hot', 'ZU HEISS!', 'Dangerous. I must test it with my tongue.', ''],
+  ['kalt', 'cold', 'ZU KALT!', 'Only police are trained for cold pizza.', ''],
+  ['laut', 'ear', 'ZU LAUT!', 'Your chewing woke up the cheese.', ''],
+  ['spaet', 'moon', 'ZU SPÄT!', 'Pizza bedtime was one minute ago.', ''],
+  ['rund', 'round', 'ZU RUND!', 'That pepperoni is too round. Suspicious.', ''],
+  ['schein', 'card', 'KEIN PIZZASCHEIN!', 'Where is your pizza licence? I made mine.', ''],
+  ['hand', 'hand', 'FALSCHE HAND!', 'That is your salad hand.', ''],
+  ['park', 'park', 'PARKVERBOT!', 'No parking elbows on the table.', ''],
+  ['ausweis', 'card', 'AUSWEIS, BITTE!', 'In this photo you are not hungry.', ''],
+  ['kaese', 'cheese', 'KÄSEALARM!', 'Your cheese string is longer than allowed.', ''],
+  ['ampel', 'light', 'ROTE AMPEL!', 'The tomato is red. Red means stop.', ''],
+  ['einbahn', 'oneway', 'EINBAHNSTRASSE!', 'Pizza only drives in one direction. To me.', ''],
+  ['beweis', 'lens', 'BEWEISSTÜCK!', 'That slice is evidence. I will eat the case.', ''],
+  ['blick', 'eye', 'VERDÄCHTIG!', 'You looked at the pizza without a permit.', ''],
+  ['serviette', 'napkin', 'SERVIETTE FEHLT!', 'No napkin, no pizza. Mine is my shirt.', ''],
+  ['gemuese', 'carrot', 'ERST GEMÜSE!', 'Vegetables first. This rule is only for you.', ''],
+  ['waschen', 'drop', 'HÄNDE WASCHEN!', 'Both sides. And the inside.', ''],
+  ['abstand', 'dist', 'ABSTAND HALTEN!', 'Stay two metres away from the pepperoni.', ''],
+  ['reserviert', 'sign', 'RESERVIERT!', 'For a very hungry friend. The friend is me.', ''],
+  ['richtung', 'tip', 'FALSCHE RICHTUNG!', 'The tip points at me. It chose me.', ''],
+  ['bau', 'cone', 'BAUSTELLE!', 'Your mouth is closed until Monday.', ''],
+  ['umleitung', 'detour', 'UMLEITUNG!', 'The slice must drive around. Through me.', ''],
+  ['fund', 'box', 'FUNDBÜRO!', 'I found this slice. It was in your hand.', ''],
+  ['zoll', 'coin', 'ZOLL!', 'Pepperoni tax. It costs all the pepperoni.', ''],
+  ['geheim', 'lock', 'GEHEIM!', 'That slice is top secret. Close your eyes.', ''],
+  ['kalender', 'cal', 'HEUTE NICHT!', 'Your next pizza day is the 32nd of May.', ''],
+  ['atmen', 'dist', 'NICHT ATMEN!', 'You are breathing the smell. That is my smell.', ''],
+  ['probe', 'lens', 'QUALITÄTSKONTROLLE!', 'I must check this one. And the next seven.', ''],
+  ['p1', 'many', 'NUR EIN BISSEN?', 'Papa, "just one bite" is not a number.', 'p'],
+  ['p2', 'box', 'PAPA-REGEL!', 'Papas get the box. It is a good box.', 'p'],
+  ['p3', 'hot', 'GRILLVERBOT!', 'You are the grill boss. This is not a grill.', 'p'],
+  ['p4', 'ear', 'KEINE WITZE!', 'One dad joke, minus one slice.', 'p'],
+  ['m1', 'heart', 'MAMA-REGEL!', 'You said sharing is good. So share with me.', 'm'],
+  ['m2', 'hand', 'NEIN, DANKE!', 'You taught me manners. I said it for you.', 'm'],
+  ['m3', 'hot', 'KAFFEE-ALARM!', 'Your coffee will be jealous.', 'm'],
+  ['m4', 'eye', 'ICH SEHE ALLES!', 'I have eyes in the back of my hat.', 'm'],
+  ['j1', 'ten', 'ZU ALT!', 'You are ten. Pizza stops at nine.', 'j'],
+  ['j2', 'coin', 'BRUDERSTEUER!', 'Big brother tax. One slice, please.', 'j'],
+  ['j3', 'lens', 'ERWISCHT!', 'I heard you think about pepperoni.', 'j'],
+  ['j4', 'cal', 'SCHON GEHABT!', 'You had pizza last year. I remember.', 'j']
+].map((r) => ({ id: r[0], icon: r[1], de: r[2], en: r[3], who: r[4] }));
+
+const TOO_LATE = [
+  { icon: 'many', de: 'ZU VIEL!', en: 'Chew slower. I am writing this down.' },
+  { icon: 'clock', de: 'ZU SPÄT!', en: 'Fine. But I am watching that slice go.' }
+];
+const FALSE_ALARM = [
+  { icon: 'eye', de: 'HALT!', en: 'You did nothing. That is what they all say.' },
+  { icon: 'lens', de: 'KONTROLLE!', en: 'Just checking. You looked too innocent.' }
+];
+const LEFTOVERS = [
+  { icon: 'heart', de: 'BITTE SCHÖN!', en: 'These are cut wrong. You may have them. I am very kind.' },
+  { icon: 'heart', de: 'GUTEN APPETIT!', en: 'Wrong shape. So now I believe in sharing.' }
+];
+const GRAB_LINES = [
+  { icon: 'box', de: 'BESCHLAGNAHMT!', en: 'I will keep this safe. In my mouth.' },
+  { icon: 'lens', de: 'BEWEISSTÜCK!', en: 'Evidence. Very yummy evidence.' },
+  { icon: 'heart', de: 'GERETTET!', en: 'I rescued this slice from being shared.' },
+  { icon: 'lock', de: 'SICHER!', en: 'The safest place is my plate.' }
+];
+const FULL_LINES = [
+  { icon: 'many', de: 'TELLER VOLL!', en: 'My plate is full. This is not "too much".' },
+  { icon: 'clock', de: 'ICH KAUE!', en: 'Police are chewing. Please wait.' }
+];
+const REFUSE = {
+  wedge: { icon: 'tip', de: 'FALSCHER SCHNITT!', en: 'Too pointy. Too round. Take it away.' },
+  triangle: { icon: 'tip', de: 'WO IST DER BOGEN?', en: 'No round crust? What am I supposed to not eat?' },
+  square: { icon: 'sign', de: 'DAS IST TOAST!', en: 'A square is toast. I am not toast police.' },
+  thin: { icon: 'small', de: 'ZU DÜNN!', en: 'That is not a slice. That is a noodle.' },
+  wide: { icon: 'big', de: 'ZU BREIT!', en: 'That is not a slice. That is a country.' }
+};
+const SAY = {
+  m: { ok: ['Wie bitte?', 'Quinn!', 'Na so was!', 'Moment mal!'], eat: ['Mmmh!', 'Lecker!', 'Endlich!'], no: ['Hä?', 'Ich?!', 'Ich sitze nur.'] },
+  p: { ok: ['Was?!', 'Och, Quinn!', 'Echt jetzt?', 'Aber …!'], eat: ['Jaaa!', 'Lecker!', 'Mmmh!'], no: ['Hä?', 'Ich?!', 'Ich atme nur.'] },
+  j: { ok: ['Menno!', 'Unfair!', 'Hä?!', 'Ey!'], eat: ['Haha!', 'Lecker!', 'Meins!'], no: ['Reingelegt!', 'Ich?!', 'Hä?'] }
+};
+
+/* The week. gap = seconds between attempts, eye = staring time, reach = arm travel time */
+const NIGHTS = [
+  { de: 'MONTAG', en: 'Papa is hungry.', cast: 'p', pizzas: 1, gap: [2.4, 3.4], eye: 1.1, reach: 2.1, max: 1, spin: 62 },
+  { de: 'DIENSTAG', en: 'Mama is hungry too.', cast: 'pm', pizzas: 2, gap: [1.8, 2.7], eye: .95, reach: 1.8, max: 1, spin: 74 },
+  { de: 'MITTWOCH', en: 'Jax plays tricks. Do not trust the grin.', cast: 'pmj', pizzas: 2, gap: [1.2, 2.1], eye: .85, reach: 1.6, max: 2, spin: 84, feint: .3 },
+  { de: 'DONNERSTAG', en: 'They want to cut the pizza wrong!', cast: 'pmj', pizzas: 2, gap: [1.0, 1.8], eye: .75, reach: 1.45, max: 2, spin: 92, feint: .3, sab: 1 },
+  { de: 'FREITAG', en: 'Family-size pizza. Everybody wants it.', cast: 'pmj', pizzas: 2, gap: [.9, 1.5], eye: .7, reach: 1.35, max: 2, spin: 96, feint: .28, sab: 1, riot: 1, big: 1 }
+];
+const REPORT_LINES = [
+  ['Papa says he is still hungry. Case open.', 'Papa asked the pizza box for help.', 'Papa now eats an apple. Very suspicious.'],
+  ['Mama wants to see the police boss. That is me.', 'Mama wrote a complaint. I ate it.', 'Mama laughed. Laughing is also a crime.'],
+  ['Jax asked for a lawyer. The lawyer is Papa.', 'Jax said "unfair" nine times. New record.', 'Jax is building a longer arm.'],
+  ['Someone cut a square. We do not talk about it.', 'The pizza cutter is now in jail.', 'Mama found crusts in her shoe.'],
+  ['The family is whispering about crusts.', 'The pizza man saluted me.', 'I am not full. Police are never full.']
+];
+const RANKS = [
+  { min: 0, de: 'PIZZA-PRAKTIKANT', en: 'Pizza Intern' },
+  { min: 6, de: 'PIZZA-POLIZIST', en: 'Pizza Policeman' },
+  { min: 10, de: 'PIZZA-KOMMISSAR', en: 'Pizza Inspector' },
+  { min: 14, de: 'PIZZA-PRÄSIDENT', en: 'Pizza President' }
+];
+
+/* ================================================================== SAVE */
+let save = { v: 1, best: { easy: 0, hard: 0 }, stars: { easy: 0, hard: 0 }, night: 0, ends: [], seen: [], tut: {}, muted: false, plays: 0 };
+try { const d = JSON.parse(localStorage.getItem(STORE) || 'null'); if (d && d.v === 1) save = Object.assign(save, d); } catch (_) {}
+const persist = () => { try { localStorage.setItem(STORE, JSON.stringify(save)); } catch (_) {} };
+
+/* ================================================================== SOUND
+   Everything is made here with oscillators and noise. Voices are a small vowel synth: it reads the
+   vowels of the German word, so "ZU GROSS" really goes "oo - oh". */
+const Snd = (() => {
+  let ac = null, master, mus, nbuf, next = 0, step = 0, tune = '', tempo = 112;
+  const N = (n) => 440 * Math.pow(2, (n - 69) / 12);
+  function on() {
+    if (!ac) {
+      const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
+      try { ac = new A(); } catch (_) { return; }
+      master = ac.createGain(); master.gain.value = save.muted ? 0 : .8;
+      const comp = ac.createDynamicsCompressor(); master.connect(comp); comp.connect(ac.destination);
+      mus = ac.createGain(); mus.gain.value = .3; mus.connect(master);
+      nbuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nbuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+  }
+  function env(g, t, a, d, v) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + d); }
+  function tone(f, t, d, v, type = 'sine', f2, to) {
+    if (!ac) return; const o = ac.createOscillator(), g = ac.createGain(); o.type = type; t += ac.currentTime;
+    o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    env(g, t, .008, d, v); o.connect(g); g.connect(to || master); o.start(t); o.stop(t + d + .05);
+  }
+  function noise(t, d, v, f, q = 1, type = 'bandpass', f2, to) {
+    if (!ac) return; const s = ac.createBufferSource(), b = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nbuf; s.loop = true; t += ac.currentTime;
+    b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); if (f2) b.frequency.exponentialRampToValueAtTime(f2, t + d);
+    env(g, t, .006, d, v); s.connect(b); b.connect(g); g.connect(to || master); s.start(t, Math.random() * .5); s.stop(t + d + .05);
+  }
+  const VOW = { a: [820, 1250], e: [480, 1950], i: [310, 2300], o: [450, 820], u: [330, 720], 'ä': [600, 1700], 'ö': [440, 1450], 'ü': [310, 1750] };
+  function voice(text, pitch, vol = .5, muffled) {
+    if (!ac) return; const s = text.toLowerCase().replace(/ie/g, 'i').replace(/ei/g, 'a').replace(/eu|äu/g, 'o').replace(/au/g, 'a'); let t = 0, n = 0;
+    for (let i = 0; i < s.length && n < 7; i++) {
+      const c = s[i];
+      if (VOW[c]) {
+        const f = VOW[c], t0 = ac.currentTime + t, d = n ? .13 : .16, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth';
+        o.frequency.setValueAtTime(pitch * (1.12 - n * .035), t0); o.frequency.linearRampToValueAtTime(pitch * (.95 - n * .03), t0 + d);
+        env(g, t0, .02, d, vol); f.forEach((h, k) => { const b = ac.createBiquadFilter(); b.type = 'bandpass'; b.frequency.value = muffled ? 380 + k * 200 : h * (pitch > 220 ? 1.15 : 1); b.Q.value = 7; o.connect(b); b.connect(g); });
+        g.connect(master); o.start(t0); o.stop(t0 + d + .06); t += d + .02; n++;
+      } else if (/[szßcfv]/.test(c)) { noise(t, .06, vol * .22, 5200, 1.2); t += .035; }
+      else if (/[ktpbdg]/.test(c)) { noise(t, .025, vol * .3, 1800, .8); t += .02; }
+      else if (c === ' ') t += .05;
+    }
+  }
+  const S = {
+    whistle() { for (let i = 0; i < 9; i++) { tone(2350 + (i % 2) * 190, i * .034, .045, .16, 'square'); } noise(0, .3, .05, 2500, 3); },
+    stamp() { tone(150, 0, .16, .6, 'sine', 55); noise(0, .07, .35, 700, .7); },
+    grab() { noise(0, .12, .2, 900, 1.2, 'bandpass', 2600); tone(330, .02, .1, .14, 'triangle', 660); },
+    plop() { tone(420, 0, .09, .25, 'sine', 190); },
+    munch() { noise(0, .055, .22, rnd(1100, 1900), 1.4); noise(.07, .045, .14, rnd(700, 1100), 1.4); },
+    clack() { tone(rnd(780, 1050), 0, .05, .22, 'triangle', 500); noise(0, .02, .15, 2600, 1); },
+    cut(good) { noise(0, .16, .28, 2400, 2, 'bandpass', 5600); tone(good ? 880 : 300, .12, .14, .16, 'triangle', good ? 1320 : 180); },
+    tink() { tone(1900, 0, .06, .1, 'sine'); },
+    slam() { tone(110, 0, .22, .6, 'sine', 45); noise(0, .14, .3, 420, .6); },
+    bonk() { tone(260, 0, .22, .35, 'triangle', 90); tone(520, .03, .16, .1, 'square', 130); },
+    no() { tone(210, 0, .12, .18, 'square'); tone(160, .13, .2, .18, 'square'); },
+    sirene(n = 2) { for (let i = 0; i < n * 2; i++) { const f = i % 2 ? 587 : 440; tone(f, i * .3, .27, .13, 'square'); tone(f * 1.005, i * .3, .27, .11, 'sawtooth'); } },
+    star(i) { [0, 4, 7].forEach((k, j) => tone(N(72 + i * 3 + k), j * .06, .3, .16, 'triangle')); },
+    alarm() { for (let i = 0; i < 3; i++) tone(620, i * .16, .11, .2, 'square', 820); },
+    rumble() { noise(0, .8, .45, 220, .6, 'lowpass', 90); for (let i = 0; i < 12; i++) tone(rnd(600, 1000), .05 + i * .055, .05, .14, 'triangle', 450); },
+    build() { for (let i = 0; i < 8; i++) tone(500 + i * 70, i * .045, .06, .17, 'triangle'); },
+    coo() { for (let i = 0; i < 3; i++) tone(430, i * .2, .15, .2, 'sine', i === 1 ? 560 : 380); },
+    gavel() { S.stamp(); setTimeout(S.stamp, 190); },
+    fan() { [65, 69, 72, 77, 76, 77].forEach((n, i) => { tone(N(n), i * .13, i > 4 ? .6 : .16, .15, 'square'); tone(N(n - 12), i * .13, i > 4 ? .6 : .16, .13, 'triangle'); }); },
+    ui() { tone(620, 0, .05, .1, 'triangle'); },
+    go() { tone(520, 0, .08, .16, 'triangle'); tone(780, .07, .14, .16, 'triangle'); }
+  };
+  /* Original oompah in F, 16 bars of 2/4, eighth notes. 0 = rest, -1 = hold. */
+  const MEL = [72, 69, 72, 77, 81, -1, 77, -1, 79, 76, 72, 76, 79, -1, 0, 0, 82, 79, 76, 79, 72, 76, 79, 82, 81, 77, 81, 84, 77, -1, 0, 0, 81, 81, 80, 81, 84, -1, 75, 0, 74, 77, 82, 86, 82, -1, 77, 0, 84, 81, 77, 81, 79, 82, 76, 79, 77, -1, 72, 0, 77, -1, 0, 0];
+  const CH = 'FFCCCCFFFSBBFCFF';
+  const CHN = { F: [41, 57, 60, 65], C: [36, 58, 60, 64], S: [41, 57, 60, 63], B: [46, 58, 62, 65] };
+  function music() {
+    if (!ac || ac.state !== 'running' || !tune || save.muted) { next = 0; return; }
+    if (next < ac.currentTime) next = ac.currentTime + .05;
+    while (next < ac.currentTime + .18) {
+      const i = step % 64, bar = CHN[CH[i >> 2]], k = i % 4, t = next - ac.currentTime, e = 60 / tempo / 2;
+      const m = tune === 'night' ? -3 : 0;
+      if (k === 0) tone(N(bar[0] + m), t, e * 1.3, .5, 'triangle', 0, mus);
+      if (k === 2) tone(N(bar[0] + m + (bar[0] > 40 ? -5 : 7)), t, e * 1.3, .42, 'triangle', 0, mus);
+      if (k % 2) { for (let j = 1; j < 4; j++) tone(N(bar[j] + m), t, e * .4, .1, 'square', 0, mus); noise(t, .03, .12, 7000, .8, 'highpass', 0, mus); }
+      if (tune !== 'sneak' && MEL[i] > 0) { let d = 1; while (MEL[i + d] === -1) d++; tone(N(MEL[i] + m), t, e * d * .85, .24, 'square', 0, mus); tone(N(MEL[i] + m - 12), t, e * d * .85, .16, 'triangle', 0, mus); }
+      next += e; step++;
+    }
+  }
+  return { on, voice, music, play(n, a) { if (ac && S[n]) S[n](a); }, tune(t, bpm) { if (t !== tune) step = 0; tune = t; if (bpm) tempo = bpm; },
+    mute(v) { save.muted = v; persist(); if (master) master.gain.value = v ? 0 : .8; }, sleep(v) { if (ac) (v ? ac.suspend() : ac.resume()).catch(() => {}); } };
+})();
+const PITCH = { q: 330, m: 225, p: 118, j: 262 };
+
+/* ================================================================== SLICE SHAPES
+   Local space: tip at 0,0, the slice points along +x, R is the pizza radius, h the half angle. */
+const CRUST = .86;
+const SHAPES = {
+  wedge: {
+    path(c, R, h) { c.moveTo(0, 0); c.lineTo(Math.cos(h) * R, -Math.sin(h) * R); c.arc(0, 0, R, -h, h); c.closePath(); },
+    crustAt: CRUST, arc: true
+  },
+  triangle: {
+    path(c, R, h) { const x = Math.cos(h) * R * .84, y = Math.sin(h) * R * .84; c.moveTo(0, 0); c.lineTo(x, -y); c.lineTo(x, y); c.closePath(); },
+    crustAt: .7, arc: false
+  },
+  square: {
+    path(c, R, h) { const s = Math.min(R * .26, Math.sin(h) * R * .62); c.rect(R * .58 - s, -s, s * 2, s * 2); },
+    crustAt: .74, arc: false
+  }
+};
+const ODD_SHAPES = Object.keys(SHAPES).filter((k) => k !== QUINN_CUT.shape);
+function quinnAccepts(s, n) {
+  const ideal = TAU / n, w = s.half * 2;
+  return s.shape === QUINN_CUT.shape && Math.abs(w - ideal) <= ideal * QUINN_CUT.tolerance;
+}
+function refusal(s, n) {
+  if (s.shape !== QUINN_CUT.shape) return REFUSE[s.shape];
+  return s.half * 2 < TAU / n ? REFUSE.thin : REFUSE.wide;
+}
+
+/* ================================================================== STATE */
+const G = {
+  mode: 'title', t: 0, paused: false, input: 'keys', hard: false, endless: false, night: 0, pizza: 0, n: 8,
+  slices: [], people: {}, q: null, pile: [], fly: [], mountain: 0, wall: 0, wallMax: 1, cut: null,
+  got: 0, fam: 0, total: 0, stars: [], score: 0, streak: 0, best: 0, crusts: 0, ticket: null, bubbles: [], stamps: [], fx: [], shake: 0,
+  next: 0, freeze: 0, riot: null, banner: null, tut: null, tstep: 0, sum: null, fin: null, endT: 0, recent: [], fresh: 0, hum: 0
+};
+const WHO = { m: 'Mama', p: 'Papa', j: 'Jax' };
+const DIRS = { left: 'm', up: 'p', right: 'j' };
+const DIR_OF = { m: 'left', p: 'up', j: 'right' };
+
+function newPerson(id) { return { id, st: 'idle', t: 0, p: 0, ann: 0, slice: null, eatP: 0, stun: 0, rage: 0, feint: false, gift: 0, face: '', faceT: 0, shut: 0, eyeT: 1, reachT: 2, look: 0, tool: '' }; }
+function newQuinn() { return { plate: [], eat: null, eatP: 0, grab: null, queue: null, cool: 0, shout: 0, whistle: 0, full: 0, yuck: 0, munch: 0, sauce: 0, joy: 0 }; }
+const P = () => G.people;
+const cast = () => NIGHTS[Math.min(G.night, 4)].cast;
+const cfg = () => {
+  const b = NIGHTS[Math.min(G.night, 4)], easy = !G.hard && !G.endless, k = G.endless ? Math.max(.55, 1.05 - G.pizza * .055) : 1;
+  return { gap: [b.gap[0] * (easy ? 1.3 : .56) * k, b.gap[1] * (easy ? 1.3 : .56) * k], eye: b.eye * (easy ? 1.35 : 1) * k, reach: b.reach * (easy ? 1.45 : .9) * k, max: easy ? Math.min(b.max, G.night > 3 ? 2 : 1) : Math.min(3, b.max + (G.night > 0 ? 1 : 0)),
+    spin: b.spin * (easy ? .72 : 1), feint: easy ? (b.feint || 0) * .6 : (b.feint || 0), sab: b.sab, riot: b.riot, annoy: easy ? .85 : 1, chew: easy ? 2.7 : 4, snap: easy ? 15 : 7 };
+};
+const starMarks = () => G.hard ? [.45, .65, .8] : [.3, .5, .7];
+const starsNow = () => starMarks().filter((m) => G.total && G.got / G.total >= m - 1e-6).length;
+
+/* ================================================================== FLOW */
+function startWeek(hard) {
+  Object.assign(G, { hard, endless: false, night: 0, stars: [], score: 0, crusts: 0, mountain: 0, fresh: 0, sumGot: 0, sumFam: 0, recent: [] });
+  save.plays++; persist(); View.heapReset(); startNight(0);
+}
+function startEndless() {
+  Object.assign(G, { hard: true, endless: true, night: 3, stars: [], score: 0, crusts: 0, mountain: 0, fresh: 0, sumGot: 0, sumFam: 0, recent: [] });
+  View.heapReset(); startNight(3);
+}
+function startNight(i) {
+  hideUI(); G.night = i; G.pizza = 0; G.got = 0; G.fam = 0; G.mode = 'intro'; G.t = 0; G.streak = 0; G.riot = null; G.tut = null; G.bubbles = []; G.stamps = []; G.ticket = null; G.banner = null; G.wall = 0;
+  const b = NIGHTS[Math.min(i, 4)]; G.total = 0; for (let k = 0; k < b.pizzas; k++) G.total += b.big && k === b.pizzas - 1 ? QUINN_CUT.bigSlices : QUINN_CUT.slices;
+  if (G.endless) G.total = 0;
+  G.people = { m: newPerson('m'), p: newPerson('p'), j: newPerson('j') }; G.q = newQuinn(); G.slices = []; G.pile = []; G.fly = []; G.fx = [];
+  guardBack(); Snd.play('sirene', 2); Snd.tune('sneak', 104 + i * 6);
+}
+function startPizza() {
+  const b = NIGHTS[Math.min(G.night, 4)], big = b.big && G.pizza === b.pizzas - 1 && !G.endless;
+  G.n = big ? QUINN_CUT.bigSlices : QUINN_CUT.slices; G.mode = 'cut'; G.t = 0; G.slices = []; G.riot = null; G.gift = 0; G.next = 1.4; G.rioted = false;
+  const m = G.n / 2, off = rnd(Math.PI / m), c = cfg();
+  G.cut = { ang: off + Math.PI / m * .5, dir: 1, spin: c.spin * (big ? .72 : 1) * Math.PI / 180, guides: Array.from({ length: m }, (_, k) => ({ a: (off + k * Math.PI / m) % Math.PI, used: false, cut: 0 })), made: [], done: 0, snaps: 0, flash: 0, chops: [], sabT: c.sab ? rnd(1.2, 2.2) : 1e9, limit: G.night === 0 && !G.endless ? 1e9 : (G.hard ? 15 : 26) };
+  View.bakePizza(G.pizza + G.night * 3); Snd.play('slam'); G.shake = .3;
+}
+const angDiff = (a, b) => { let d = Math.abs(a - b) % Math.PI; return Math.min(d, Math.PI - d); };
+function doCut() {
+  const c = G.cut; if (!c || c.done || G.t < .45) return;
+  const a = ((c.ang % Math.PI) + Math.PI) % Math.PI; let g = c.guides[0];
+  for (const k of c.guides) if (angDiff(k.a, a) < angDiff(g.a, a)) g = k;
+  if (g.used) { Snd.play('tink'); G.q.yuck = .4; return; }
+  const err = angDiff(g.a, a) * 180 / Math.PI, snapDeg = cfg().snap * (G.n > 8 ? .72 : 1), good = err <= snapDeg;
+  // On Easy a wild cut is pulled back towards the guide, so mashing still leaves Quinn something to eat.
+  let sd = a - g.a; sd = Math.atan2(Math.sin(sd * 2), Math.cos(sd * 2)) / 2;
+  g.used = true; g.cut = good ? g.a : G.hard ? a : g.a + clamp(sd, -.2, .2); g.good = good; c.made.push(g.cut); c.flash = 1; c.last = g.cut; if (good) c.snaps++;
+  if (G.hard) c.dir *= -1;
+  Snd.play('cut', good); burst(View.L.pz.x, View.L.pz.y, good ? 'star' : 'crumb', good ? 9 : 5); G.q.joy = good ? .5 : 0; if (!good) G.q.yuck = .7;
+  if (c.guides.every((k) => k.used)) finishCut();
+}
+function finishCut() {
+  const c = G.cut, cuts = c.made.concat(c.made.map((a) => a + Math.PI)).sort((a, b) => a - b); c.done = .01;
+  const S = cuts.map((a, i) => { const b = i + 1 < cuts.length ? cuts[i + 1] : cuts[0] + TAU; return { mid: (a + b) / 2, half: (b - a) / 2, shape: QUINN_CUT.shape, st: 'on', by: null, hot: 0, x: 0, y: 0, drop: 0 }; });
+  for (const ch of c.chops) { let s = S[0], best = 9; for (const k of S) { const d = Math.abs(Math.atan2(Math.sin(k.mid - ch.a), Math.cos(k.mid - ch.a))); if (d < best && k.shape === QUINN_CUT.shape) { best = d; s = k; } } s.shape = ch.shape; }
+  for (const s of S) { s.ok = quinnAccepts(s, G.n); s.img = View.bakeSlice(s); }
+  G.slices = S; if (G.endless) G.total += S.length;
+  const good = S.filter((s) => s.ok).length;
+  if (good === S.length) { c.perfect = true; addScore(200); banner('SPITZE!', 'Perfect tips! The family freezes.', 'star'); G.freeze = G.hard ? 1.3 : 2.6; Snd.play('sirene', 1); burst(View.L.pz.x, View.L.pz.y, 'conf', 40); }
+  else if (good === 0) banner('OH NEIN!', 'Quinn accepts none of these.', 'tip');
+  else banner(good + ' x', 'Real Quinn slices!', 'slice');
+}
+function forceSquares() {
+  const c = G.cut; for (const g of c.guides) if (!g.used) { g.used = true; g.cut = g.a; c.made.push(g.a); c.chops.push({ a: g.a + .3, shape: ODD_SHAPES[ODD_SHAPES.length - 1] }, { a: g.a + .3 + Math.PI, shape: ODD_SHAPES[ODD_SHAPES.length - 1] }); }
+  say('p', 'Ich helfe!', 2); Snd.voice('Ich helfe', PITCH.p); Snd.play('cut', false); setTicket(REFUSE[ODD_SHAPES[ODD_SHAPES.length - 1]]); finishCut();
+}
+function startDinner() {
+  G.mode = 'dinner'; G.t = 0; G.cut = null; G.next = G.night === 0 && G.pizza === 0 && !G.endless ? .7 : 1; if (!save.tut.rule) G.freeze = Math.min(G.freeze, .8); for (const id in P()) { const p = P()[id]; p.st = 'idle'; p.p = 0; p.tool = ''; }
+  Snd.tune(G.endless ? 'night' : 'dinner', (G.endless ? 118 + G.pizza * 4 : 108 + G.night * 7));
+  if (!G.slices.some((s) => s.ok)) setTicket(refusal(G.slices[0], G.n));
+}
+function pizzaDone() {
+  G.pizza++;
+  if (G.endless) { if (G.fam >= 10) return nightOver(); startPizza(); return; }
+  if (G.pizza >= NIGHTS[G.night].pizzas) nightOver(); else startPizza();
+}
+function nightOver() {
+  G.mode = 'wrap'; G.t = 0; G.wrapN = 0; Snd.tune('', 0);
+  for (const id in P()) { P()[id].st = 'idle'; P()[id].p = 0; }
+}
+function endWrap() {
+  G.sumGot += G.got; G.sumFam += G.fam;
+  if (G.endless) { const rec = G.got > save.night; if (rec) { save.night = G.got; persist(); } G.mode = 'report'; showNightEnd(rec); return; }
+  const s = starsNow(); G.stars.push(s); G.mode = 'report'; G.t = 0; showReport(s);
+}
+function afterReport() { if (G.night >= 4) Finale.start(); else startNight(G.night + 1); }
+
+/* ================================================================== SMALL HELPERS */
+function addScore(n) { G.score += Math.round(n * (1 + Math.min(G.streak, 8) * .25)); }
+function setTicket(t, isNew) { G.ticket = { ...t, t: 0, isNew }; }
+function banner(de, en, icon, d = 1.9) { G.banner = { de, en, icon, t: 0, d }; }
+function say(id, text, d = 1.4, icon) { G.bubbles = G.bubbles.filter((b) => b.id !== id); G.bubbles.push({ id, text, t: 0, d, icon }); }
+function burst(x, y, kind, n) { if (G.fx.length > 160) return; for (let i = 0; i < n; i++) { const a = rnd(TAU), v = rnd(60, kind === 'conf' ? 520 : 300); G.fx.push({ kind, x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - (kind === 'conf' ? 260 : 120), r: rnd(TAU), vr: rnd(-8, 8), t: 0, d: rnd(.5, kind === 'conf' ? 1.7 : .9), c: pick(['#ffc531', '#d8392b', '#2459a9', '#fff4dc', '#3f9b63']) }); } }
+function chooseRuling(id) {
+  let pool = RULINGS.filter((r) => (!r.who || r.who === id) && !G.recent.includes(r.id));
+  const own = pool.filter((r) => r.who === id), unseen = pool.filter((r) => !save.seen.includes(r.id));
+  if (own.length && Math.random() < .25) pool = own; else if (unseen.length && Math.random() < .7) pool = unseen;
+  const r = pick(pool); G.recent.push(r.id); if (G.recent.length > 16) G.recent.shift();
+  const isNew = !save.seen.includes(r.id); if (isNew) { save.seen.push(r.id); G.fresh++; persist(); }
+  return { r, isNew };
+}
+
+/* ================================================================== QUINN'S MOVES */
+function command(cmd, slice) {
+  if (G.paused) return;
+  if (G.mode === 'intro') { if (G.t > .5 && cmd !== 'back') G.t = 9; return; }
+  if (G.mode === 'finale') { if (cmd === 'ok') Finale.next(); return; }
+  if (G.mode === 'cut') { if (cmd === 'ok') doCut(); else if (DIRS[cmd]) rule(DIRS[cmd]); return; }
+  if (G.mode !== 'dinner') return;
+  if (G.tut) { if (cmd !== G.tut.want) { Snd.play('tink'); return; } G.tut = null; }
+  if (G.q.grab || G.q.cool > 0) { G.q.queue = { cmd, slice }; return; }
+  if (DIRS[cmd]) rule(DIRS[cmd]); else if (cmd === 'ok') grab(slice); else if (cmd === 'down') buildWall();
+}
+function rule(id) {
+  const p = P()[id], q = G.q, c = cfg(), full = !!q.eat; if (!p) return;
+  q.cool = .22; q.whistle = .35; q.shout = 1; Snd.play('whistle'); p.look = 1;
+  const at = View.L[id], chop = p.st === 'chop';
+  if (G.mode === 'dinner' && onlyOdd() && p.st !== 'rage' && !p.rage) { if (!G.ticket || G.ticket.t > 1) setTicket(pick(LEFTOVERS)); Snd.voice('Bitte', PITCH.q); G.q.joy = .8; return; }
+  if (p.rage) { say(id, 'NEIN, QUINN!', 1.1); Snd.voice('Nein Quinn', PITCH[id]); Snd.play('bonk'); G.streak = 0; return; }
+  if ((p.st === 'eye' || p.st === 'reach' || p.st === 'pull' || chop) && !p.feint) {
+    const red = p.st === 'pull', early = p.st === 'eye', { r, isNew } = chooseRuling(id);
+    if (!save.tut.rule) { save.tut.rule = 1; persist(); }
+    G.streak++; G.bestStreak = Math.max(G.bestStreak || 0, G.streak); addScore(red ? 50 : early ? 15 : 30);
+    p.ann += (red ? 9 : early ? 24 : 17) * c.annoy * (1 + G.pile.length * .06); if (chop) p.ann -= 10 * c.annoy;
+    if (p.slice) { const s = p.slice; if (red) { s.st = 'fly'; s.fx = s.x; s.fy = s.y; s.ft = 0; } s.by = null; p.slice = null; }
+    p.st = 'back'; p.stun = G.hard ? 1.7 : 1.3; p.face = 'shock'; p.faceT = 1.2; setTicket(r, isNew); say(id, pick(SAY[id].ok), 1.3);
+    G.stamps.push({ x: at.x, y: at.y - at.r * .2, t: 0, icon: r.icon, red, rot: rnd(-.3, .3) }); G.shake = Math.max(G.shake, .18);
+    setTimeout(() => Snd.play('stamp'), 120); Snd.voice(r.de, PITCH.q, .55, full); setTimeout(() => Snd.voice(G.bubbles.length ? pick(SAY[id].ok) : 'hä', PITCH[id], .3), 620);
+    if (full) burst(View.L.q.x, View.L.q.y + 30, 'crumb', 10);
+    checkRage(p); return;
+  }
+  G.streak = 0;
+  if (p.st === 'eat') { p.ann += 6 * c.annoy; const t = pick(TOO_LATE); setTicket(t); say(id, 'Mmmh!', 1.1); Snd.voice(t.de, PITCH.q, .5, full); checkRage(p); return; }
+  const hungry = cast().includes(id), t = pick(FALSE_ALARM); p.ann += (hungry ? 20 : 4) * c.annoy; p.face = p.feint ? 'grin' : 'huh'; p.faceT = 1.3;
+  say(id, p.feint ? 'Reingelegt!' : pick(SAY[id].no), 1.3); setTicket(t); Snd.voice(t.de, PITCH.q, .5, full); Snd.voice('hä', PITCH[id], .3);
+  if (p.feint) { p.st = 'back'; p.stun = .6; p.feint = false; p.slice = null; } checkRage(p);
+}
+function checkRage(p) {
+  if (p.ann < 100 || p.rage || !cast().includes(p.id) || G.mode !== 'dinner') return;
+  p.rage = 1; p.st = 'rage'; p.t = 0; p.p = 0; p.slice = null; say(p.id, 'EINSPRUCH!', 1.8, 'bang'); Snd.play('alarm'); Snd.voice('Einspruch', PITCH[p.id], .6);
+}
+function available(s) { return s.st === 'on'; }
+function grab(slice) {
+  const q = G.q;
+  if (q.plate.length >= 3) { q.full = .6; q.shout = .7; if (!G.ticket || G.ticket.t > 1.2) setTicket(pick(FULL_LINES)); Snd.play('no'); return; }
+  let s = slice && available(slice) ? slice : null;
+  if (s && !s.ok) { q.yuck = .9; q.shout = .8; const r = refusal(s, G.n); setTicket(r); Snd.voice(r.de, PITCH.q); s.hot = 1; q.cool = .3; return; }
+  if (!s) s = bestSlice();
+  if (!s) { const bad = G.slices.find(available); if (bad) { q.yuck = .9; q.shout = .8; const r = refusal(bad, G.n); setTicket(r); Snd.voice(r.de, PITCH.q); bad.hot = 1; } q.cool = .3; return; }
+  q.grab = { s, p: 0, back: false }; Snd.play('grab');
+  const m = P().m; if (cast().includes('m') && m.st === 'idle' && !m.stun && !G.freeze && Math.random() < (G.hard ? .35 : .15) && busy() < cfg().max) beginReach(m);
+}
+function bestSlice() {
+  const ok = G.slices.filter((s) => s.ok && available(s)); if (!ok.length) return null;
+  // Until the first ruling is learned, Quinn leaves Papa's slice alone so the lesson can happen.
+  if (!save.tut.rule) { const rest = ok.filter((s) => P().p.slice !== s); if (rest.length) return rest[0]; }
+  const wanted = ok.filter((s) => Object.values(P()).some((p) => p.slice === s && p.st === 'reach' && !p.feint));
+  if (wanted.length) return wanted[0];
+  return ok.reduce((a, b) => Math.sin(b.mid) > Math.sin(a.mid) ? b : a);
+}
+const WALL_COST = 4;
+function buildWall() {
+  const q = G.q; q.cool = .25;
+  if (G.wall > 0) return;
+  if (G.pile.length < WALL_COST) { Snd.play('no'); setTicket({ icon: 'crust', de: 'MEHR KRUSTE!', en: 'I need 4 crusts for a wall. Keep eating.' }); return; }
+  save.tut.wall = 1; persist();
+  const used = G.pile.splice(-WALL_COST); G.wall = G.wallMax = G.hard ? 5.5 : 7; G.wallUsed = used.length; layPile(); q.shout = 1; Snd.play('build'); Snd.voice('Krustenmauer', PITCH.q);
+  setTicket({ icon: 'crust', de: 'KRUSTENMAUER!', en: 'Finally, crusts are good for something.' }); addScore(40);
+  for (const id in P()) { const p = P()[id]; if (p.st === 'reach' || p.st === 'pull') bounce(p); }
+  if (G.riot) G.riot = null;
+}
+function bounce(p) {
+  if (p.slice && p.st === 'pull') { const s = p.slice; if (p.rage && s.from === 'plate') { p.slice = null; G.q.plate.push(s); s.st = 'plate'; G.got++; } else { s.st = 'fly'; s.fx = s.x; s.fy = s.y; s.ft = 0; } }
+  p.slice = null; p.st = 'back'; p.stun = 1; p.feint = false; p.face = 'shock'; p.faceT = 1; if (p.rage) { p.rage = 0; p.ann = 45; }
+  say(p.id, 'Aua!', .9); Snd.play('bonk'); burst(p.hx, p.hy, 'crumb', 8);
+}
+function layPile() { G.pile.forEach((k, i) => { const w = View.pileSpot(i); k.x = w.x; k.y = w.y; k.rot = w.rot; }); }
+function avalanche() {
+  const n = G.pile.length; for (const k of G.pile) G.fly.push({ x: k.x, y: k.y, x0: k.x, y0: k.y, rot: k.rot, v: k.v, t: -rnd(.3), to: 'heap', d: .8 }); G.pile = [];
+  setTicket({ icon: 'crust', de: 'KRUSTENLAWINE!', en: 'Those ' + n + ' crusts are not mine. I just met them.' }); Snd.play('rumble'); G.shake = .7; G.q.shout = 1.2;
+  for (const id of cast()) { const p = P()[id]; p.face = 'huh'; p.faceT = 1.8; p.ann += 22 * cfg().annoy; say(id, '', 1.8, 'crust'); checkRage(p); }
+}
+
+/* ================================================================== THE FAMILY'S MOVES */
+const onlyOdd = () => { const on = G.slices.filter((s) => s.st !== 'gone' && s.st !== 'mouth' && s.st !== 'plate'); return on.length > 0 && on.every((s) => !s.ok); };
+const busy = () => Object.values(P()).filter((p) => ['eye', 'reach', 'pull', 'rage', 'chop'].includes(p.st)).length;
+function beginReach(p, feint) {
+  const free = G.slices.filter((s) => available(s) && !Object.values(P()).some((k) => k.slice === s)); if (!free.length) return false;
+  const odd = free.filter((s) => !s.ok), c = cfg(); p.slice = odd.length && Math.random() < .5 ? pick(odd) : pick(free); p.feint = !!feint; p.st = 'eye'; p.t = 0; p.p = 0;
+  const k = { p: 1.2, m: 1, j: .82 }[p.id]; p.eyeT = c.eye * k; p.reachT = c.reach * k; return true;
+}
+function director(dt) {
+  if (G.freeze > 0 || G.wrapUp) return;
+  const c = cfg(), P_ = P(), on = G.slices.filter(available).length; if (!on) return;
+  if (onlyOdd() && !G.q.grab) {
+    if (!G.gift) { G.gift = 1; setTicket(pick(LEFTOVERS)); Snd.voice('Bitte schön', PITCH.q); G.q.joy = 1.2; }
+    for (const id in P_) { const p = P_[id]; if (p.st === 'idle' && !p.rage && beginReach(p)) { p.eyeT = .15; p.reachT = .7; p.gift = 1; } } return;
+  }
+  if (c.riot && G.pizza === NIGHTS[4].pizzas - 1 && !G.rioted && G.got + G.fam > 12 && on > 3 && busy() === 0) {
+    G.rioted = true; G.riot = { t: 0 }; banner('AUFSTAND!', 'Everybody at once!', 'bang', 1.7); Snd.play('alarm'); for (const id of cast()) say(id, 'Pssst!', 1.5);
+  }
+  if (G.riot) { G.riot.t += dt; if (G.riot.t > 1.5) { for (const id of cast()) { const p = P_[id]; if (p.st === 'idle') { beginReach(p); p.eyeT = .5; p.reachT *= 1.35; } } G.riot = null; G.next = 2.5; } return; }
+  G.next -= dt; if (G.next > 0) return;
+  if (busy() >= c.max) { G.next = .25; return; }
+  const free = [...cast()].map((id) => P_[id]).filter((p) => p.st === 'idle' && p.stun <= 0); if (!free.length) { G.next = .3; return; }
+  const p = pick(free), f = p.id === 'j' && Math.random() < (c.feint || 0) * 1.6; beginReach(p, f); G.next = rnd(c.gap[0], c.gap[1]);
+}
+function stepPerson(p, dt) {
+  const L = View.L, home = L[p.id].hand, c = cfg(); p.t += dt; p.ann = Math.max(0, p.ann - dt * (G.hard ? 1.6 : 2.6)); p.stun = Math.max(0, p.stun - dt); p.faceT -= dt; p.look = Math.max(0, p.look - dt);
+  p.shut -= dt; if (p.shut < -.12) p.shut = rnd(1.5, 4.5);
+  const frozen = G.freeze > 0 && !p.rage;
+  let tx = home.x, ty = home.y; if (p.st === 'idle') p.slice = null; // an idle hand never keeps a claim, or the pizza could not finish
+  if (p.slice) { const g = p.slice.st === 'plate' || p.slice.from === 'plate' ? L.plate : View.grip(p.slice); tx = g.x; ty = g.y; } else if (p.st === 'back') { tx = p.bx; ty = p.by; } else if (p.st === 'chop') { const g = View.edge(p.chopA); tx = g.x; ty = g.y; }
+  if (p.st === 'eye' && !frozen) { if (p.slice && !available(p.slice)) { p.slice = null; p.st = 'idle'; } else if (p.t > p.eyeT) { p.st = 'reach'; p.p = 0; Snd.play('ui'); } }
+  else if (p.st === 'rage') {
+    p.face = 'mad'; p.faceT = .3; if (p.t > 1.15) { p.slice = G.q.plate[G.q.plate.length - 1] || G.slices.find(available) || null; if (!p.slice) { p.rage = 0; p.ann = 20; p.st = 'idle'; } else { p.st = 'reach'; p.p = 0; p.reachT = 1; } }
+  }
+  else if (p.st === 'reach' && !frozen) {
+    if (!p.slice || !(available(p.slice) || (p.rage && p.slice.st === 'plate'))) {
+      const alt = p.rage ? (G.q.plate[G.q.plate.length - 1] || G.slices.find(available)) : null;
+      if (alt) p.slice = alt; else { p.slice = null; p.bx = tx; p.by = ty; p.st = 'back'; p.stun = .7; p.face = 'huh'; p.faceT = .9; if (p.rage) { p.rage = 0; p.ann = 30; } say(p.id, 'Hä?', .8); }
+    } else {
+      p.p += dt / p.reachT;
+      if (G.wall > 0 && p.p > .62) bounce(p);
+      else if (p.feint && p.p > .55) { p.st = 'back'; p.feint = false; p.slice = null; p.stun = .5; p.face = 'grin'; p.faceT = 1.2; say('j', 'Haha!', .9); }
+      else if (p.p >= 1) {
+        const s = p.slice; p.p = 1; if (s.st === 'plate') { G.q.plate.splice(G.q.plate.indexOf(s), 1); G.got--; s.from = 'plate'; Snd.play('no'); setTicket({ icon: 'bang', de: 'DIEBSTAHL!', en: 'Help! Police! Oh wait. That is me.' }); G.q.shout = 1; }
+        s.st = 'held'; s.by = p.id; p.st = 'pull'; Snd.play('plop');
+      }
+    }
+  } else if (p.st === 'pull') {
+    p.p -= dt / (p.reachT * (p.rage ? .7 : .85)); if (p.p <= 0) { p.p = 0; p.st = 'eat'; p.eatP = 0; p.rage = 0; G.fam++; p.ann = Math.max(0, p.ann - 45); say(p.id, pick(SAY[p.id].eat), 1.2); Snd.voice(pick(SAY[p.id].eat), PITCH[p.id], .35); G.streak = 0; if (G.endless && G.fam >= 10) return nightOver(); }
+  } else if (p.st === 'eat') {
+    p.eatP += dt / (onlyOdd() ? 1.1 : G.hard ? 1.8 : 2.6); p.face = 'chew'; p.faceT = .2; if (Math.random() < dt * 3) Snd.play('munch'); if (p.eatP >= 1) { if (p.slice) p.slice.st = 'gone'; p.slice = null; p.st = 'idle'; p.p = 0; p.stun = .8; p.face = 'happy'; p.faceT = 1.2; }
+  } else if (p.st === 'back') { p.p -= dt * 2.6; if (p.p <= 0) { p.p = 0; p.st = 'idle'; } }
+  else if (p.st === 'chop' && !frozen) {
+    p.p += dt / p.reachT; if (p.p >= 1) { G.cut && G.cut.chops.push({ a: p.chopA, shape: pick(ODD_SHAPES) }); Snd.play('cut', false); burst(tx, ty, 'crumb', 8); p.bx = tx; p.by = ty; p.st = 'back'; p.tool = ''; p.face = 'grin'; p.faceT = 1.2; say(p.id, 'Zack!', 1); G.q.yuck = 1; }
+  }
+  if (p.st !== 'back' && p.slice) { p.bx = tx; p.by = ty; } else if (p.st === 'chop') { p.bx = tx; p.by = ty; }
+  const e = ease(clamp(p.p, 0, 1)), wob = p.st === 'reach' ? Math.sin(G.clock * 14) * 4 * (1 - e) : 0;
+  p.hx = lerp(home.x, tx, e); p.hy = lerp(home.y, ty, e) + wob;
+  if (p.st === 'eye') { p.hy -= Math.abs(Math.sin(p.t * 9)) * 10; }
+  if (p.slice && (p.st === 'pull')) { p.slice.x = p.hx; p.slice.y = p.hy; }
+}
+
+/* ================================================================== STEP */
+function stepQuinn(dt) {
+  const q = G.q, L = View.L; q.cool -= dt; q.shout -= dt; q.whistle -= dt; q.full -= dt; q.yuck -= dt; q.joy -= dt; q.munch += dt;
+  if (q.grab) {
+    const g = q.grab; if (!g.back) {
+      if (!available(g.s)) { q.grab = null; }
+      else { g.p += dt / .36; if (g.p >= 1) { g.p = 1; g.back = true; g.s.st = 'quinn'; G.got++; addScore(100); Snd.play('plop'); if (Math.random() < .3 && (!G.ticket || G.ticket.t > 1.6)) { const t = pick(GRAB_LINES); setTicket(t); Snd.voice(t.de, PITCH.q, .45, !!q.eat); } save.tut.grab = 1; } }
+    } else { g.p -= dt / .3; if (g.p <= 0) { g.s.st = 'plate'; q.plate.push(g.s); q.grab = null; Snd.play('plop'); } }
+  }
+  if (!q.grab && q.cool <= 0 && q.queue) { const k = q.queue; q.queue = null; command(k.cmd, k.slice); }
+  if (!q.eat && q.plate.length && !Object.values(P()).some((p) => p.slice === q.plate[0] && p.st === 'pull')) { q.eat = q.plate.shift(); q.eat.st = 'mouth'; q.eatP = 0; }
+  if (q.eat) {
+    q.eatP += dt / (G.mode === 'wrap' ? .55 : cfg().chew); if (q.munch > .3) { q.munch = 0; Snd.play('munch'); burst(L.q.x, L.q.y + L.q.r * .5, 'crumb', 1); }
+    if (q.eatP >= 1) { q.eat.st = 'gone'; q.eat = null; q.sauce = Math.min(1, q.sauce + .06); G.crusts++; const i = G.pile.length + G.fly.filter((f) => f.to === 'pile').length, w = View.pileSpot(i); G.fly.push({ x0: L.q.x + 20, y0: L.q.y + L.q.r * .4, x: L.q.x, y: L.q.y, x1: w.x, y1: w.y, rot: 0, r1: w.rot, v: G.crusts % 4, t: 0, d: .5, to: 'pile' }); }
+  }
+}
+function stepFly(dt) {
+  for (const f of G.fly) {
+    f.t += dt; const u = clamp(f.t / f.d, 0, 1);
+    if (f.to === 'heap' && !f.set) { const w = View.heapSpot(G.mountain + G.fly.filter((k) => k.set).length); f.x1 = w.x; f.y1 = w.y; f.r1 = w.rot; f.set = 1; }
+    f.x = lerp(f.x0, f.x1, u); f.y = lerp(f.y0, f.y1, u) - Math.sin(u * Math.PI) * 130; f.rot += dt * 14 * (1 - u); if (u >= 1) f.done = 1;
+  }
+  for (const f of G.fly) if (f.done) { Snd.play('clack'); if (f.to === 'pile') { G.pile.push({ x: f.x1, y: f.y1, rot: f.r1, v: f.v }); layPile(); if (G.pile.length >= 10 && G.mode === 'dinner') avalanche(); } else { View.heapAdd(G.mountain, f.v); G.mountain++; } }
+  G.fly = G.fly.filter((f) => !f.done);
+}
+function tutorial() {
+  if (G.endless || G.tut) return;
+  const p = P().p;
+  if (!save.tut.rule && p.st === 'reach' && p.p > .45 && !G.q.grab) { G.tut = { want: 'up', id: 'rule' }; save.tut.rule = 1; persist(); }
+  else if (!save.tut.wall && save.tut.rule && G.pile.length >= WALL_COST && !G.wall && !G.q.grab) { const r = Object.values(P()).find((k) => k.st === 'reach' && !k.feint && k.p > .3 && k.p < .6); if (r) { G.tut = { want: 'down', id: 'wall' }; save.tut.wall = 1; persist(); } }
+}
+function update(dt) {
+  G.clock = (G.clock || 0) + dt; if (G.paused) return;
+  const q = G.q; G.t += G.tut ? 0 : dt; G.shake = Math.max(0, G.shake - dt);
+  if (G.ticket) { G.ticket.t += dt; if (G.ticket.t > 3) G.ticket = null; }
+  if (G.banner) { G.banner.t += dt; if (G.banner.t > G.banner.d) G.banner = null; }
+  G.bubbles = G.bubbles.filter((b) => (b.t += dt) < b.d); G.stamps = G.stamps.filter((s) => (s.t += dt) < 1.5);
+  for (const f of G.fx) { f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 620 * dt; f.r += f.vr * dt; } G.fx = G.fx.filter((f) => f.t < f.d);
+  if (G.mode === 'intro') { if (G.t > 2.3) startPizza(); }
+  if (G.mode === 'cut' || G.mode === 'dinner' || G.mode === 'wrap') {
+    if (G.tut) return;
+    if (G.wall > 0) { G.wall -= dt; if (G.wall <= 0) { G.wall = 0; for (let i = 0; i < WALL_COST; i++) { const a = i / WALL_COST * TAU + .5, r = View.L.pz.r * 1.1; const x = View.L.pz.x + Math.cos(a) * r, y = View.L.pz.y + Math.sin(a) * r; G.fly.push({ x0: x, y0: y, x, y, rot: a, v: i % 4, t: -i * .07, d: .7, to: 'heap' }); } } }
+    stepFly(dt); G.freeze = Math.max(0, G.freeze - (G.mode === 'dinner' ? dt : 0));
+    for (const s of G.slices) { if (s.st === 'fly') { s.ft += dt * 3.2; if (s.ft >= 1) { s.st = 'on'; Snd.play('plop'); } } s.hot = Math.max(0, s.hot - dt); }
+    stepQuinn(dt); for (const id in P()) { stepPerson(P()[id], dt); if (!['cut', 'dinner', 'wrap'].includes(G.mode)) return; }
+  }
+  if (G.mode === 'cut') {
+    const c = G.cut; c.flash = Math.max(0, c.flash - dt * 3);
+    if (c.done) { c.done += dt; if (c.done > (c.perfect ? 1.5 : 1.2)) startDinner(); }
+    else {
+      if (G.t > .45) c.ang += c.dir * c.spin * dt;
+      c.sabT -= dt; if (c.sabT <= 0 && c.chops.length < 2) { const free = [...cast()].map((id) => P()[id]).filter((p) => p.st === 'idle' && !p.stun); if (free.length) { const p = pick(free); p.st = 'chop'; p.p = 0; p.reachT = cfg().reach * 1.5; p.tool = 'knife'; p.chopA = View.L[p.id].side + rnd(-.35, .35); say(p.id, 'Hihi!', 1.1); } c.sabT = rnd(2.6, 4); }
+      if (G.t > c.limit) forceSquares();
+    }
+  } else if (G.mode === 'dinner') {
+    tutorial(); if (G.tut) return; director(dt);
+    const left = G.slices.some((s) => ['on', 'fly', 'held', 'quinn'].includes(s.st)) || q.grab || Object.values(P()).some((p) => ['reach', 'pull'].includes(p.st));
+    if (!left && Object.values(P()).every((p) => p.st !== 'eat' || p.eatP > .4)) pizzaDone();
+  } else if (G.mode === 'wrap') {
+    if (!q.eat && !q.plate.length && !G.fly.some((f) => f.to === 'pile')) { if (G.pile.length && G.t > .5) { const k = G.pile.pop(); G.fly.push({ x: k.x, y: k.y, x0: k.x, y0: k.y, rot: k.rot, v: k.v, t: -G.wrapN * .02, d: .45, to: 'heap' }); G.wrapN++; } else if (!G.pile.length && !G.fly.length) endWrap(); }
+  } else if (G.mode === 'finale') { stepFly(dt); Finale.step(dt); }
+}
+
+/* ================================================================== DRAWING */
+const INK = '#35160f', CREAM = '#fff4dc', RED = '#d8392b', BLUE = '#2459a9', GOLD = '#ffc531';
+const FONT = 'ui-rounded, "Arial Rounded MT Bold", "Trebuchet MS", Roboto, "Segoe UI", system-ui, sans-serif';
+const LOOKS = {
+  q: { skin: '#f8d0a8', sh: '#e5a57c', hair: '#f4d784', hd: '#d3a748', shirt: '#6fa8e6', sd: '#4a83c6', w: 104, kid: 1 },
+  j: { skin: '#f5c89e', sh: '#df9f74', hair: '#ecc566', hd: '#b98a35', shirt: '#3f9b63', sd: '#2c7a4b', w: 112, kid: 1 },
+  m: { skin: '#f6cba5', sh: '#e09f79', hair: '#a9693a', hd: '#74421f', shirt: '#a4579c', sd: '#7e3d78', w: 122 },
+  p: { skin: '#f0c099', sh: '#d6946a', hair: '#7b5136', hd: '#4d2f1d', shirt: '#e0813c', sd: '#b9602a', w: 148 }
+};
+const cv = document.getElementById('c'), X = cv.getContext('2d');
+
+function T(c, s, x, y, size, fill, o = {}) {
+  c.font = '900 ' + size + 'px ' + FONT; if (o.max) { const w = c.measureText(s).width; if (w > o.max) { size *= o.max / w; c.font = '900 ' + size + 'px ' + FONT; } }
+  c.textAlign = o.align || 'center'; c.textBaseline = o.base || 'middle'; c.lineJoin = 'round';
+  if (o.stroke) { c.lineWidth = o.sw || size * .22; c.strokeStyle = o.stroke; c.strokeText(s, x, y); }
+  c.fillStyle = fill; c.fillText(s, x, y); return size;
+}
+function wrap(c, s, size, max) { c.font = '800 ' + size + 'px ' + FONT; const out = []; let l = ''; for (const w of s.split(' ')) { const n = l ? l + ' ' + w : w; if (c.measureText(n).width > max && l) { out.push(l); l = w; } else l = n; } out.push(l); return out; }
+function ell(c, x, y, rx, ry, fill, stroke, lw = 6, rot = 0) { c.beginPath(); c.ellipse(x, y, Math.max(.1, rx), Math.max(.1, ry), rot, 0, TAU); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
+function rr(c, x, y, w, h, r, fill, stroke, lw = 6) { c.beginPath(); c.roundRect(x, y, w, h, r); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.stroke(); } }
+function shape(c, fn, fill, stroke = INK, lw = 6) { c.beginPath(); fn(c); if (fill) { c.fillStyle = fill; c.fill(); } if (stroke) { c.lineWidth = lw; c.strokeStyle = stroke; c.lineJoin = 'round'; c.lineCap = 'round'; c.stroke(); } }
+function line(c, pts, col, lw) { c.beginPath(); c.moveTo(pts[0], pts[1]); for (let i = 2; i < pts.length; i += 2) c.lineTo(pts[i], pts[i + 1]); c.strokeStyle = col; c.lineWidth = lw; c.lineCap = c.lineJoin = 'round'; c.stroke(); }
+function star(c, x, y, r, fill, stroke, lw = 5, n = 5, inner = .48, rot = -Math.PI / 2) { c.beginPath(); for (let i = 0; i < n * 2; i++) { const a = rot + i * Math.PI / n, k = i % 2 ? r * inner : r; c.lineTo(x + Math.cos(a) * k, y + Math.sin(a) * k); } c.closePath(); c.fillStyle = fill; c.fill(); if (stroke) { c.lineWidth = lw; c.lineJoin = 'round'; c.strokeStyle = stroke; c.stroke(); } }
+function wedgeIcon(c, x, y, s, rot = 0, fill = GOLD, crust = '#c9772f', dots = true) {
+  c.save(); c.translate(x, y); c.rotate(rot); c.scale(s / 100, s / 100);
+  shape(c, (k) => { k.moveTo(0, 62); k.lineTo(-44, -36); k.quadraticCurveTo(0, -66, 44, -36); k.closePath(); }, fill, INK, 9);
+  shape(c, (k) => { k.moveTo(-50, -28); k.quadraticCurveTo(0, -62, 50, -28); k.lineTo(45, -48); k.quadraticCurveTo(0, -84, -45, -48); k.closePath(); }, crust, INK, 8);
+  if (dots) { ell(c, -13, -20, 11, 11, RED); ell(c, 15, -8, 10, 10, RED); ell(c, -2, 18, 9, 9, RED); } c.restore();
+}
+function crustIcon(c, x, y, s, rot = 0) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s / 100, s / 100); shape(c, (k) => { k.arc(0, 34, 66, Math.PI * 1.16, Math.PI * 1.84); k.arc(0, 34, 36, Math.PI * 1.84, Math.PI * 1.16, true); k.closePath(); }, '#d98a3a', INK, 9); line(c, [-28, -8, -14, -18], '#ffe0a0', 7); c.restore(); }
+
+/* Offence pictograms, drawn in a 100-unit box around 0,0. They carry the joke for anyone who can't read yet. */
+const ICON = {
+  many(c) { wedgeIcon(c, -26, -14, 62, -.25); wedgeIcon(c, 26, -14, 62, .25); wedgeIcon(c, 0, 10, 68); },
+  big(c) { wedgeIcon(c, 0, 0, 78); line(c, [-46, 40, -46, -40], INK, 7); line(c, [-54, -30, -46, -42, -38, -30], INK, 7); line(c, [-54, 30, -46, 42, -38, 30], INK, 7); },
+  small(c) { wedgeIcon(c, 0, 6, 34); c.setLineDash([9, 9]); ell(c, 0, 4, 38, 38, null, INK, 6); c.setLineDash([]); },
+  speed(c) { shape(c, (k) => { k.arc(0, 16, 42, Math.PI, 0); k.closePath(); }, '#fff', INK, 7); line(c, [0, 14, 24, -12], RED, 9); ell(c, 0, 14, 7, 7, INK); },
+  clock(c) { ell(c, 0, 0, 40, 40, '#fff', INK, 7); line(c, [0, -24, 0, 0, 18, 10], RED, 8); },
+  hot(c) { shape(c, (k) => { k.moveTo(0, -46); k.bezierCurveTo(40, -10, 38, 42, 0, 42); k.bezierCurveTo(-38, 42, -34, 4, -14, -12); k.bezierCurveTo(-10, 0, -2, -14, 0, -46); }, '#ff7a2d', INK, 7); shape(c, (k) => { k.moveTo(2, 0); k.bezierCurveTo(20, 14, 16, 34, 0, 34); k.bezierCurveTo(-16, 34, -16, 14, 2, 0); }, GOLD, null); },
+  cold(c) { for (let i = 0; i < 3; i++) { c.save(); c.rotate(i * Math.PI / 3); line(c, [0, -42, 0, 42], '#3b8fd6', 9); line(c, [-12, -34, 0, -24, 12, -34], '#3b8fd6', 7); line(c, [-12, 34, 0, 24, 12, 34], '#3b8fd6', 7); c.restore(); } },
+  ear(c) { shape(c, (k) => { k.moveTo(-14, 36); k.bezierCurveTo(-44, 0, -24, -46, 6, -42); k.bezierCurveTo(36, -38, 32, -4, 14, 6); k.bezierCurveTo(6, 14, 14, 40, -14, 36); }, '#f6cba5', INK, 7); line(c, [36, -20, 48, -26], RED, 7); line(c, [38, 0, 52, 0], RED, 7); line(c, [34, 20, 46, 28], RED, 7); },
+  moon(c) { shape(c, (k) => { k.arc(0, 0, 40, .5, 5.3); k.bezierCurveTo(-14, -20, -8, 24, 35, 19); }, GOLD, INK, 7); star(c, 28, -20, 12, '#fff', INK, 4); },
+  round(c) { ell(c, 0, 0, 40, 40, '#e2482f', INK, 7); ell(c, -12, -12, 7, 5, '#ff9a7a'); ell(c, 14, 2, 5, 5, '#a92616'); ell(c, -8, 16, 5, 5, '#a92616'); },
+  card(c) { rr(c, -46, -32, 92, 64, 10, '#fff', INK, 7); ell(c, -22, -6, 12, 12, '#f6cba5', INK, 5); shape(c, (k) => { k.arc(-22, 24, 18, Math.PI, 0); k.closePath(); }, BLUE, null); line(c, [8, -12, 34, -12], INK, 6); line(c, [8, 4, 34, 4], INK, 6); line(c, [8, 18, 24, 18], RED, 6); },
+  hand(c) { for (let i = 0; i < 4; i++) rr(c, -30 + i * 15, -44 + Math.abs(i - 1.5) * 7, 14, 50, 7, '#f6cba5', INK, 5); rr(c, -32, -8, 62, 46, 16, '#f6cba5', INK, 6); rr(c, 24, -4, 24, 14, 7, '#f6cba5', INK, 5); },
+  park(c) { rr(c, -40, -40, 80, 80, 14, BLUE, INK, 7); T(c, 'P', 0, 3, 66, '#fff'); line(c, [-34, 34, 34, -34], RED, 9); },
+  cheese(c) { wedgeIcon(c, 0, -20, 58); [-14, 0, 14].forEach((x, i) => line(c, [x, 0 + (i === 1 ? 14 : 0), x + (i - 1) * 6, 44], '#ffcf4d', 9)); },
+  light(c) { rr(c, -22, -46, 44, 92, 14, '#333', INK, 6); ell(c, 0, -27, 13, 13, '#ff3b2f'); ell(c, 0, 1, 12, 12, '#6b5a22'); ell(c, 0, 28, 12, 12, '#26522f'); },
+  oneway(c) { rr(c, -48, -26, 96, 52, 8, BLUE, INK, 7); shape(c, (k) => { k.moveTo(-34, -7); k.lineTo(6, -7); k.lineTo(6, -19); k.lineTo(36, 0); k.lineTo(6, 19); k.lineTo(6, 7); k.lineTo(-34, 7); k.closePath(); }, '#fff', null); },
+  lens(c) { line(c, [16, 18, 40, 42], INK, 16); line(c, [18, 20, 38, 40], '#b36b34', 8); ell(c, -8, -8, 32, 32, '#d8f0ff', INK, 8); wedgeIcon(c, -8, -6, 36); },
+  eye(c) { shape(c, (k) => { k.moveTo(-46, 0); k.quadraticCurveTo(0, -46, 46, 0); k.quadraticCurveTo(0, 46, -46, 0); }, '#fff', INK, 7); ell(c, 0, 0, 18, 18, '#4d8f5a', INK, 5); ell(c, 0, 0, 8, 8, INK); },
+  napkin(c) { shape(c, (k) => { k.moveTo(-38, -34); k.lineTo(38, -34); k.lineTo(38, 34); k.lineTo(12, 38); k.lineTo(-38, 34); k.closePath(); }, '#fff', INK, 7); for (let i = -1; i < 2; i++) { line(c, [-30, i * 18, 30, i * 18], '#f29b91', 6); line(c, [i * 20, -28, i * 20, 30], '#f29b91', 6); } },
+  carrot(c) { c.save(); c.rotate(.6); shape(c, (k) => { k.moveTo(-18, -20); k.quadraticCurveTo(0, -30, 18, -20); k.lineTo(2, 46); k.closePath(); }, '#ff8a2d', INK, 7); [-.5, 0, .5].forEach((a) => { c.save(); c.translate(0, -24); c.rotate(a); ell(c, 0, -14, 7, 16, '#4fa65c', INK, 4); c.restore(); }); c.restore(); },
+  drop(c) { shape(c, (k) => { k.moveTo(0, -44); k.bezierCurveTo(44, 8, 30, 42, 0, 42); k.bezierCurveTo(-30, 42, -44, 8, 0, -44); }, '#58b4ef', INK, 7); ell(c, -10, 16, 7, 11, '#fff'); },
+  dist(c) { ell(c, 34, 0, 14, 14, RED, INK, 6); line(c, [-44, 0, 10, 0], INK, 8); line(c, [-32, -13, -46, 0, -32, 13], INK, 8); line(c, [-2, -13, 12, 0, -2, 13], INK, 8); },
+  sign(c) { line(c, [0, 10, 0, 46], '#8a5a32', 11); rr(c, -44, -40, 88, 50, 8, '#e8c489', INK, 7); wedgeIcon(c, 0, -14, 34); },
+  tip(c) { wedgeIcon(c, 0, -14, 70); line(c, [-12, 38, 0, 48, 12, 38], RED, 9); },
+  cone(c) { shape(c, (k) => { k.moveTo(-10, -44); k.lineTo(10, -44); k.lineTo(30, 32); k.lineTo(-30, 32); k.closePath(); }, '#ff7a2d', INK, 7); shape(c, (k) => { k.moveTo(-16, -14); k.lineTo(16, -14); k.lineTo(22, 8); k.lineTo(-22, 8); k.closePath(); }, '#fff', null); rr(c, -42, 30, 84, 14, 5, '#ff7a2d', INK, 6); },
+  detour(c) { c.beginPath(); c.moveTo(-34, 36); c.lineTo(-34, -4); c.quadraticCurveTo(-34, -30, -6, -30); c.quadraticCurveTo(26, -30, 26, 2); c.lineTo(26, 18); c.strokeStyle = INK; c.lineWidth = 20; c.lineCap = 'round'; c.stroke(); c.strokeStyle = GOLD; c.lineWidth = 10; c.stroke(); shape(c, (k) => { k.moveTo(6, 16); k.lineTo(46, 16); k.lineTo(26, 42); k.closePath(); }, GOLD, INK, 6); },
+  box(c) { shape(c, (k) => { k.moveTo(-42, -8); k.lineTo(42, -8); k.lineTo(36, 40); k.lineTo(-36, 40); k.closePath(); }, '#d9a566', INK, 7); wedgeIcon(c, 0, -22, 48); line(c, [-42, -8, 42, -8], INK, 7); T(c, '?', 0, 18, 32, INK); },
+  coin(c) { ell(c, 0, 0, 40, 40, GOLD, INK, 7); ell(c, 0, 0, 29, 29, null, '#d99a1c', 5); wedgeIcon(c, 0, 0, 40); },
+  lock(c) { c.beginPath(); c.arc(0, -10, 22, Math.PI, 0); c.lineWidth = 17; c.strokeStyle = INK; c.stroke(); c.lineWidth = 6; c.strokeStyle = '#c9d2da'; c.stroke(); rr(c, -34, -10, 68, 50, 10, GOLD, INK, 7); ell(c, 0, 10, 8, 8, INK); line(c, [0, 10, 0, 24], INK, 7); },
+  heart(c) { shape(c, (k) => { k.moveTo(0, 40); k.bezierCurveTo(-70, -8, -34, -56, 0, -22); k.bezierCurveTo(34, -56, 70, -8, 0, 40); }, '#ef4c5a', INK, 7); },
+  ten(c) { ell(c, 0, 0, 42, 42, '#fff', RED, 11); T(c, '10', 0, 3, 46, INK); },
+  cal(c) { rr(c, -40, -34, 80, 74, 9, '#fff', INK, 7); rr(c, -40, -34, 80, 22, 6, RED, INK, 6); T(c, '32', 0, 16, 40, INK); },
+  crust(c) { crustIcon(c, 0, 14, 92, 0); crustIcon(c, 0, -14, 80, 0); },
+  star(c) { star(c, 0, 2, 44, GOLD, INK, 7); },
+  slice(c) { wedgeIcon(c, 0, 0, 92); },
+  bang(c) { star(c, 0, 0, 50, RED, INK, 6, 9, .72); T(c, '!', 0, 3, 62, '#fff'); }
+};
+function icon(c, name, x, y, s, rot = 0) { c.save(); c.translate(x, y); c.rotate(rot); c.scale(s / 100, s / 100); (ICON[name] || ICON.slice)(c); c.restore(); }
+
+/* ------------------------------------------------------------------ people */
+function torso(c, id, x, y, r) {
+  const k = LOOKS[id]; c.save(); c.translate(x, y); c.scale(r / 100, r / 100); const w = k.w;
+  rr(c, -26, 84, 52, 50, 16, k.sh, INK, 7);
+  shape(c, (p) => { p.moveTo(-30, 118); p.bezierCurveTo(-w * .7, 124, -w, 140, -w * 1.06, 210); p.lineTo(-w * 1.16, 900); p.lineTo(w * 1.16, 900); p.lineTo(w * 1.06, 210); p.bezierCurveTo(w, 140, w * .7, 124, 30, 118); p.quadraticCurveTo(0, 142, -30, 118); }, k.shirt, INK, 8);
+  if (id === 'q') {
+    shape(c, (p) => { p.moveTo(-34, 118); p.lineTo(0, 150); p.lineTo(-30, 170); p.closePath(); }, '#fff', INK, 6); shape(c, (p) => { p.moveTo(34, 118); p.lineTo(0, 150); p.lineTo(30, 170); p.closePath(); }, '#fff', INK, 6);
+    shape(c, (p) => { p.moveTo(-9, 150); p.lineTo(9, 150); p.lineTo(15, 226); p.lineTo(0, 244); p.lineTo(-15, 226); p.closePath(); }, '#1d3563', INK, 6);
+    rr(c, -122, 330, 244, 640, 20, '#27365f', INK, 8); line(c, [0, 420, 0, 960], INK, 7); rr(c, -122, 312, 244, 40, 8, '#2b1a14', INK, 7); rr(c, -26, 306, 52, 52, 8, GOLD, INK, 7);
+    star(c, 58, 192, 28, GOLD, INK, 6); wedgeIcon(c, 58, 192, 24);
+    for (let i = 0; i < Math.min(G.night, 4); i++) { rr(c, -84 + i * 17, 176, 14, 17, 2, [RED, '#3f9b63', '#8a55b8', '#ff8a2d'][i], INK, 4); ell(c, -77 + i * 17, 202, 8, 8, GOLD, INK, 4); }
+    const s = G.q ? G.q.sauce : 0; if (s > .2) ell(c, -40, 226, 13 * s + 4, 9 * s + 3, '#c9361f'); if (s > .5) ell(c, 32, 240, 12, 8, '#c9361f');
+  } else if (id === 'p') { shape(c, (p) => { p.moveTo(-34, 118); p.lineTo(0, 158); p.lineTo(-38, 168); p.closePath(); }, k.sd, INK, 6); shape(c, (p) => { p.moveTo(34, 118); p.lineTo(0, 158); p.lineTo(38, 168); p.closePath(); }, k.sd, INK, 6); }
+  else if (id === 'j') { c.beginPath(); c.moveTo(-44, 122); c.quadraticCurveTo(0, 170, 44, 122); c.lineWidth = 18; c.strokeStyle = k.sd; c.stroke(); line(c, [-16, 150, -18, 190], CREAM, 6); line(c, [16, 150, 18, 184], CREAM, 6); star(c, 0, 226, 30, CREAM, null); }
+  else { c.beginPath(); c.moveTo(-36, 120); c.quadraticCurveTo(0, 160, 36, 120); c.lineWidth = 7; c.strokeStyle = GOLD; c.stroke(); ell(c, 0, 145, 8, 8, GOLD, INK, 4); }
+  c.restore();
+}
+/* f: lx, ly gaze -1..1; mouth; brow (>0 stern, <0 worried); lift; blink; bulge; red; tilt; happy */
+function head(c, id, x, y, r, f) {
+  const k = LOOKS[id]; c.save(); c.translate(x, y); c.rotate(f.tilt || 0); c.scale(r / 100, r / 100); if (f.squash) c.scale(1 + f.squash, 1 - f.squash);
+  if (id === 'm') shape(c, (p) => { p.moveTo(-60, -84); p.bezierCurveTo(-140, -70, -118, 60, -132, 118); p.bezierCurveTo(-110, 146, -60, 136, -50, 110); p.lineTo(50, 110); p.bezierCurveTo(60, 136, 110, 146, 132, 118); p.bezierCurveTo(118, 60, 140, -70, 60, -84); p.closePath(); }, k.hair, INK, 7);
+  for (const s of [-1, 1]) { ell(c, s * 96, 10, 19, 25, k.skin, INK, 7); ell(c, s * 97, 11, 8, 12, k.sh); }
+  const b = f.bulge || 0, w = k.kid ? 104 : 98, j = k.kid ? 66 : 56;
+  shape(c, (p) => { p.moveTo(-94, -14); p.bezierCurveTo(-98, -118, 98, -118, 94, -14); p.bezierCurveTo(w + b * 26, 62, j + b * 12, 108, 0, 108); p.bezierCurveTo(-j - b * 12, 108, -w - b * 26, 62, -94, -14); }, f.red ? mix(k.skin, '#ff6a4d', f.red * .55) : k.skin, INK, 7);
+  c.globalAlpha = .4; ell(c, -62, 40, 20, 14, '#ff7f66'); ell(c, 62, 40, 20, 14, '#ff7f66'); c.globalAlpha = 1;
+  if (id === 'q') { shape(c, (p) => { p.moveTo(-97, 14); p.quadraticCurveTo(-112, -30, -92, -58); p.lineTo(-58, -62); p.quadraticCurveTo(-82, -30, -80, 6); p.lineTo(-90, -4); p.closePath(); }, k.hair, INK, 6); shape(c, (p) => { p.moveTo(97, 14); p.quadraticCurveTo(112, -30, 92, -58); p.lineTo(58, -62); p.quadraticCurveTo(82, -30, 80, 6); p.lineTo(90, -4); p.closePath(); }, k.hair, INK, 6); }
+  if (id === 'j') shape(c, (p) => { p.moveTo(-99, 4); p.bezierCurveTo(-122, -60, -96, -112, -58, -116); p.lineTo(-52, -140); p.lineTo(-22, -122); p.lineTo(0, -148); p.lineTo(22, -122); p.lineTo(58, -136); p.lineTo(62, -108); p.bezierCurveTo(104, -98, 120, -46, 99, 4); p.lineTo(84, -34); p.lineTo(62, -48); p.lineTo(48, -30); p.lineTo(20, -58); p.lineTo(-4, -34); p.lineTo(-30, -62); p.lineTo(-54, -34); p.lineTo(-80, -40); p.closePath(); }, k.hair, INK, 7);
+  if (id === 'p') shape(c, (p) => { p.moveTo(-98, 0); p.bezierCurveTo(-118, -70, -90, -120, -20, -122); p.bezierCurveTo(60, -130, 118, -92, 98, 0); p.lineTo(84, -26); p.bezierCurveTo(80, -58, 60, -66, 20, -62); p.bezierCurveTo(-20, -58, -50, -70, -62, -84); p.bezierCurveTo(-72, -66, -84, -50, -84, -26); p.closePath(); }, k.hair, INK, 7);
+  if (id === 'm') shape(c, (p) => { p.moveTo(-100, 30); p.bezierCurveTo(-128, -60, -90, -122, 0, -120); p.bezierCurveTo(90, -122, 128, -60, 100, 30); p.bezierCurveTo(92, -20, 70, -56, 14, -84); p.bezierCurveTo(-10, -50, -70, -40, -100, 30); }, k.hair, INK, 7);
+  const lx = (f.lx || 0) * 8, ly = (f.ly || 0) * 9;
+  for (const s of [-1, 1]) {
+    const ex = s * 37, ey = -2;
+    if (f.happy) { c.beginPath(); c.arc(ex, ey + 8, 17, Math.PI * 1.1, Math.PI * 1.9); c.lineWidth = 9; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); }
+    else if (f.blink) line(c, [ex - 18, ey + 4, ex + 18, ey + 4], INK, 8);
+    else { const big = f.wide ? 1.2 : 1; ell(c, ex, ey, 21 * big, 26 * big, '#fff', INK, 5); ell(c, ex + lx, ey + ly, f.wide ? 8 : 12, f.wide ? 9 : 14, '#2b1a14'); ell(c, ex + lx - 4, ey + ly - 6, 4, 4, '#fff'); if (id === 'm') line(c, [ex + s * 18, ey - 16, ex + s * 28, ey - 24], INK, 6); }
+    const br = f.brow || 0, up = (f.lift || 0) * 14 + (s > 0 ? (f.cock || 0) * 16 : 0); line(c, [ex - s * 20, ey - 38 + br * 13 - up, ex + s * 20, ey - 40 - br * 8 - up], k.hd, id === 'p' ? 13 : 10);
+  }
+  c.beginPath(); c.arc(0, 24, k.kid ? 9 : 12, .15 * Math.PI, .85 * Math.PI); c.lineWidth = 7; c.strokeStyle = k.sh; c.lineCap = 'round'; c.stroke();
+  mouth(c, f.mouth || 'smile', f.t || 0, k);
+  if (id === 'q' && G.q && G.q.sauce > .15) { ell(c, 34, 66, 7, 5, '#c9361f'); if (G.q.sauce > .4) ell(c, -38, 70, 8, 5, '#c9361f'); if (G.q.sauce > .7) ell(c, 10, 88, 9, 5, '#c9361f'); }
+  if (id === 'q') { if (f.mo) moustache(c); cap(c, f.capY || 0); }
+  if (f.whistle) { rr(c, -12, 52, 26, 18, 5, '#dfe6ea', INK, 5); ell(c, 24, 66, 16, 16, '#dfe6ea', INK, 5); ell(c, 24, 66, 5, 5, INK); }
+  c.restore();
+}
+function mouth(c, m, t, k) {
+  const y = 58;
+  if (m === 'smile') { c.beginPath(); c.arc(0, y - 18, 30, .2 * Math.PI, .8 * Math.PI); c.lineWidth = 8; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); }
+  else if (m === 'grin') { shape(c, (p) => { p.moveTo(-34, y - 10); p.quadraticCurveTo(0, y, 34, y - 10); p.quadraticCurveTo(26, y + 28, 0, y + 28); p.quadraticCurveTo(-26, y + 28, -34, y - 10); }, '#7a1f1a', INK, 7); shape(c, (p) => { p.moveTo(-28, y - 6); p.quadraticCurveTo(0, y + 2, 28, y - 6); p.lineTo(24, y + 6); p.quadraticCurveTo(0, y + 12, -24, y + 6); p.closePath(); }, '#fff', null); }
+  else if (m === 'smug') { c.beginPath(); c.moveTo(-24, y + 4); c.quadraticCurveTo(10, y + 12, 30, y - 12); c.lineWidth = 8; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); }
+  else if (m === 'o') ell(c, 0, y + 6, 17, 21, '#7a1f1a', INK, 7);
+  else if (m === 'shout') { ell(c, 0, y + 6, 31, 25, '#7a1f1a', INK, 7); ell(c, 0, y + 20, 18, 9, '#ef7a6b'); rr(c, -16, y - 16, 32, 9, 4, '#fff'); }
+  else if (m === 'flat') line(c, [-22, y + 4, 22, y + 2], INK, 8);
+  else if (m === 'frown') { c.beginPath(); c.arc(0, y + 28, 26, 1.22 * Math.PI, 1.78 * Math.PI); c.lineWidth = 8; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); }
+  else if (m === 'mad') { rr(c, -30, y - 6, 60, 24, 8, '#fff', INK, 7); line(c, [-10, y - 4, -10, y + 16], INK, 4); line(c, [10, y - 4, 10, y + 16], INK, 4); }
+  else if (m === 'yum') { c.beginPath(); c.arc(0, y - 16, 30, .15 * Math.PI, .85 * Math.PI); c.lineWidth = 8; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); ell(c, 14, y + 14, 11, 13, '#ef7a6b', INK, 5); }
+  else if (m === 'yuck') { c.beginPath(); c.moveTo(-28, y + 6); c.bezierCurveTo(-14, y - 12, -4, y + 20, 8, y + 2); c.quadraticCurveTo(18, y - 6, 28, y + 8); c.lineWidth = 8; c.strokeStyle = INK; c.lineCap = 'round'; c.stroke(); ell(c, 4, y + 20, 11, 14, '#ef7a6b', INK, 5); }
+  else if (m === 'chew') { const o = Math.sin(t * 20); ell(c, o * 7, y + 4, 21, 9 + o * 5, '#7a1f1a', INK, 7); }
+}
+function moustache(c) { shape(c, (p) => { p.moveTo(0, 40); p.bezierCurveTo(-24, 26, -44, 40, -54, 54); p.bezierCurveTo(-70, 60, -74, 44, -66, 40); p.bezierCurveTo(-84, 48, -72, 78, -46, 68); p.bezierCurveTo(-24, 66, -8, 60, 0, 50); p.bezierCurveTo(8, 60, 24, 66, 46, 68); p.bezierCurveTo(72, 78, 84, 48, 66, 40); p.bezierCurveTo(74, 44, 70, 60, 54, 54); p.bezierCurveTo(44, 40, 24, 26, 0, 40); }, '#2b1a14', INK, 4); }
+function cap(c, dy = 0) {
+  c.save(); c.translate(0, -8 + dy); c.rotate(-.05);
+  shape(c, (p) => { p.moveTo(-98, -46); p.bezierCurveTo(-150, -84, -150, -136, -96, -140); p.bezierCurveTo(-40, -172, 40, -172, 96, -140); p.bezierCurveTo(150, -136, 150, -84, 98, -46); p.closePath(); }, '#2b63b8', INK, 8);
+  shape(c, (p) => { p.moveTo(-120, -112); p.bezierCurveTo(-60, -144, 60, -144, 120, -112); }, null, '#5a92e4', 9);
+  shape(c, (p) => { p.moveTo(-100, -58); p.quadraticCurveTo(0, -88, 100, -58); p.lineTo(98, -34); p.quadraticCurveTo(0, -62, -98, -34); p.closePath(); }, '#fff', INK, 7);
+  c.save(); c.beginPath(); c.moveTo(-97, -56); c.quadraticCurveTo(0, -84, 97, -56); c.lineTo(95, -37); c.quadraticCurveTo(0, -64, -95, -37); c.closePath(); c.clip(); for (let i = -9; i < 10; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2) { c.fillStyle = '#1d3563'; c.fillRect(i * 12, -86 + j * 13 + Math.abs(i) * 1.6 + 6, 12, 13); } c.restore();
+  shape(c, (p) => { p.moveTo(-90, -36); p.quadraticCurveTo(0, -64, 90, -36); p.bezierCurveTo(84, -10, 50, -22, 0, -24); p.bezierCurveTo(-50, -22, -84, -10, -90, -36); }, '#1b2746', INK, 7);
+  star(c, 0, -106, 35, GOLD, INK, 6, 6, .7); wedgeIcon(c, 0, -106, 34); c.restore();
+}
+function mix(a, b, t) { const h = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)), p = h(a), q = h(b); return 'rgb(' + p.map((v, i) => Math.round(lerp(v, q[i], clamp(t, 0, 1)))).join(',') + ')'; }
+function arm(c, x0, y0, x1, y1, w, id, o = {}) {
+  const k = LOOKS[id], dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, bend = (o.bend || 0) * Math.min(80, d * .3), mx = (x0 + x1) / 2 - dy / d * bend, my = (y0 + y1) / 2 + dx / d * bend, a = Math.atan2(y1 - my, x1 - mx);
+  c.lineCap = 'round'; for (const [col, lw] of [[INK, w + 12], [k.shirt, w]]) { c.beginPath(); c.moveTo(x0, y0); c.quadraticCurveTo(mx, my, x1 - Math.cos(a) * 20, y1 - Math.sin(a) * 20); c.lineWidth = lw; c.strokeStyle = col; c.stroke(); }
+  c.save(); c.translate(x1, y1); c.rotate(a); const s = w / 34; c.scale(s, s);
+  if (o.tool === 'fork') { c.save(); c.scale(1.25, 1.25); rr(c, 6, -4, 62, 8, 4, '#dfe6ea', INK, 4); rr(c, 60, -13, 10, 26, 4, '#dfe6ea', INK, 4); [-11, 0, 11].forEach((v) => rr(c, 66, v - 2.5, 24, 5, 2.5, '#dfe6ea', INK, 3)); c.restore(); }
+  if (o.tool === 'knife') { rr(c, 4, -6, 34, 12, 5, RED, INK, 5); shape(c, (p) => { p.moveTo(38, -12); p.lineTo(96, -10); p.quadraticCurveTo(104, 8, 84, 12); p.lineTo(38, 10); p.closePath(); }, '#eef3f5', INK, 5); }
+  if (o.tool === 'claw') { c.save(); c.scale(1.35, 1.35); rr(c, 0, -7, 50, 14, 5, GOLD, INK, 5); ell(c, 46, 0, 11, 11, BLUE, INK, 5); const g = o.grip ? .15 : .55; for (const q of [-1, 1]) { c.save(); c.translate(44, 0); c.rotate(q * g); shape(c, (p) => { p.moveTo(0, -6); p.quadraticCurveTo(24, q * 26, 50, q * -4); p.quadraticCurveTo(26, q * 8, 0, 6); p.closePath(); }, RED, INK, 5); c.restore(); } c.restore(); }
+  rr(c, -30, -21, 18, 42, 7, k.sd, INK, 6);
+  if (!o.tool) for (let i = -1; i < 2; i++) { c.save(); c.rotate(i * (o.grip ? .28 : .42)); rr(c, 6, -8, o.grip ? 24 : 32, 16, 8, k.skin, INK, 6); c.restore(); }
+  ell(c, 0, 0, 21, 21, k.skin, INK, 6); c.save(); c.rotate(o.flip ? 1.25 : -1.25); rr(c, 8, -7, 22, 14, 7, k.skin, INK, 6); c.restore(); if (!o.tool) ell(c, 3, 0, 15, 15, k.skin); c.restore();
+}
+function pigeon(c, x, y, s, hat, t) {
+  c.save(); c.translate(x, y + Math.abs(Math.sin(t * 5)) * -4); c.scale(s / 100, s / 100);
+  line(c, [-10, 50, -12, 74], '#e8705c', 7); line(c, [14, 50, 14, 74], '#e8705c', 7);
+  shape(c, (p) => { p.moveTo(-70, 10); p.lineTo(-104, 24); p.lineTo(-74, 34); p.bezierCurveTo(-40, 74, 40, 66, 46, 14); p.bezierCurveTo(48, -30, 20, -34, 4, -14); p.bezierCurveTo(-20, 0, -50, -4, -70, 10); }, '#8d9bb5', INK, 7);
+  shape(c, (p) => { p.moveTo(-60, 16); p.quadraticCurveTo(-20, 0, 6, 16); p.quadraticCurveTo(-14, 46, -60, 34); p.closePath(); }, '#6d7b98', INK, 6);
+  ell(c, 30, -34, 30, 29, '#7f8fb2', INK, 7); shape(c, (p) => { p.moveTo(8, -14); p.quadraticCurveTo(30, 4, 50, -12); p.lineTo(46, 4); p.quadraticCurveTo(28, 14, 6, 2); p.closePath(); }, '#5fa58c', null);
+  shape(c, (p) => { p.moveTo(58, -38); p.lineTo(80, -30); p.lineTo(58, -24); p.closePath(); }, GOLD, INK, 5); ell(c, 36, -40, 10, 10, '#fff', INK, 5); ell(c, 39, -40, 4, 4, INK);
+  if (hat) { c.translate(28, -46); c.scale(.34, .34); cap(c, 10); } c.restore();
+}
+
+/* ------------------------------------------------------------------ the stage */
+const View = (() => {
+  const L = {}; let W = 1600, H = 900, S = 1, ox = 0, oy = 0, px = 1, port = false, E = { x0: 0, y0: 0, x1: 1600, y1: 900 };
+  let wall, table, heap, pizzaImg, pizzaKey = -1, crusts = [], pickQ = 1;
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.ceil(w)); c.height = Math.max(1, Math.ceil(h)); return c; };
+  function resize() {
+    const w = innerWidth, h = innerHeight; if (!w || !h) return; const cap = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(2200000 / (w * h))); px = Math.max(.5, cap * pickQ);
+    cv.width = Math.round(w * px); cv.height = Math.round(h * px); port = w / h < .8;
+    if (port) { W = 900; H = clamp(900 * h / w, 1400, 2050); } else { W = 1600; H = 900; }
+    S = Math.min(w / W, h / H); ox = (w - W * S) / 2; oy = (h - H * S) / 2; E = { x0: -ox / S, y0: -oy / S, x1: W + ox / S, y1: H + oy / S };
+    layout(); crusts = [0, 1, 2, 3].map(bakeCrust); wall = bake(drawWall); table = bake(drawTable); heap = bake(() => {});
+    if (G.mode !== 'title' && G.mode !== 'intro') bakePizza(pizzaKey < 0 ? 0 : pizzaKey, true); for (const s of G.slices) s.img = bakeSlice(s);
+    for (let i = 0; i < G.mountain; i++) heapAdd(i, i % 4); layPile();
+  }
+  function bake(fn) { const c = mk(cv.width, cv.height), k = c.getContext('2d'); k.setTransform(S * px, 0, 0, S * px, ox * px, oy * px); fn(k); return c; }
+  function layout() {
+    const side = (o) => Math.atan2(o.y - L.pz.y, o.x - L.pz.x);
+    if (port) {
+      const k = (H - 1400) / 650;
+      L.p = { x: 450, y: 262 + 70 * k, r: 86 }; L.m = { x: 148, y: 356 + 84 * k, r: 80 }; L.j = { x: 752, y: 356 + 84 * k, r: 80 }; L.top = 452 + 95 * k;
+      L.pz = { x: 450, y: 740 + 175 * k, r0: 222 + 26 * k }; L.q = { x: 450, y: 1092 + 320 * k, r: 88 }; L.pile = { x: 160, y: 1172 + 318 * k }; L.plate = { x: 742, y: 1140 + 318 * k };
+      L.ticket = { x: 450, y: 1292 + 330 * k, w: 850, h: 176, port: 1 };
+      L.p.hand = { x: 560, y: L.top + 22 }; L.m.hand = { x: 230, y: L.top + 30 }; L.j.hand = { x: 670, y: L.top + 30 };
+      L.p.chip = { x: L.p.x - 128, y: L.p.y - 28 }; L.m.chip = { x: 60, y: L.m.y - 100 }; L.j.chip = { x: 840, y: L.j.y - 100 };
+      L.p.stamp = { x: L.p.x + 122, y: L.p.y + 44 }; L.m.stamp = { x: L.m.x - 6, y: L.top + 60 }; L.j.stamp = { x: L.j.x + 6, y: L.top + 60 }; L.wrist = 118;
+    } else {
+      L.p = { x: 800, y: 122, r: 72 }; L.m = { x: 232, y: 352, r: 84 }; L.j = { x: 1368, y: 352, r: 84 }; L.top = 196;
+      L.pz = { x: 800, y: 398, r0: 182 }; L.q = { x: 800, y: 716, r: 70 }; L.pile = { x: 520, y: 742 }; L.plate = { x: 1080, y: 700 };
+      L.ticket = { x: 800, y: 832, w: 860, h: 122 };
+      L.p.hand = { x: 930, y: 226 }; L.m.hand = { x: 420, y: 470 }; L.j.hand = { x: 1180, y: 470 };
+      L.p.chip = { x: L.p.x - 122, y: 104 }; L.m.chip = { x: L.m.x - 134, y: L.m.y - 74 }; L.j.chip = { x: L.j.x + 134, y: L.j.y - 74 };
+      L.p.stamp = { x: 906, y: 122 }; L.m.stamp = { x: 232, y: 498 }; L.j.stamp = { x: 1368, y: 498 }; L.wrist = 100;
+    }
+    L.pz.r = L.pz.r0 * (G.n > 8 ? 1.1 : 1); for (const id of ['m', 'p', 'j']) L[id].side = side(L[id]);
+  }
+  /* ---- baked pictures */
+  function drawWall(c) {
+    const x0 = E.x0, x1 = E.x1, y0 = E.y0; c.fillStyle = '#1f6470'; c.fillRect(x0, y0, x1 - x0, E.y1 - y0);
+    c.fillStyle = '#245f86'; c.globalAlpha = .28; for (let x = Math.floor(x0 / 90) * 90; x < x1; x += 90) c.fillRect(x, y0, 45, E.y1 - y0); c.globalAlpha = 1;
+    const g = c.createRadialGradient(W / 2, L.top, 40, W / 2, L.top, port ? 720 : 900); g.addColorStop(0, 'rgba(255,214,120,.55)'); g.addColorStop(1, 'rgba(255,190,90,0)'); c.fillStyle = g; c.fillRect(x0, y0, x1 - x0, E.y1 - y0);
+    const wx = port ? 250 : 520, wy = port ? 190 : 104; if (!port) {
+      rr(c, wx - 84, wy - 74, 168, 142, 10, '#16294f', INK, 8); ell(c, wx + 34, wy - 34, 20, 20, '#ffeeb0'); star(c, wx - 44, wy - 40, 7, '#fff'); star(c, wx - 10, wy - 10, 5, '#fff'); star(c, wx - 56, wy + 20, 5, '#fff'); line(c, [wx, wy - 70, wx, wy + 64], INK, 16); line(c, [wx - 80, wy, wx + 80, wy], INK, 16); line(c, [wx, wy - 70, wx, wy + 64], '#f0dcb4', 8); line(c, [wx - 80, wy, wx + 80, wy], '#f0dcb4', 8); rr(c, wx - 98, wy + 66, 196, 18, 6, '#f0dcb4', INK, 7);
+      c.save(); c.translate(1066, 108); c.rotate(.04); rr(c, -76, -70, 152, 140, 6, CREAM, INK, 6); ell(c, 0, -68, 8, 8, RED, INK, 4); T(c, 'GESUCHT', 0, -44, 26, RED, { max: 128 }); crustIcon(c, 0, 14, 100); T(c, 'Wer war das?', 0, 48, 19, INK, { max: 126 }); c.restore();
+    }
+  }
+  function drawTable(c) {
+    const y = L.top, x0 = port ? E.x0 - 20 : 392, x1 = port ? E.x1 + 20 : 1208, b0 = port ? x0 : 300, b1 = port ? x1 : 1300, y1 = E.y1 + 20;
+    const p = (k) => { k.moveTo(x0 + 40, y); k.lineTo(x1 - 40, y); k.quadraticCurveTo(x1, y, x1 + 6, y + 40); k.lineTo(b1, y1); k.lineTo(b0, y1); k.lineTo(x0 - 6, y + 40); k.quadraticCurveTo(x0, y, x0 + 40, y); };
+    c.save(); c.beginPath(); p(c); c.clip(); c.fillStyle = '#fff2dc'; c.fillRect(b0 - 60, y - 5, b1 - b0 + 120, y1 - y + 10); const s = 64;
+    c.fillStyle = 'rgba(214,62,46,.42)'; for (let x = Math.floor((b0 - 60) / s) * s; x < b1 + 60; x += s * 2) c.fillRect(x, y, s, y1 - y); for (let q = y; q < y1; q += s * 2) c.fillRect(b0 - 60, q, b1 - b0 + 120, s);
+    const g = c.createRadialGradient(L.pz.x, L.pz.y, L.pz.r0, L.pz.x, L.pz.y, port ? 900 : 800); g.addColorStop(0, 'rgba(255,225,150,.16)'); g.addColorStop(1, 'rgba(90,20,20,.38)'); c.fillStyle = g; c.fillRect(b0 - 60, y, b1 - b0 + 120, y1 - y); c.restore();
+    shape(c, p, null, INK, 9);
+    const z = L.pz, r = z.r0 * 1.12 + 14; ell(c, z.x, z.y + 10, r, r, 'rgba(60,20,10,.28)'); ell(c, z.x, z.y, r, r, '#b9773f', INK, 8); ell(c, z.x, z.y, r - 14, r - 14, null, '#99592c', 5); for (let i = -2; i < 3; i++) { const h = Math.sqrt(1 - (i * .36) ** 2) * (r - 22); line(c, [z.x - h, z.y + i * r * .36, z.x + h, z.y + i * r * .36], 'rgba(120,64,26,.45)', 4); }
+    ell(c, L.plate.x, L.plate.y + 6, 108, 74, 'rgba(60,20,10,.25)'); ell(c, L.plate.x, L.plate.y, 106, 72, '#f7fbff', INK, 7); ell(c, L.plate.x, L.plate.y, 78, 51, '#dfeaf5', '#6fa8e6', 6);
+  }
+  function bakePizza(seed, keep) {
+    if (!keep || pizzaKey < 0) pizzaKey = seed; const z = L.pz; z.r = z.r0 * (G.n > 8 ? 1.1 : 1); const R = z.r, k = S * px, c = mk((R + 8) * 2 * k, (R + 8) * 2 * k), g = c.getContext('2d'), rand = seeded(91 + seed * 77);
+    g.scale(k, k); g.translate(R + 8, R + 8); ell(g, 0, 0, R - 2, R - 2, '#d98a3a', INK, 7);
+    for (let i = 0; i < 40; i++) { const a = rand() * TAU, q = R * (.9 + rand() * .06); ell(g, Math.cos(a) * q, Math.sin(a) * q, 5 + rand() * 13, 4 + rand() * 4, rand() < .5 ? '#b8651f' : '#efb05e', null, 0, a + Math.PI / 2); }
+    g.beginPath(); g.arc(0, 0, R * .945, 3.3, 5.2); g.lineWidth = 6; g.strokeStyle = 'rgba(255,232,170,.8)'; g.lineCap = 'round'; g.stroke();
+    ell(g, 0, 0, R * CRUST, R * CRUST, '#c23a1e', '#8f2612', 4); ell(g, 0, 0, R * .81, R * .81, '#ffcb52');
+    for (let i = 0; i < 46; i++) { const a = rand() * TAU, q = Math.sqrt(rand()) * R * .74; ell(g, Math.cos(a) * q, Math.sin(a) * q, 8 + rand() * 20, 6 + rand() * 12, rand() < .6 ? '#ffe08c' : '#f5ae3a', null, 0, rand() * 3); }
+    const rings = [[.63, G.n > 8 ? 13 : 11], [.36, 6], [0.05, 1]]; for (const [q, n] of rings) for (let i = 0; i < n; i++) { const a = i / n * TAU + rand() * .3 + q * 5, d = q * R + (rand() - .5) * 8, r = R * .098 + rand() * 3, x = Math.cos(a) * d, y = Math.sin(a) * d; ell(g, x + 1, y + 3, r, r, 'rgba(120,40,0,.35)'); ell(g, x, y, r, r, '#d93d27', '#8f1f12', 4); ell(g, x - r * .25, y - r * .3, r * .38, r * .24, '#ff8767'); ell(g, x + r * .35, y + r * .1, 2.6, 2.6, '#9c2415'); ell(g, x - r * .2, y + r * .4, 2.6, 2.6, '#9c2415'); }
+    pizzaImg = c;
+  }
+  function bakeSlice(s) {
+    const R = L.pz.r, k = S * px, h = Math.min(s.half, 1.5), hh = Math.max(Math.sin(h) * R, R * .3) + 10, c = mk((R + 20) * k, hh * 2 * k), g = c.getContext('2d'); g.scale(k, k); g.translate(10, hh);
+    const P0 = SHAPES[s.shape].path; g.save(); g.beginPath(); P0(g, R, h); g.clip(); g.rotate(-s.mid); g.drawImage(pizzaImg, -R - 8, -R - 8, (R + 8) * 2, (R + 8) * 2); g.restore(); shape(g, (q) => P0(q, R - 2, h), null, INK, 6); return { c, w: R + 20, hh };
+  }
+  /* A leftover crust: the outer arc of a wedge, with bite marks along the inside. */
+  function bakeCrust(v) {
+    const k = S * px * 1.1, w = 136, h = 74, c = mk(w * k, h * k), g = c.getContext('2d'), rand = seeded(5 + v * 31), R = 84, a = .74 - v * .03, r0 = 56, up = -Math.PI / 2; g.scale(k, k); g.translate(w / 2, R + 6);
+    const arc = SHAPES[QUINN_CUT.shape].arc, p = (q) => {
+      if (!arc) { q.roundRect(-52, -R + 2, 104, 26, 9); return; }
+      q.arc(0, 0, R, up - a, up + a); const n = 4; for (let i = 0; i < n; i++) { const t1 = up + a - (i + 1) / n * a * 2, tm = t1 + a / n; if (!i) q.lineTo(Math.cos(up + a) * r0, Math.sin(up + a) * r0); q.quadraticCurveTo(Math.cos(tm) * (r0 + 11), Math.sin(tm) * (r0 + 11), Math.cos(t1) * r0, Math.sin(t1) * r0); } q.closePath(); };
+    shape(g, p, '#dc8f3d', INK, 7); g.save(); g.beginPath(); p(g); g.clip(); const ring = (r, lw, col) => { g.beginPath(); g.arc(0, 0, r, 0, TAU); g.lineWidth = lw; g.strokeStyle = col; g.stroke(); }; ring(r0 + 3, 9, '#e4532f'); ring(r0 + 9, 4, '#ffcb52'); ring(R - 3, 9, '#c4742a');
+    for (let i = 0; i < 3; i++) { const t = up + (i - 1) * a * .55 + (rand() - .5) * .16; ell(g, Math.cos(t) * 74, Math.sin(t) * 74, 7, 4, '#b8651f', null, 0, t + 1.57); } g.beginPath(); g.arc(0, 0, R - 10, up - a * .75, up - a * .15); g.lineWidth = 5; g.strokeStyle = '#ffe3a6'; g.lineCap = 'round'; g.stroke(); g.restore(); shape(g, p, null, INK, 6); return { c, w, h };
+  }
+  function crust(c, x, y, rot, v, sc = .74) { const s = crusts[v % 4]; c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); c.drawImage(s.c, -s.w / 2, -s.h / 2 + 6, s.w, s.h); c.restore(); }
+  function pileSpot(i) { let row = 0, n = 4, k = i; while (k >= n && n > 1) { k -= n; n--; row++; } return { x: L.pile.x + (k - (n - 1) / 2) * 74, y: L.pile.y - row * 33, rot: ((i * 37) % 10 - 5) * .02 }; }
+  function heapSpot(i) { const r = seeded(17 + i * 101), side = i % 2 ? 1 : -1, k = i >> 1, Z = (port ? 60 : 90) + Math.sqrt(k) * (port ? 27 : 46), dx = r() * Z, top = (Z - dx) * .8, y = E.y1 - 14 - top * (.45 + .55 * r()); return { x: side < 0 ? E.x0 + dx : E.x1 - dx, y, rot: (r() - .5) * 1.5 }; }
+  function heapAdd(i, v) { const k = heap.getContext('2d'), s = heapSpot(i); crust(k, s.x, s.y, s.rot, v, port ? .74 : .9); }
+  function heapReset() { heap.getContext('2d').save(); const k = heap.getContext('2d'); k.setTransform(1, 0, 0, 1, 0, 0); k.clearRect(0, 0, heap.width, heap.height); k.restore(); }
+  const grip = (s) => { const g = s.st === 'fly' ? 1 : 1; return { x: L.pz.x + Math.cos(s.mid) * L.pz.r * .92 * g, y: L.pz.y + Math.sin(s.mid) * L.pz.r * .92 * g }; };
+  const edge = (a) => ({ x: L.pz.x + Math.cos(a) * L.pz.r * .72, y: L.pz.y + Math.sin(a) * L.pz.r * .72 });
+
+  function slice(c, s, x, y, rot, sc, from = 0) {
+    if (!s.img) return; c.save(); c.translate(x, y); c.rotate(rot); c.scale(sc, sc); const i = s.img, R = L.pz.r;
+    if (from > 0) { const b = from * R, h = i.hh, n = 3; c.translate(-b, 0); c.beginPath(); c.moveTo(b, -h); for (let k = 0; k < n; k++) c.quadraticCurveTo(b + 34, -h + (k + .5) * 2 * h / n, b, -h + (k + 1) * 2 * h / n); c.lineTo(R + 12, h); c.lineTo(R + 12, -h); c.closePath(); c.clip(); }
+    c.drawImage(i.c, -10, -i.hh, i.w, i.hh * 2); c.restore();
+  }
+
+  /* ---- live parts */
+  function gaze(at, o) { const a = o || { x: at.x, y: at.y + 200 }; return { lx: clamp((a.x - at.x) / 260, -1, 1), ly: clamp((a.y - at.y) / 260, -1, 1) }; }
+  function personFace(p) {
+    const a = L[p.id], ann = p.ann / 100, s = p.slice, f = { t: G.clock, blink: p.shut < 0, tilt: Math.sin(G.clock * 1.6 + a.x) * .025, brow: ann * 1.1 - .15, lift: .1, mouth: ann > .72 ? 'frown' : ann > .4 ? 'flat' : 'smile', red: Math.max(0, ann - .6) * 1.6 };
+    Object.assign(f, gaze(a, s ? grip(s) : p.look > 0 ? L.q : G.pile.length > 5 && Math.sin(G.clock * .9 + a.x) > .5 ? L.pile : L.pz));
+    if (p.st === 'eye') { f.mouth = 'yum'; f.lift = .8; } if (p.st === 'reach' || p.st === 'pull') { f.mouth = p.st === 'pull' ? 'grin' : 'yum'; f.lift = .5; }
+    if (p.feint) { Object.assign(f, gaze(a, L.q)); f.mouth = 'smug'; f.cock = 1; } if (p.st === 'chop') f.mouth = 'grin';
+    if (p.faceT > 0) { if (p.face === 'shock') { f.mouth = 'o'; f.wide = 1; f.brow = -.7; f.lift = 1; } if (p.face === 'huh') { f.mouth = 'flat'; f.cock = 1.3; Object.assign(f, gaze(a, L.q)); } if (p.face === 'chew') { f.mouth = 'chew'; f.happy = 1; f.bulge = .7; } if (p.face === 'happy') { f.mouth = 'grin'; f.happy = 1; } if (p.face === 'grin') { f.mouth = 'grin'; f.cock = 1; } if (p.face === 'mad') { f.mouth = 'mad'; f.brow = 1.4; f.red = 1; f.tilt = Math.sin(G.clock * 40) * .05; Object.assign(f, gaze(a, L.q)); } if (p.face === 'love') { f.mouth = 'yum'; f.happy = 1; } }
+    if (G.freeze > 0 && G.mode !== 'finale') { f.wide = 1; f.mouth = 'o'; f.blink = 0; f.tilt = 0; } return f;
+  }
+  function drawFamily(c, id) {
+    const p = P()[id], a = L[id], f = personFace(p), hop = p.rage ? Math.abs(Math.sin(G.clock * 18)) * -12 : p.face === 'shock' && p.faceT > .9 ? -14 : 0; torso(c, id, a.x, a.y + hop * .4, a.r); head(c, id, a.x, a.y + hop, a.r, f);
+    if (p.st === 'eat' && p.slice) { const s = p.slice; slice(c, s, a.x + a.r * .08, a.y + a.r * .62, .5, .42, p.eatP * .98); }
+    if (p.ann > 62) { c.globalAlpha = clamp((p.ann - 62) / 30, 0, 1); for (const q of [-1, 1]) { const u = (G.clock * 1.3 + (q > 0 ? .5 : 0)) % 1; ell(c, a.x + q * (a.r * 1.15 + u * 26), a.y - a.r * (.5 + u * .7), 9 + u * 14, 8 + u * 10, '#fff', INK, 4); } c.globalAlpha = 1; }
+  }
+  const TOOL = { m: 'fork', j: 'claw' };
+  function drawArm(c, id) {
+    const p = P()[id], a = L[id], wAdult = id === 'p' ? 38 : id === 'm' ? 32 : 30; let sx, sy;
+    if (port) { sx = id === 'm' ? a.x + 70 : id === 'j' ? a.x - 70 : a.x + 78; sy = L.top - 6; } else { sx = id === 'm' ? a.x + 104 : id === 'j' ? a.x - 104 : a.x + 104; sy = id === 'p' ? L.top - 4 : a.y + a.r * 1.9; }
+    if (p.st === 'eat') return; const h = p.hx === undefined ? a.hand : { x: p.hx, y: p.hy };
+    if (p.slice && p.st === 'pull') { const s = p.slice, R = L.pz.r * .92, sc = .92; slice(c, s, h.x - Math.cos(s.mid) * R * sc, h.y - Math.sin(s.mid) * R * sc, s.mid, sc); }
+    arm(c, sx, sy, h.x, h.y, wAdult, id, { bend: id === 'j' ? 1 : id === 'm' ? -1 : -.8, tool: p.tool || TOOL[id], grip: p.st === 'pull', flip: id === 'j' });
+  }
+  function quinnFace() {
+    const q = G.q, a = L.q, act = Object.values(P()).find((p) => p.st === 'reach' || p.st === 'pull' || p.st === 'eye'), f = { t: G.clock, tilt: Math.sin(G.clock * 2) * .03, brow: act ? .9 : .25, mouth: act ? 'flat' : 'smug', blink: (G.clock % 3.7) < .12, mo: G.night >= 3 };
+    Object.assign(f, gaze(a, act ? L[act.id] : q.plate.length ? L.plate : L.pz)); f.bulge = q.plate.length >= 3 && q.eat ? 1 : q.eat ? .7 : 0; if (q.eat) { f.mouth = 'chew'; }
+    if (q.yuck > 0) { f.mouth = 'yuck'; f.brow = -.6; f.cock = 1; } if (q.full > 0) { f.wide = 1; f.bulge = 1.3; f.mouth = 'chew'; } if (q.whistle > 0) { f.mouth = 'flat'; f.whistle = 1; f.brow = 1.2; f.squash = Math.sin(G.clock * 60) * .02; } else if (q.shout > 0) { f.mouth = 'shout'; f.brow = 1.2; } if (q.joy > 0 && q.shout <= 0) { f.happy = 1; f.mouth = 'grin'; } return f;
+  }
+  function drawQuinn(c) {
+    const q = G.q, a = L.q, lift = q.shout > .5 ? -8 : 0; torso(c, 'q', a.x, a.y + lift, a.r);
+    const g = q.grab, wr = L.wrist; if (!G.ticket) { const lh = q.whistle > 0; if (!g) arm(c, a.x + a.r * 1, a.y + a.r * 2, a.x + a.r * 1.55, a.y + a.r * 1.25 + (lh ? -20 : 0), 26, 'q', { bend: .8, flip: 1 }); arm(c, a.x - a.r * 1, a.y + a.r * 2, a.x - a.r * 1.5, a.y + a.r * (lh ? .3 : 1.25), 26, 'q', { bend: -.8 }); }
+    head(c, 'q', a.x, a.y + lift, a.r, quinnFace());
+    if (q.eat) slice(c, q.eat, a.x + a.r * .06, a.y + a.r * .62 + lift, .42, .44, q.eatP * CRUST);
+    if (g) {
+      const s = g.s, e = ease(clamp(g.p, 0, 1)), gp = grip(s), hm = { x: g.back ? L.plate.x - 30 : a.x + wr, y: g.back ? L.plate.y - 10 : a.y + 60 }, hx = lerp(hm.x, gp.x, e), hy = lerp(hm.y, gp.y, e), sc = lerp(.55, .95, e), R = L.pz.r * .92 * sc; if (g.back) slice(c, s, hx - Math.cos(s.mid) * R, hy - Math.sin(s.mid) * R, s.mid, sc);
+      arm(c, a.x + a.r * .95, a.y + a.r * 1.7, hx, hy, 28, 'q', { bend: gp.x > a.x ? .5 : -.5, grip: 1, flip: 1 });
+    }
+  }
+  function chip(c, x, y, r, dir, hot, ring, dim) {
+    const pul = hot ? 1 + Math.sin(G.clock * 11) * .1 : 1; c.save(); c.translate(x, y); c.scale(pul, pul); c.globalAlpha = dim ? .5 : 1; ell(c, 0, 4, r + 2, r + 2, 'rgba(40,10,5,.4)'); ell(c, 0, 0, r, r, hot ? GOLD : CREAM, INK, 6);
+    if (ring > 0) { c.beginPath(); c.arc(0, 0, r + 9, -Math.PI / 2, -Math.PI / 2 + TAU * ring); c.lineWidth = 10; c.strokeStyle = RED; c.lineCap = 'round'; c.stroke(); }
+    if (G.input === 'touch') { if (dir === 'ok') { c.save(); c.rotate(-.18); c.scale(r / 50, r / 50); shape(c, (p) => { p.moveTo(-14, 34); p.lineTo(-30, 8); p.quadraticCurveTo(-30, -4, -18, 2); p.lineTo(-10, 10); p.lineTo(-10, -30); p.quadraticCurveTo(-3, -42, 4, -30); p.lineTo(4, -6); p.quadraticCurveTo(12, -12, 16, -3); p.quadraticCurveTo(24, -8, 27, 2); p.quadraticCurveTo(35, 0, 34, 12); p.quadraticCurveTo(32, 26, 24, 34); p.closePath(); }, '#f6cba5', INK, 5); line(c, [16, -2, 16, 8], INK, 3); line(c, [27, 3, 27, 12], INK, 3); c.restore(); } else if (dir === 'down') crustIcon(c, 0, 0, r * 1.5); else { rr(c, -r * .66, -r * .3, r * .8, r * .38, r * .1, '#fff', INK, 5); ell(c, r * .16, r * .12, r * .42, r * .42, '#fff', INK, 5); ell(c, r * .16, r * .12, r * .13, r * .13, INK); for (const q of [-.5, 0, .5]) line(c, [Math.cos(q - .9) * r * .62 + r * .14, Math.sin(q - .9) * r * .62 + r * .1, Math.cos(q - .9) * r * .82 + r * .14, Math.sin(q - .9) * r * .82 + r * .1], RED, 4); } }
+    else if (dir === 'ok') T(c, G.input === 'pad' ? 'A' : 'OK', 0, 2, r * (G.input === 'pad' ? 1.2 : .86), INK); else { c.rotate({ up: 0, right: Math.PI / 2, down: Math.PI, left: -Math.PI / 2 }[dir]); shape(c, (p) => { p.moveTo(0, -r * .62); p.lineTo(r * .56, 0); p.lineTo(r * .22, 0); p.lineTo(r * .22, r * .52); p.lineTo(-r * .22, r * .52); p.lineTo(-r * .22, 0); p.lineTo(-r * .56, 0); p.closePath(); }, hot ? RED : BLUE, INK, 4); }
+    c.restore();
+  }
+  function drawChips(c) {
+    const inPlay = G.mode === 'dinner' || G.mode === 'cut'; if (!inPlay) return; const big = port ? 46 : 42;
+    for (const id of ['m', 'p', 'j']) {
+      const p = P()[id], a = L[id].chip, on = cast().includes(id), hot = !p.rage && ((['eye', 'reach', 'pull', 'chop'].includes(p.st)) && (!p.feint || G.hard)), tut = G.tut && G.tut.want === DIR_OF[id]; if (!on) continue; if (G.tut && !tut) continue;
+      let ring = 0; if (hot) ring = p.st === 'eye' ? .06 : p.st === 'pull' ? 1 : clamp(p.p, .06, 1); chip(c, a.x, a.y, tut ? big * 1.7 : hot ? big * 1.18 : big * .82, DIR_OF[id], hot || tut, ring, !hot);
+    }
+    if (G.mode === 'dinner' && !G.tut) { const s = bestSlice(); if (s && G.q.plate.length < 3 && !G.q.grab) { const R = L.pz.r * .6; chip(c, L.pz.x + Math.cos(s.mid) * R, L.pz.y + Math.sin(s.mid) * R, port ? 34 : 30, 'ok', !save.tut.grab || Math.sin(G.clock * 4) > 0, 0); } }
+    if (G.mode === 'dinner' && G.pile.length >= WALL_COST && !G.wall && (!G.tut || G.tut.want === 'down')) { const tut = G.tut, n = Math.min(3, Math.floor(Math.max(0, G.pile.length - 4) / 3)); chip(c, L.pile.x, L.pile.y - 88 - n * 33 - (tut ? 40 : 0), tut ? big * 1.7 : big * .8, 'down', !!tut || !!G.riot || G.pile.length > 7, 0); }
+  }
+  function drawCut(c) {
+    const k = G.cut, z = L.pz; if (!k || k.done) return; const R = z.r;
+    for (const g of k.guides) if (!g.used) { const near = angDiff(g.a, k.ang) * 180 / Math.PI < cfg().snap * (G.n > 8 ? .72 : 1); c.setLineDash([16, 13]); line(c, [z.x - Math.cos(g.a) * R, z.y - Math.sin(g.a) * R, z.x + Math.cos(g.a) * R, z.y + Math.sin(g.a) * R], near ? '#fff' : 'rgba(255,255,255,.72)', near ? 12 : 7); c.setLineDash([]); if (near) for (const s of [-1, 1]) star(c, z.x + s * Math.cos(g.a) * R * 1.04, z.y + s * Math.sin(g.a) * R * 1.04, 17, GOLD, INK, 4); }
+    for (const g of k.guides) if (g.used) line(c, [z.x - Math.cos(g.cut) * R, z.y - Math.sin(g.cut) * R, z.x + Math.cos(g.cut) * R, z.y + Math.sin(g.cut) * R], INK, 7);
+    if (k.flash > 0) { c.globalAlpha = k.flash; line(c, [z.x - Math.cos(k.last) * R * 1.1, z.y - Math.sin(k.last) * R * 1.1, z.x + Math.cos(k.last) * R * 1.1, z.y + Math.sin(k.last) * R * 1.1], '#fff', 20); c.globalAlpha = 1; }
+    const a = k.ang, co = Math.cos(a), si = Math.sin(a); line(c, [z.x - co * R * 1.08, z.y - si * R * 1.08, z.x + co * R * 1.08, z.y + si * R * 1.08], 'rgba(53,22,15,.55)', 10); line(c, [z.x - co * R * 1.08, z.y - si * R * 1.08, z.x + co * R * 1.08, z.y + si * R * 1.08], '#e9f3f8', 5);
+    c.save(); c.translate(z.x + co * R * 1.12, z.y + si * R * 1.12); c.rotate(a); rr(c, 26, -11, 86, 22, 9, RED, INK, 6); rr(c, 8, -7, 26, 14, 3, '#aab6bd', INK, 5); ell(c, 0, 0, 34, 34, '#dfe9ee', INK, 6); ell(c, 0, 0, 20, 20, null, '#9fb0b8', 4); ell(c, 0, 0, 7, 7, INK); c.restore();
+    const flip = port ? 1 : 1; chip(c, port ? L.pz.x : L.pz.x, L.pz.y, (port ? 50 : 46) * flip, 'ok', G.t > .4, 0);
+    if (k.limit < 1e8) { const u = 1 - G.t / k.limit; c.beginPath(); c.arc(z.x, z.y, R + 24, -Math.PI / 2, -Math.PI / 2 + TAU * u); c.lineWidth = 8; c.strokeStyle = u < .3 ? RED : GOLD; c.stroke(); }
+  }
+  function drawWallRing(c) { if (G.wall <= 0) return; const n = 12, R = L.pz.r * 1.1, inn = clamp((G.wallMax - G.wall) * 4, 0, 1), blink = G.wall < 1.4 && Math.sin(G.clock * 22) > 0; c.globalAlpha = blink ? .5 : 1; for (let j = 0; j < 2; j++) for (let i = 0; i < n; i++) { const a = (i + j * .5) / n * TAU, r = R + (1 - outBack(inn)) * 200 - j * 24; crust(c, L.pz.x + Math.cos(a) * r, L.pz.y + Math.sin(a) * r, a + Math.PI / 2, i, .98); } c.globalAlpha = 1; }
+  function drawPlate(c) { G.q.plate.forEach((s, i) => slice(c, s, L.plate.x - 46 + i * 26, L.plate.y + 6 - i * 15, -.12 + i * .1 - .2, .52)); if (G.mode === 'dinner') for (let i = 0; i < 3; i++) wedgeIcon(c, L.plate.x - 40 + i * 40, L.plate.y + 88, 32, 0, i < G.q.plate.length ? GOLD : '#d9c4a0', i < G.q.plate.length ? '#c9772f' : '#b9a37c', i < G.q.plate.length); }
+  function drawPile(c) { for (const k of G.pile) crust(c, k.x, k.y, k.rot, k.v, .66); }
+  function drawTicket(c) {
+    const t = G.ticket; if (!t) return; const K = L.ticket, u = clamp(t.t * 5, 0, 1), out = clamp((3 - t.t) * 5, 0, 1); c.save(); c.translate(K.x, K.y + (1 - outBack(u)) * 160 + (1 - out) * 180); c.rotate(-.012); const w = K.w, h = K.h;
+    rr(c, -w / 2 + 4, -h / 2 + 8, w, h, 16, 'rgba(40,10,5,.4)'); rr(c, -w / 2, -h / 2, w, h, 16, CREAM, INK, 7); c.save(); c.beginPath(); c.roundRect(-w / 2 + 4, -h / 2 + 4, w - 8, h - 8, 13); c.clip(); for (let i = 0; i < w / 26; i++) for (let j = 0; j < 2; j++) { c.fillStyle = (i + j) % 2 ? BLUE : '#fff'; c.fillRect(-w / 2 + i * 26, -h / 2 + j * 7, 26, 7); } c.restore();
+    const ic = h * .74, tx = -w / 2 + ic + 40, tw = w - ic - 96; icon(c, t.icon, -w / 2 + ic / 2 + 22, 7, ic * .92, Math.sin(Math.min(t.t * 18, 12)) * .06 * (t.t < .7 ? 1 : 0));
+    const hs = K.port ? 58 : 50; T(c, t.de, tx, -h * .5 + (K.port ? 54 : 46), hs, RED, { align: 'left', max: tw - (t.isNew ? 96 : 0) });
+    if (K.port) { let sz = 34, ls = wrap(c, t.en, sz, tw); if (ls.length > 2) { sz = 29; ls = wrap(c, t.en, sz, tw); } ls.forEach((l, i) => T(c, l, tx, -h * .5 + 102 + i * 38 + (ls.length < 2 ? 10 : 0), sz, INK, { align: 'left', max: tw })); } else T(c, t.en, tx, -h * .5 + 92, 33, INK, { align: 'left', max: tw });
+    if (t.isNew) { c.save(); c.translate(w / 2 - 62, -h / 2 + 32); c.rotate(.14); star(c, 0, 0, 50, GOLD, INK, 5, 12, .8); T(c, 'NEU!', 0, 2, 27, RED); c.restore(); }
+    for (const q of [-1, 1]) { ell(c, q * (w / 2 - 4), 12, 17, 20, LOOKS.q.skin, INK, 6); } c.restore();
+  }
+  function bubble(c, x, y, text, ic, dir) {
+    c.font = '900 34px ' + FONT; const w = Math.max(text ? c.measureText(text).width : 0, 10) + (ic ? 62 : 0) + 40, h = 62; x = clamp(x, E.x0 + w / 2 + 14, E.x1 - w / 2 - 14); shape(c, (p) => { p.roundRect(x - w / 2, y - h / 2, w, h, 24); }, '#fff', INK, 6); shape(c, (p) => { p.moveTo(x - 12 + dir * 20, y + h / 2 - 3); p.lineTo(x + dir * 26, y + h / 2 + 22); p.lineTo(x + 14 + dir * 20, y + h / 2 - 3); }, '#fff', null); line(c, [x - 12 + dir * 20, y + h / 2, x + dir * 26, y + h / 2 + 22, x + 14 + dir * 20, y + h / 2], INK, 6);
+    if (ic) icon(c, ic, x - w / 2 + 44, y, 50); if (text) T(c, text, x + (ic ? 28 : 0), y + 2, 34, INK);
+  }
+  function drawBubbles(c) {
+    for (const b of G.bubbles) { const a = L[b.id], u = outBack(clamp(b.t * 6, 0, 1)); if (!a) continue; const pap = b.id === 'p'; const x = pap ? a.x + (port ? 0 : 250) : a.x, y = pap ? (port ? a.y - a.r - 62 : a.y - 58) : a.y - a.r - 74; c.save(); c.translate(x, y); c.scale(u, u); c.translate(-x, -y); bubble(c, x, y, b.text, b.icon, pap && !port ? -2.6 : 0); c.restore(); }
+    for (const id of cast()) { const p = P()[id]; if (p.st !== 'eye' || p.rage || G.bubbles.some((b) => b.id === id)) continue; const a = L[id], u = clamp(p.t * 6, 0, 1), pap = id === 'p', x = pap && !port ? a.x + 128 : a.x + (id === 'j' ? -30 : 30), y = pap && !port ? a.y - 66 : a.y - a.r - 62; if (p.feint) continue; c.save(); c.translate(x, y); c.scale(u, u); ell(c, pap && !port ? -30 : 0, 44, 8, 7, '#fff', INK, 4); ell(c, 0, 0, 46, 36, '#fff', INK, 6); wedgeIcon(c, 0, 0, 52, Math.sin(G.clock * 8) * .15); c.restore(); }
+  }
+  function drawHud(c) {
+    const x = E.x0 + (port ? 28 : Math.max(44, 0)), y = E.y0 + (port ? 34 : 34), n = Math.max(1, G.endless ? 10 : G.total), w = port ? 500 : 336, sw = w / n, name = G.endless ? 'NACHTSCHICHT' : NIGHTS[G.night].de;
+    rr(c, x, y, w + 36, 126, 18, 'rgba(38,14,10,.72)'); T(c, name, x + 18, y + 30, 34, '#fff', { align: 'left', max: w * .62 }); if (!G.endless) for (let i = 0; i < NIGHTS[G.night].pizzas; i++) { ell(c, x + w - i * 34, y + 30, 13, 13, i < NIGHTS[G.night].pizzas - G.pizza ? GOLD : '#6b4a3c', INK, 4); if (i < NIGHTS[G.night].pizzas - G.pizza) { ell(c, x + w - i * 34 - 3, y + 27, 3, 3, RED); ell(c, x + w - i * 34 + 4, y + 32, 3, 3, RED); } }
+    else { wedgeIcon(c, x + w - 62, y + 30, 40); T(c, String(G.got), x + w - 34, y + 32, 36, GOLD, { align: 'left' }); }
+    const by = y + 98; if (n > 10) {
+      const bx = x + 18, u = w / n; rr(c, bx, by - 14, w, 30, 9, '#7a5a48', INK, 5); if (G.got) rr(c, bx, by - 14, Math.max(16, u * G.got), 30, 9, '#4b93ee', INK, 5); if (G.fam) rr(c, bx + w - Math.max(16, u * G.fam), by - 14, Math.max(16, u * G.fam), 30, 9, '#f0644a', INK, 5);
+      T(c, String(G.got), bx + 24, by + 2, 24, '#fff'); T(c, String(G.fam), bx + w - 20, by + 2, 24, '#fff');
+    } else for (let i = 0; i < n; i++) { const cx = x + 18 + (i + .5) * sw, me = !G.endless && i < G.got, them = i >= n - G.fam; wedgeIcon(c, cx, by, Math.min(sw * 1.05, 36), 0, me ? '#5fa1f2' : them ? '#ff8a6a' : '#7a5a48', me ? '#2459a9' : them ? '#b3281c' : '#5a3d30', me || them); }
+    if (!G.endless) { const m = starMarks(), have = starsNow(); m.forEach((v, i) => { const sx = x + 18 + Math.ceil(v * n - 1e-6) * sw; star(c, sx, by - 32, 14, i < have ? GOLD : '#8a6a58', INK, 4); }); }
+    if (port) { T(c, String(G.score), E.x1 - 122, y + 36, 38, '#fff', { align: 'right', stroke: INK }); if (G.streak > 1) T(c, 'x' + G.streak, E.x1 - 122, y + 82, 38, GOLD, { align: 'right', stroke: INK }); }
+    else { T(c, String(G.score), E.x1 - 124, y + 32, 40, '#fff', { align: 'right', stroke: INK }); if (G.streak > 1) T(c, 'x' + G.streak, E.x1 - 124, y + 78, 40, GOLD, { align: 'right', stroke: INK }); }
+    L.pause = { x: E.x1 - (port ? 64 : 74), y: y + 42 }; ell(c, L.pause.x, L.pause.y, 34, 34, CREAM, INK, 6); rr(c, L.pause.x - 13, L.pause.y - 14, 9, 28, 3, INK); rr(c, L.pause.x + 4, L.pause.y - 14, 9, 28, 3, INK);
+  }
+  function drawBanner(c) {
+    const b = G.banner; if (!b) return; const u = outBack(clamp(b.t * 4.5, 0, 1)), o = clamp((b.d - b.t) * 5, 0, 1); c.save(); c.globalAlpha = o; c.translate(L.pz.x, L.pz.y); c.scale(u, u); c.rotate(-.05); const w = port ? 760 : 700; rr(c, -w / 2, -84, w, 168, 26, RED, INK, 9); rr(c, -w / 2 + 12, -72, w - 24, 144, 18, null, '#ffb8a4', 4); icon(c, b.icon, -w / 2 + 84, 0, 116); T(c, b.de, 64, -20, 76, '#fff', { max: w - 210, stroke: INK, sw: 14 }); T(c, b.en, 64, 42, 34, CREAM, { max: w - 210 }); c.restore();
+  }
+  function drawIntro(c) {
+    const t = G.t, b = NIGHTS[Math.min(G.night, 4)], flash = Math.floor(G.clock * 6) % 2; c.fillStyle = 'rgba(20,10,20,.55)'; c.fillRect(E.x0, E.y0, E.x1 - E.x0, E.y1 - E.y0); c.globalAlpha = .28; c.fillStyle = flash ? '#2f7bff' : '#ff3a2a'; c.fillRect(flash ? E.x0 : W / 2, E.y0, (E.x1 - E.x0) / 2, E.y1 - E.y0); c.globalAlpha = 1;
+    const y = lerp(-300, H * (port ? .4 : .46), outBack(clamp(t * 2, 0, 1))); c.save(); c.translate(W / 2, y); c.rotate(Math.sin(t * 5) * .05 * Math.max(0, 1 - t * .5)); const w = port ? 800 : 940; line(c, [-w * .36, -900, -w * .36, -140], INK, 12); line(c, [w * .36, -900, w * .36, -140], INK, 12); rr(c, -w / 2, -150, w, 310, 34, BLUE, INK, 11); rr(c, -w / 2 + 16, -134, w - 32, 278, 24, null, '#8fbcf5', 6);
+    T(c, G.endless ? 'NACHTSCHICHT' : b.de, 0, -46, 128, '#fff', { max: w - 110, stroke: INK, sw: 20 }); const en = G.endless ? 'Night shift. The family may take 10 slices.' : b.en; T(c, en, 0, 84, 44, GOLD, { max: w - 90 });
+    c.restore(); if (!G.endless) [...b.cast].forEach((id, i, a) => { const x = W / 2 + (i - (a.length - 1) / 2) * (port ? 230 : 260); head(c, id, x, y + (port ? 330 : 270), port ? 84 : 78, { t, mouth: 'yum', lx: Math.sin(t * 6), ly: -.6, lift: .8 }); });
+  }
+
+  function draw() {
+    const c = X; c.setTransform(1, 0, 0, 1, 0, 0); if (!wall) return; const sh = reduced ? 0 : G.shake, sx = Math.sin(G.clock * 71) * sh * 22, sy = Math.cos(G.clock * 83) * sh * 22;
+    if (G.mode === 'title') { c.setTransform(S * px, 0, 0, S * px, ox * px, oy * px); Title(c); return; }
+    c.drawImage(wall, 0, 0); c.setTransform(S * px, 0, 0, S * px, (ox + sx * S) * px, (oy + sy * S) * px);
+    if (!port && pigeonT() > 0) { c.save(); c.beginPath(); c.rect(440, 34, 160, 134); c.clip(); pigeon(c, 508, 150 + (1 - pigeonT()) * 110, 70, false, G.clock); c.restore(); }
+    for (const id of ['p', 'm', 'j']) drawFamily(c, id);
+    c.save(); c.setTransform(1, 0, 0, 1, sx * S * px, sy * S * px); c.drawImage(table, 0, 0); c.restore();
+    if (G.mode === 'finale') { Finale.draw(c); return; }
+    const z = L.pz; if (G.cut && !G.cut.done) { const u = G.mode === 'cut' ? clamp(G.t * 3.2, 0, 1) : 1, k = lerp(1.9, 1, ease(u)); c.save(); c.translate(z.x, z.y); c.scale(k, k); if (pizzaImg) c.drawImage(pizzaImg, -z.r - 8, -z.r - 8, (z.r + 8) * 2, (z.r + 8) * 2); c.restore(); }
+    for (const s of G.slices) if (s.st === 'on' || s.st === 'fly') { const pop = G.cut ? clamp((G.cut.done - .05) * 4, 0, 1) : 1, o = 5 * pop + (s.hot > 0 ? Math.sin(G.clock * 40) * 6 : 0); let x = z.x + Math.cos(s.mid) * o, y = z.y + Math.sin(s.mid) * o; if (s.st === 'fly') { const g = grip(s), R = z.r * .92, u = ease(s.ft); x = lerp(s.fx - Math.cos(s.mid) * R, x, u); y = lerp(s.fy - Math.sin(s.mid) * R, y, u) - Math.sin(u * Math.PI) * 60; } slice(c, s, x, y, s.mid, 1);
+      if (!s.ok && s.st === 'on' && pop >= 1) { const fx = x + Math.cos(s.mid) * z.r * .6, fy = y + Math.sin(s.mid) * z.r * .6; line(c, [fx, fy, fx, fy - 46], INK, 8); line(c, [fx, fy, fx, fy - 46], '#e8c489', 4); rr(c, fx, fy - 52, 40, 28, 4, '#fff', INK, 4); line(c, [fx + 12, fy - 45, fx + 28, fy - 31], RED, 5); line(c, [fx + 28, fy - 45, fx + 12, fy - 31], RED, 5); } }
+    if (G.mode === 'dinner' && G.q && !G.q.grab && G.q.plate.length < 3 && !G.tut) { const s = bestSlice(); if (s) { c.save(); c.translate(z.x + Math.cos(s.mid) * 5, z.y + Math.sin(s.mid) * 5); c.rotate(s.mid); shape(c, (p) => SHAPES[s.shape].path(p, z.r - 2, s.half), null, '#fff', 8 + 3 * Math.sin(G.clock * 7)); c.restore(); } }
+    drawWallRing(c); if (G.mode === 'cut') drawCut(c); drawPlate(c); drawPile(c);
+    for (const id of ['p', 'm', 'j']) drawArm(c, id);
+    c.save(); c.setTransform(1, 0, 0, 1, sx * S * px, sy * S * px); c.drawImage(heap, 0, 0); c.restore();
+    drawQuinn(c); for (const f of G.fly) if (f.t >= 0) crust(c, f.x, f.y, f.rot, f.v, .85);
+    drawStamps(c); drawFx(c); if (G.mode !== 'intro') drawHud(c); if (G.tut) { c.fillStyle = 'rgba(25,8,10,.5)'; c.fillRect(E.x0, E.y0, E.x1 - E.x0, E.y1 - E.y0); const wb = Math.sin(G.clock * 6) * 8; if (G.tut.id === 'rule') { c.save(); c.beginPath(); c.rect(E.x0, E.y0, E.x1 - E.x0, L.top - 4 - E.y0); c.clip(); drawFamily(c, 'p'); c.restore(); drawArm(c, 'p'); bubble(c, L.p.x + (port ? 0 : 250), port ? L.p.y - 170 : L.p.y - 30 + wb, 'STOP PAPA!', 'slice', port ? 0 : -3.6); } else { drawPile(c); bubble(c, L.pile.x + (port ? 60 : 0), L.pile.y - (port ? 260 : 270) + wb, 'BUILD A WALL!', 'crust', 0); } }
+    drawTicket(c); drawChips(c); drawBubbles(c); drawBanner(c); if (G.mode === 'intro') drawIntro(c);
+  }
+  function pigeonT() { const t = G.clock % 23; return t > 15 && t < 20 ? clamp(Math.min(t - 15, 20 - t) * 2.5, 0, 1) : 0; }
+  function drawStamps(c) { for (const s of G.stamps) { const id = ['m', 'p', 'j'].find((k) => Math.abs(L[k].x - s.x) < 5); const a = id ? L[id].stamp : s, u = clamp((s.t - .08) * 7, 0, 1); if (u <= 0) continue; const k = lerp(2.4, 1, ease(u)); c.save(); c.translate(a.x, a.y); c.rotate(s.rot); c.scale(k, k); c.globalAlpha = Math.min(u, clamp((1.5 - s.t) * 4, 0, 1)); ell(c, 0, 0, 58, 58, 'rgba(255,244,220,.95)', RED, 9); ell(c, 0, 0, 47, 47, null, RED, 3); icon(c, s.icon, 0, 0, 58); line(c, [-40, 40, 40, -40], RED, 8); c.restore(); } }
+  function drawFx(c) { for (const f of G.fx) { const a = clamp((f.d - f.t) * 3, 0, 1); c.globalAlpha = a; if (f.kind === 'star') star(c, f.x, f.y, 13, GOLD, INK, 3, 5, .48, f.r); else if (f.kind === 'conf') { c.save(); c.translate(f.x, f.y); c.rotate(f.r); c.fillStyle = f.c; c.fillRect(-9, -5, 18, 10); c.restore(); } else ell(c, f.x, f.y, 5, 4, '#e2a04f', INK, 2); } c.globalAlpha = 1; }
+
+  /* ---- title */
+  function logo(c, x, y, s) {
+    c.save(); c.translate(x, y); c.scale(s, s); c.rotate(-.045); const put = (str, y0, size, gap, col) => { c.font = '900 ' + size + 'px ' + FONT; const ws = [...str].map((k) => k === 'A' && str === 'PIZZA' ? size * .72 : c.measureText(k).width); let tot = ws.reduce((a, b) => a + b, 0) + gap * (str.length - 1), xx = -tot / 2; const run = (fn) => { let q = xx; [...str].forEach((k, i) => { fn(k, q + ws[i] / 2, y0 + (i % 2 ? 7 : -5), (i % 2 ? .05 : -.05), i); q += ws[i] + gap; }); };
+      run((k, a, b, r) => { c.save(); c.translate(a, b); c.rotate(r); if (k === 'A' && str === 'PIZZA') { c.scale(1, -1); shape(c, (p) => { p.moveTo(0, 62); p.lineTo(-52, -44); p.quadraticCurveTo(0, -76, 52, -44); p.closePath(); }, INK, INK, 40); } else T(c, k, 0, 8, size, INK, { stroke: INK, sw: size * .3 }); c.restore(); });
+      run((k, a, b, r) => { c.save(); c.translate(a, b); c.rotate(r); if (k === 'A' && str === 'PIZZA') { c.scale(1, -1); wedgeIcon(c, 0, -4, 128); } else { T(c, k, 0, 2, size, '#fff', { stroke: '#fff', sw: size * .1 }); T(c, k, 0, 2, size, col); } c.restore(); }); };
+    put('PIZZA', -78, 172, 12, RED); put('POLIZIST', 76, 128, 7, BLUE); c.restore();
+  }
+  function Title(c) {
+    const t = G.clock, cx = port ? 450 : 1120, cy = port ? H * .5 : 520, n = 14, R = 2200; c.fillStyle = '#ffb52e'; c.fillRect(E.x0, E.y0, E.x1 - E.x0, E.y1 - E.y0); c.fillStyle = '#ff9a26'; for (let i = 0; i < n; i++) { const a = i / n * TAU + t * .06; c.beginPath(); c.moveTo(cx, cy); c.lineTo(cx + Math.cos(a) * R, cy + Math.sin(a) * R); c.lineTo(cx + Math.cos(a + Math.PI / n) * R, cy + Math.sin(a + Math.PI / n) * R); c.closePath(); c.fill(); }
+    const r = port ? 122 + (H - 1400) * .05 : 146, qy = port ? H * .47 : 440, bob = Math.sin(t * 2.2) * 6;
+    const hold = (i) => { const cyc = (t * .5 + i * .37) % 1; return cyc < .5 ? cyc * 2 : 2 - cyc * 2; };
+    const fam = port ? [['m', 140, qy - 70, 78], ['j', 760, qy - 60, 78], ['p', 450 + 210, qy - 290, 76]] : [['p', 930, 150, 78], ['m', 775, 410, 86], ['j', 1488, 420, 86]];
+    const pz = port ? { x: 450, y: qy + 330, r: 200 } : { x: 1120, y: 790, r: 215 };
+    for (const [id, x, y, k] of fam) { if (port && id === 'p') continue; torso(c, id, x, y, k); head(c, id, x, y, k, { t, mouth: 'yum', lx: clamp((pz.x - x) / 300, -1, 1), ly: .8, lift: .6, tilt: Math.sin(t * 2 + x) * .04 }); }
+    torso(c, 'q', cx, qy + bob * .3, r); ell(c, pz.x, pz.y + 14, pz.r + 26, (pz.r + 26) * .62, 'rgba(60,20,10,.3)'); ell(c, pz.x, pz.y, pz.r + 26, (pz.r + 26) * .62, '#b9773f', INK, 9); c.save(); c.translate(pz.x, pz.y - 6); c.scale(1, .62); if (pizzaImg) c.drawImage(pizzaImg, -pz.r, -pz.r, pz.r * 2, pz.r * 2); c.restore();
+    const whis = (t % 4) < .7; arm(c, cx - r * 1, qy + r * 1.8, cx - r * 1.55, qy + r * .55 + Math.sin(t * 9) * 5, 46, 'q', { bend: -1 }); wedgeHold(c, cx + r * 1.4, qy + r * .5 + bob, r * .0105); arm(c, cx + r * 1, qy + r * 1.8, cx + r * 1.5, qy + r * .66 + bob, 46, 'q', { bend: 1, grip: 1, flip: 1 });
+    head(c, 'q', cx, qy + bob, r, { t, mouth: 'grin', whistle: whis, brow: .9, lx: Math.sin(t * .8), ly: .2, blink: (t % 3.1) < .12, tilt: Math.sin(t * 1.4) * .04, mo: false });
+    for (const [id, x, y, k] of fam) { if (port && id === 'p') continue; const u = hold(x), sd = x < cx ? 1 : -1, tx = pz.x - sd * pz.r * .78, ty = pz.y - 10, hx = lerp(x + sd * 50, tx, .35 + u * .6), hy = lerp(y + 330, ty, .35 + u * .6); if (id !== 'p') arm(c, x + sd * 60, y + k * 2.3, hx, hy, 34, id, { bend: x < cx ? -.8 : .8, tool: TOOL[id], flip: id === 'j' }); }
+    const n2 = port ? 9 : 12, by = port ? E.y1 - 0 : E.y1; for (let i = 0; i < n2; i++) crust(c, (port ? 40 : 800) + i * (port ? 104 : 72), by - 22 - (i % 3) * 14, (i * 53 % 10 - 5) * .06, i, .95);
+    logo(c, port ? 450 : 420, port ? 210 + E.y0 * .5 + (H - 1400) * .08 : 225, port ? 1.0 : .92 + 0);
+  }
+  function wedgeHold(c, x, y, s) { c.save(); c.translate(x, y); c.rotate(.18); c.translate(0, -56 * s); wedgeIcon(c, 0, 0, 118 * s); c.restore(); }
+  return { L, resize, draw, bakePizza, bakeSlice, pileSpot, heapSpot, heapAdd, heapReset, grip, edge, crust, slice, drawArm, drawFamily, bubble, drawFx, drawTicket, drawQuinn, drawBubbles, arm,
+    get E() { return E; }, get port() { return port; }, get W() { return W; }, get H() { return H; }, toWorld: (x, y) => ({ x: (x - ox) / S, y: (y - oy) / S }), quality(q) { pickQ = q; resize(); }, get q() { return pickQ; } };
+})();
+
+/* ================================================================== THE CRUST TRIAL (finale) */
+const Finale = (() => {
+  let beats = [], i = 0, t = 0, F = null;
+  const L = View.L;
+  function spots(n) { const r = seeded(404), Z = View.port ? 330 : 330, out = []; for (let k = 0; k < n; k++) { const u = (r() + r()) - 1, x = u * Z, top = (Z - Math.abs(x)) * .92; out.push({ x: L.pz.x + x, y: L.pz.y + (View.port ? 215 : 190) - top * r(), rot: (r() - .5) * 1.4, v: k % 4 }); } return out.sort((a, b) => b.y - a.y); }
+  const beat = (d, tk, fn, voice) => ({ d, tk, fn, voice });
+  function start() {
+    G.mode = 'finale'; G.t = 0; G.ticket = null; G.bubbles = []; G.fly = []; G.fx = []; G.q = newQuinn(); G.q.sauce = 1; G.slices = []; G.cut = null; G.wall = 0; G.pile = []; for (const id in P()) { P()[id] = newPerson(id); const h = L[id].hand; P()[id].hx = h.x; P()[id].hy = h.y; }
+    F = G.fin = { shown: 0, n: Math.max(12, G.crusts), dark: 0, dip: 0, bury: 0, pigeon: 0, peace: 0, close: 0, intro: 1, end: '' }; F.max = Math.min(F.n, 110); F.spots = spots(F.max); Snd.tune('sneak', 84); Snd.play('sirene', 1); guardBack();
+    beats = [
+      beat(2.6, null, () => { F.intro = 1; }),
+      beat(4.6, { icon: 'crust', de: 'WAS IST DAS?!', en: 'The family found something behind my chair.' }, () => { F.intro = 0; F.count = 1; for (const id of ['m', 'p', 'j']) mood(id, 'shock', 5); }, ['Was ist das', 'p']),
+      beat(4.2, { icon: 'crust', de: 'BEWEIS NUMMER EINS', en: 'Exactly ' + F.n + ' crusts. All with very small bites.' }, () => { F.shown = F.max; for (const id of ['m', 'p', 'j']) mood(id, 'huh', 5); Snd.play('gavel'); }, ['Beweis', 'm']),
+      beat(1e9, { icon: 'eye', de: 'WESSEN KRUSTEN?', en: 'Papa asks: "Quinn. Whose crusts are these?"', keep: 1 }, () => { G.q.yuck = 1.5; say('p', 'Quinn …?', 3); setTimeout(ask, 1500); }, ['Quinn', 'p'])
+    ]; i = -1; next(true);
+  }
+  function mood(id, face, d) { P()[id].face = face; P()[id].faceT = d; }
+  function ask() { if (G.mode !== 'finale' || F.end) return; G.ticket = null; showUI('low', '<div class="panel"><h2 class="red">WESSEN KRUSTEN?</h2><p style="margin:.2em 0 .7em">Papa asks: “Quinn. Whose crusts are these?”</p><div class="btns" style="margin:0"><button class="primary big" data-act="mine">♥ Meine.<small>They are mine.</small></button><button class="big" data-act="notmine">… Nicht meine!<small>Not mine! It was the pigeon.</small></button></div></div>', { mine: () => choose('mine'), notmine: () => choose('pigeon') }); }
+  function choose(e) {
+    hideUI(); F.end = e; if (!save.ends.includes(e)) save.ends.push(e); persist();
+    const all = ['m', 'p', 'j'];
+    beats = e === 'mine' ? [
+      beat(4, { icon: 'heart', de: 'MEINE.', en: 'I was protecting them. From being eaten.' }, () => { G.q.shout = 1; for (const id of all) mood(id, 'happy', 5); }, ['Meine', 'q']),
+      beat(4.4, { icon: 'hot', de: 'KNOBLAUCHBUTTER!', en: 'Mama warms the crusts with garlic butter.' }, () => { F.dip = 1; for (const id of all) mood(id, 'love', 5); Snd.tune('dinner', 104); }, ['Lecker', 'm']),
+      beat(4.4, { icon: 'crust', de: 'DAS BESTE STÜCK!', en: 'Jax says: "The crust is the best part!"' }, () => { F.dip = 2; for (const id of all) mood(id, 'chew', 6); say('j', 'Lecker!', 3); say('m', 'Mmmh!', 3); say('p', 'Mehr!', 3); }, ['Das beste Stück', 'j']),
+      beat(2.8, { icon: 'eye', de: '…', en: 'The best part?' }, () => { F.stare = 1; Snd.tune('', 0); }),
+      beat(6.5, { icon: 'bang', de: 'HALT! ZU VIEL KRUSTE!', en: 'Crusts are police property! Hands up!' }, () => { F.stare = 0; F.dip = 3; G.q.whistle = .6; G.q.shout = 6; Snd.play('whistle'); Snd.play('sirene', 3); for (const id of all) mood(id, 'shock', 6); G.shake = .5; burst(L.pz.x, L.pz.y, 'conf', 60); F.closed = 1; Snd.tune('dinner', 140); }, ['Halt zu viel Kruste', 'q'])
+    ] : [
+      beat(4.4, { icon: 'lens', de: 'ES WAR DIE TAUBE!', en: 'I saw her. She had a big coat and a moustache.' }, () => { F.pigeon = 1; G.q.shout = 1; for (const id of all) mood(id, 'huh', 5); setTimeout(() => Snd.play('coo'), 900); }, ['Es war die Taube', 'q']),
+      beat(4, { icon: 'eye', de: 'GURR?!', en: 'The pigeon would like to speak to a lawyer.' }, () => { F.pigeon = 2; Snd.play('coo'); for (const id of all) mood(id, 'happy', 5); }),
+      beat(4.6, { icon: 'crust', de: 'ALLES IM GRIFF!', en: 'Everything is fine. I live in here now.' }, () => { F.bury = .01; G.shake = .9; Snd.play('rumble'); for (const id of all) mood(id, 'shock', 2.5); }, ['Alles im Griff', 'q']),
+      beat(7, { icon: 'slice', de: 'FRIEDEN!', en: 'Jax gave me a slice. I gave him the crust.' }, () => { F.bury = 0; F.peace = 1; F.pigeon = 3; for (const id of all) mood(id, 'happy', 8); G.q.joy = 6; burst(L.pz.x, L.pz.y, 'conf', 60); F.closed = 1; Snd.play('fan'); Snd.tune('dinner', 124); }, ['Frieden', 'q'])
+    ]; i = -1; next(true);
+  }
+  function next(force) {
+    if (!force && (t < .7 || i >= beats.length || beats[i].d > 1e8)) return; i++; t = 0; if (i >= beats.length) { finish(); return; }
+    const b = beats[i]; G.ticket = null; if (b.tk) setTicket(b.tk); b.fn && b.fn(); if (b.voice) Snd.voice(b.voice[0], PITCH[b.voice[1]], .5);
+  }
+  function finish() { G.mode = 'end'; showEnd(); }
+  function step(dt) {
+    t += dt; if (G.ticket) G.ticket.t = Math.min(G.ticket.t, 2.2); F.dark = clamp(F.dark + dt * 1.5, 0, 1); G.q.cool = 0; G.q.shout -= dt; G.q.whistle -= dt; G.q.yuck -= dt; G.q.joy -= dt;
+    for (const id in P()) { const p = P()[id]; p.faceT -= dt; p.shut -= dt; if (p.shut < -.12) p.shut = rnd(1.5, 4.5); const h = L[id].hand, a = L[id], dip = F.dip === 1 || F.dip === 2 || F.dip === 3; const u = dip ? (F.dip === 1 ? Math.min(1, t * .8) : 1) : 0; const tx = F.dip === 1 ? lerp(a.x, L.pz.x, .72) : lerp(a.x, L.pz.x, .2), ty = F.dip === 1 ? lerp(a.y, L.pz.y, .7) : a.y + a.r * 1.25; p.tx = tx; p.ty = ty; p.hx += ((dip ? lerp(h.x, tx, u) : h.x) - p.hx) * Math.min(1, dt * 7); p.hy += ((dip ? lerp(h.y, ty, u) : h.y) - p.hy) * Math.min(1, dt * 7); }
+    if (F.count && F.shown < F.max) { const was = Math.floor(F.shown); F.shown = Math.min(F.max, F.shown + dt * F.max / 3.4); if (Math.floor(F.shown) !== was) Snd.play('clack'); }
+    if (F.bury > 0) F.bury = Math.min(1, F.bury + dt * 1.8);
+    if (F.dip >= 2 && F.dip < 3 && Math.random() < dt * 6) Snd.play('munch'); if (t > (beats[i] ? beats[i].d : 1e9)) next(true);
+  }
+  function draw(c) {
+    const E = View.E, z = L.pz; for (let k = 0; k < Math.floor(F.shown); k++) { const s = F.spots[k]; if (F.bury > 0 && k % 3) continue; View.crust(c, s.x, s.y, s.rot, s.v, .95); }
+    if (F.pigeon) { const u = clamp((F.pigeon > 1 ? 9 : t) * 1.4, 0, 1), px = lerp(E.x1 + 100, z.x + (View.port ? 0 : 0), ease(u)), py = lerp(E.y0 + 80, z.y - (F.bury > 0 ? 20 : View.port ? 130 : 128), ease(u)); pigeon(c, px, py, 118, F.pigeon === 3, G.clock); }
+    for (const id of ['p', 'm', 'j']) { const p = P()[id]; arm2(c, id, p); }
+    View.drawQuinn && drawQ(c); if (F.bury > 0) { const u = outBack(F.bury), q = L.q; for (let k = 0; k < 34; k++) { const r = seeded(k + 60), x = q.x + (r() + r() - 1) * 210, top = (210 - Math.abs(x - q.x)) * .95, y = q.y + 95 - top * r(); View.crust(c, x, lerp(-200, y, clamp(u * 1.3 - k * .008, 0, 1)), (r() - .5) * 1.6, k, .95); } if (F.bury >= 1) { arm(c, q.x + 70, q.y - 40, q.x + 120, q.y - 150 + Math.sin(G.clock * 7) * 8, 28, 'q', { bend: .5 }); c.save(); c.translate(q.x - 20, q.y - 66); c.rotate(-.18); c.scale(.72, .72); cap(c, 40); c.restore(); } }
+    if (F.peace) { wedgeIcon(c, L.q.x - L.q.r * 1.75, L.q.y + 24, 92, -.2); View.crust(c, L.j.x - (View.port ? 30 : 120), L.j.y + L.j.r * 1.6, -.2, 1, 1.05); }
+    if (!F.closed) { const g = c.createRadialGradient(z.x, z.y, z.r * .7, z.x, z.y, z.r * (F.stare ? 2.2 : 3.6)); g.addColorStop(0, 'rgba(15,8,25,0)'); g.addColorStop(1, 'rgba(15,8,25,' + .45 * F.dark + ')'); c.fillStyle = g; c.fillRect(E.x0, E.y0, E.x1 - E.x0, E.y1 - E.y0); }
+    if (F.count && !F.end) { const n = Math.round(F.shown / F.max * F.n), y = z.y + 40; T(c, String(n), z.x, y, 150, '#fff', { stroke: INK, sw: 28 }); }
+    View.drawFx(c); View.drawTicket(c); View.drawBubbles(c);
+    if (F.intro) { c.fillStyle = 'rgba(12,6,20,.86)'; c.fillRect(E.x0, E.y0, E.x1 - E.x0, E.y1 - E.y0); const u = outBack(clamp(t * 2.4, 0, 1)); c.save(); c.translate(View.W / 2, View.H * .44); c.scale(u, u); crustIcon(c, 0, -170, 210); T(c, 'SAMSTAG', 0, 10, 120, '#fff', { stroke: INK, sw: 20, max: View.W - 120 }); T(c, 'Das große Krustengericht', 0, 110, 60, GOLD, { max: View.W - 120 }); T(c, 'The Great Crust Trial', 0, 172, 40, CREAM, { max: View.W - 120 }); c.restore(); }
+    if (F.closed && t > 1.3) { const u = clamp((t - 1.3) * 5, 0, 1), k = lerp(3, 1, ease(u)); c.save(); c.translate(z.x, z.y - 10); c.rotate(-.13); c.scale(k, k); c.globalAlpha = u; const w = View.port ? 700 : 760; rr(c, -w / 2, -80, w, 160, 20, 'rgba(255,244,220,.94)', RED, 14); T(c, 'FALL GESCHLOSSEN', 0, -12, 78, RED, { max: w - 60 }); T(c, 'Case closed. Mostly.', 0, 44, 36, INK); c.restore(); if (!F.boom && u >= 1) { F.boom = 1; Snd.play('gavel'); G.shake = .3; } }
+    if (i >= 0 && beats[i] && beats[i].d < 1e8 && t > 1.6 && !F.intro) { const x = L.ticket.x + L.ticket.w / 2 - 34, y = L.ticket.y + L.ticket.h / 2 - 28 + Math.sin(G.clock * 6) * 4; shape(c, (p) => { p.moveTo(x - 14, y - 10); p.lineTo(x + 14, y - 10); p.lineTo(x, y + 10); p.closePath(); }, RED, INK, 4); }
+  }
+  function drawQ(c) { if (F.bury > .5) return; if (F.stare) { const a = L.q; torso(c, 'q', a.x, a.y, a.r); head(c, 'q', a.x, a.y, a.r * (1 + Math.min(t, 1) * .12), { t: G.clock, wide: 1, mouth: 'o', brow: -.8, lift: 1, mo: 1, lx: Math.sin(G.clock * 30) * .06 }); return; } View.drawQuinn(c); }
+  function arm2(c, id, p) { View.drawArm(c, id); if (F.dip) { View.crust(c, p.hx + (id === 'j' ? -14 : 14), p.hy - 16, id === 'j' ? -.6 : .6, id.charCodeAt(0), .8); if (F.dip === 1) wedgeDrip(c, p.hx, p.hy); } }
+  function wedgeDrip(c, x, y) { ell(c, x, y + 10 + (G.clock * 40) % 30, 5, 8, '#ffd84d', INK, 3); }
+  return { start, next: () => next(false), step, draw };
+})();
+
+/* ================================================================== MENUS (real buttons, so every input and screen reader can use them) */
+const ui = document.getElementById('ui'); let acts = null, foc = 0, backAct = null;
+function showUI(cls, html, a, back) { ui.className = cls; ui.innerHTML = html; ui.hidden = false; acts = a; backAct = back || null; foc = 0; const b = btns(); b.forEach((k, i) => { k.addEventListener('click', (e) => { e.preventDefault(); foc = i; press(k); }); k.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') focusBtn(i); }); }); focusBtn(Math.max(0, b.findIndex((k) => k.dataset.first))); ui.shownAt = performance.now(); }
+function hideUI() { ui.hidden = true; ui.innerHTML = ''; acts = null; backAct = null; if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); }
+const btns = () => [...ui.querySelectorAll('button')];
+function focusBtn(i) { const b = btns(); if (!b.length) return; foc = (i + b.length) % b.length; b.forEach((k, j) => k.classList.toggle('on', j === foc && G.input !== 'touch')); if (G.input !== 'touch') b[foc].focus({ preventScroll: true }); }
+function press(b) { Snd.on(); if (!b || performance.now() - ui.shownAt < 220) return; Snd.play('go'); const f = acts && acts[b.dataset.act]; if (f) f(); }
+function moveFocus(dir) {
+  const b = btns(); if (b.length < 2) return; const r = b.map((k) => k.getBoundingClientRect()), a = r[foc], ax = a.left + a.width / 2, ay = a.top + a.height / 2; let best = -1, bd = 1e9;
+  r.forEach((k, i) => { if (i === foc) return; const dx = k.left + k.width / 2 - ax, dy = k.top + k.height / 2 - ay, m = { left: -dx, right: dx, up: -dy, down: dy }[dir], o = dir === 'left' || dir === 'right' ? Math.abs(dy) : Math.abs(dx); if (m < 6) return; const d = m + o * 2.2; if (d < bd) { bd = d; best = i; } });
+  if (best < 0) best = foc + (dir === 'left' || dir === 'up' ? -1 : 1); focusBtn(best); Snd.play('ui');
+}
+const starRow = (n, of = 3) => '<div style="font-size:calc(var(--u)*7);line-height:1;letter-spacing:.06em">' + Array.from({ length: of }, (_, i) => '<span style="color:' + (i < n ? '#ffb41f' : '#dcc7a0') + ';-webkit-text-stroke:calc(var(--u)*.22) #35160f">★</span>').join('') + '</div>';
+function showTitle() {
+  G.mode = 'title'; G.paused = false; G.ticket = null; Snd.tune('dinner', 112); const stars = (n) => n ? ' <span style="color:#a14b00">★' + n + '/15</span>' : '';
+  showUI('title', '<div class="btns"><button class="primary big" data-act="easy" data-first="1">▶ Leicht' + stars(save.stars.easy) + '<small>Easy. For new officers.</small></button><button class="hard big" data-act="hard">▶ Schwer' + stars(save.stars.hard) + '<small>Hard. For big brothers.</small></button>' +
+    (save.ends.length ? '<button class="night" data-act="night">☾ Nachtschicht' + (save.night ? ' ' + save.night : '') + '<small>Endless night shift</small></button>' : '') +
+    '<button data-act="book">Strafzettel ' + save.seen.length + '/' + RULINGS.length + '<small>Ticket book</small></button><button data-act="snd">' + (save.muted ? 'Ton: aus' : 'Ton: an') + '<small>Sound ' + (save.muted ? 'off' : 'on') + '</small></button><button data-act="home">← Arcade<small>All games</small></button></div>',
+    { easy: () => startWeek(false), hard: () => startWeek(true), night: startEndless, book: () => showBook(0), snd: () => { Snd.mute(!save.muted); const i = foc; showTitle(); focusBtn(i); }, home: () => { location.href = '../'; } });
+}
+function showPause() {
+  if (G.paused || ['title', 'report', 'end'].includes(G.mode) || (!ui.hidden)) return; G.paused = true; Snd.sleep(true); const key = { keys: ['←', '↑', '→', 'OK', '↓'], pad: ['←', '↑', '→', 'A', '↓'], touch: ['Mama', 'Papa', 'Jax', 'Pizza', 'Crusts'] }[G.input] || [];
+  const how = G.input === 'touch' ? 'Tap a person: HALT! &nbsp; Tap the pizza: cut or take. &nbsp; Tap 4 crusts: wall.' : key[0] + ' Mama &nbsp; ' + key[1] + ' Papa &nbsp; ' + key[2] + ' Jax: HALT!<br>' + key[3] + ' cut, take a slice &nbsp; ' + key[4] + ' crust wall';
+  showUI('center', '<div class="panel"><h2>PAUSE</h2><p>' + how + '</p><div class="btns"><button class="primary" data-act="go">▶ Weiter<small>Keep playing</small></button><button data-act="snd">' + (save.muted ? 'Ton: aus' : 'Ton: an') + '<small>Sound ' + (save.muted ? 'off' : 'on') + '</small></button><button data-act="menu">Menü<small>Stop this game</small></button></div></div>',
+    { go: resume, snd: () => { Snd.mute(!save.muted); const i = foc; hideUI(); G.paused = false; showPause(); focusBtn(i); }, menu: () => { Snd.sleep(false); hideUI(); G.paused = false; showTitle(); } }, resume);
+}
+function resume() { hideUI(); G.paused = false; Snd.sleep(false); guardBack(); }
+function showReport(s) {
+  Snd.play('fan'); Snd.tune('sneak', 96); [0, 1, 2].forEach((i) => i < s && setTimeout(() => Snd.play('star', i), 700 + i * 260)); const line = pick(REPORT_LINES[G.night]);
+  showUI('center', '<div class="panel"><h2>' + NIGHTS[G.night].de + ': POLIZEIBERICHT</h2>' + starRow(s) + '<div class="stats"><div class="stat"><canvas data-i="q"></canvas>' + G.got + '<span>Quinn</span></div><div class="stat"><canvas data-i="f"></canvas>' + G.fam + '<span>Familie</span></div><div class="stat"><canvas data-i="crust"></canvas>' + G.crusts + '<span>Krusten</span></div></div><p>“' + line + '”</p><div class="btns"><button class="primary big" data-act="go">▶ ' + (G.night >= 4 ? 'Samstag' : NIGHTS[G.night + 1].de.charAt(0) + NIGHTS[G.night + 1].de.slice(1).toLowerCase()) + '</button></div></div>', { go: () => { hideUI(); afterReport(); } }); miniIcons();
+}
+function miniIcons() { ui.querySelectorAll('canvas[data-i]').forEach((k) => { const n = k.dataset.i, s = Math.round(Math.min(innerWidth, innerHeight) * .13 * 2) || 150; k.width = s * (n === 'f' ? 1.7 : 1); k.height = s; k.style.height = s / 2 + 'px'; const c = k.getContext('2d'); c.scale(s / 100, s / 100); if (n === 'q') head(c, 'q', 50, 62, 32, { mouth: 'grin', happy: 1 }); else if (n === 'f') { head(c, 'm', 34, 60, 26, { mouth: 'smile' }); head(c, 'j', 136, 60, 26, { mouth: 'smile' }); head(c, 'p', 85, 52, 29, { mouth: 'smile' }); } else icon(c, n, 50, 50, 84); }); }
+function showEnd() {
+  const n = G.stars.reduce((a, b) => a + b, 0), k = G.hard ? 'hard' : 'easy', rank = [...RANKS].reverse().find((r) => n >= r.min), rec = G.score > save.best[k]; save.best[k] = Math.max(save.best[k], G.score); save.stars[k] = Math.max(save.stars[k], n); persist(); Snd.play('fan');
+  showUI('center', '<div class="panel"><p style="margin:0">Your rank:</p><h2 class="red">' + rank.de + '</h2><p style="margin-top:0">' + rank.en + ' &nbsp; <span style="color:#a14b00">★ ' + n + ' / 15</span></p><div class="stats"><div class="stat"><canvas data-i="slice"></canvas>' + G.sumGot + '<span>for Quinn</span></div><div class="stat"><canvas data-i="f"></canvas>' + G.sumFam + '<span>Familie</span></div><div class="stat"><canvas data-i="crust"></canvas>' + G.crusts + '<span>Krusten</span></div></div><p>' + G.score + ' points' + (rec ? ' <span style="color:#d8392b">NEUER REKORD!</span>' : ' &nbsp; Best: ' + save.best[k]) + '<br>' + (G.fresh ? G.fresh + ' new tickets in the book. ' : '') + (save.ends.length < 2 ? 'There is one more ending!' : 'Both endings found!') + '</p><div class="btns"><button class="primary" data-act="again">▶ Noch mal!<small>Play again</small></button><button class="night" data-act="night">☾ Nachtschicht<small>Endless night shift</small></button><button data-act="menu">Menü<small>Title</small></button></div></div>',
+    { again: () => startWeek(G.hard), night: startEndless, menu: showTitle }, showTitle); miniIcons();
+}
+function showNightEnd(rec) {
+  Snd.play(rec ? 'fan' : 'alarm'); showUI('center', '<div class="panel"><h2>FEIERABEND!</h2><p>The family got 10 slices. They are very happy.</p><div class="stats"><div class="stat"><canvas data-i="slice"></canvas>' + G.got + '<span>for Quinn</span></div><div class="stat"><canvas data-i="crust"></canvas>' + G.crusts + '<span>Krusten</span></div></div><p>' + (rec ? '<span style="color:#d8392b">NEUER REKORD!</span>' : 'Record: ' + save.night + ' slices') + '</p><div class="btns"><button class="primary" data-act="again">▶ Noch mal!<small>Play again</small></button><button data-act="menu">Menü<small>Title</small></button></div></div>', { again: startEndless, menu: showTitle }, showTitle); miniIcons();
+}
+function showBook(pg) {
+  guardBack();
+  const per = View.port ? 8 : 12, pages = Math.ceil(RULINGS.length / per), go = (d) => { showBook((pg + d + pages) % pages); focusBtn(d < 0 ? 0 : 1); }, sort = [...RULINGS].sort((a, b) => save.seen.includes(b.id) - save.seen.includes(a.id));
+  showUI('center', '<div class="panel" style="padding-top:calc(var(--u)*1.2)"><h2>STRAFZETTEL ' + save.seen.length + '/' + RULINGS.length + '</h2><div class="grid">' + sort.slice(pg * per, pg * per + per).map((r) => save.seen.includes(r.id) ? '<div class="tick"><b>' + r.de + '</b>' + r.en + '</div>' : '<div class="tick no">?</div>').join('') + '</div><div class="btns"><button data-act="prev">←</button><button data-act="next">→</button><button class="primary" data-act="menu" data-first="1">Zurück<small>Back</small></button></div></div>', { prev: () => go(-1), next: () => go(1), menu: showTitle }, showTitle);
+}
+
+/* ================================================================== INPUT
+   Every device ends up in act(): left, up, right, down, ok, back. That is also all a TV remote has. */
+let guard = false;
+function guardBack() { if (guard) return; try { history.pushState({ pizza: 1 }, ''); guard = true; } catch (_) {} }
+window.addEventListener('popstate', () => { if (!guard) return; guard = false; if (!ui.hidden) { if (G.paused || ui.className === 'title') { location.href = '../'; return; } if (backAct) backAct(); else if (G.mode === 'finale' || G.mode === 'report') guardBack(); return; } showPause(); });
+function setInputMode(m) { if (G.input !== m) { G.input = m; if (!ui.hidden) focusBtn(foc); } }
+function act(cmd, src, extra) {
+  setInputMode(src); Snd.on();
+  if (!ui.hidden) { if (cmd === 'back') { if (backAct) backAct(); } else if (cmd === 'ok') press(btns()[foc]); else moveFocus(cmd); return; }
+  if (cmd === 'back') { showPause(); return; } command(cmd, extra);
+}
+const KEYS = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', a: 'left', d: 'right', w: 'up', s: 'down', Enter: 'ok', ' ': 'ok', Select: 'ok', x: 'ok', Escape: 'back', GoBack: 'back', BrowserBack: 'back', Backspace: 'back', p: 'back', MediaPlayPause: 'back' };
+const CODES = { 13: 'ok', 23: 'ok', 37: 'left', 38: 'up', 39: 'right', 40: 'down', 27: 'back', 4: 'back', 461: 'back', 10009: 'back' };
+window.addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return; const k = KEYS[e.key] || KEYS[(e.key || '').toLowerCase()] || CODES[e.keyCode];
+  if (e.key === 'm' || e.key === 'M') { if (!e.repeat) Snd.mute(!save.muted); return; } if (!k) return; if (k === 'back' && G.mode === 'title' && ui.className === 'title') return;
+  e.preventDefault(); if (e.repeat && (ui.hidden || k === 'ok' || k === 'back')) return; act(k, 'keys');
+});
+const pads = new Map();
+function pollPads(now) {
+  let list = []; try { list = navigator.getGamepads ? [...navigator.getGamepads()].filter((p) => p && p.connected !== false) : []; } catch (_) {}
+  for (const g of list) {
+    const b = (i) => { const k = g.buttons[i]; return !!(k && (k.pressed || k.value > .5)); }, ax = g.axes || [], x = ax[0] || 0, y = ax[1] || 0, hor = Math.abs(x) >= Math.abs(y), D = .55, first = !pads.has(g.index), st = pads.get(g.index) || {};
+    const d = { left: b(14) || (hor && x < -D), right: b(15) || (hor && x > D), up: b(12) || (!hor && y < -D), down: b(13) || (!hor && y > D), ok: b(0) || b(7), wall: b(1) || b(2) || b(3), back: b(9) || b(8) };
+    for (const k in d) { const s = st[k] || (st[k] = { on: false, at: 0 }); if (d[k]) { if (!s.on && !first) { s.at = now + 380; const menu = !ui.hidden; if (k === 'wall') { if (menu) { if (b(1)) act('back', 'pad'); } else act('down', 'pad'); } else if (k === 'back' && G.paused) resume(); else act(k, 'pad'); } else if (!ui.hidden && ['left', 'right', 'up', 'down'].includes(k) && now > s.at) { s.at = now + 170; act(k, 'pad'); } } s.on = d[k]; }
+    pads.set(g.index, st);
+  }
+  for (const i of pads.keys()) if (!list.some((g) => g.index === i)) { pads.delete(i); if (G.input === 'pad') showPause(); }
+}
+cv.addEventListener('pointerdown', (e) => {
+  e.preventDefault(); setInputMode(e.pointerType === 'mouse' ? 'keys' : 'touch'); Snd.on(); if (!ui.hidden) return; const m = View.toWorld(e.clientX, e.clientY), L = View.L, src = G.input, near = (o, r) => Math.hypot(m.x - o.x, m.y - o.y) < r;
+  if (L.pause && near(L.pause, 56) && !['intro', 'finale'].includes(G.mode)) { showPause(); return; }
+  if (G.mode === 'intro' || G.mode === 'finale') { act('ok', src); return; }
+  if (G.mode === 'cut' || G.mode === 'dinner') {
+    for (const id of ['m', 'p', 'j']) if (near({ x: L[id].x, y: L[id].y + 20 }, L[id].r * 1.6) || near(L[id].chip, 66)) { act(DIR_OF[id], src); return; }
+    if (G.mode === 'cut') { act('ok', src); return; }
+    if (near({ x: L.pile.x, y: L.pile.y - 30 }, 150)) { act('down', src); return; }
+    const d = Math.hypot(m.x - L.pz.x, m.y - L.pz.y);
+    if (d < L.pz.r * 1.12) { const a = Math.atan2(m.y - L.pz.y, m.x - L.pz.x); let hit = null; if (d > 14) for (const s of G.slices) if (Math.abs(Math.atan2(Math.sin(a - s.mid), Math.cos(a - s.mid))) <= s.half) hit = s;
+      const arm = Object.values(P()).find((p) => (p.st === 'reach' || p.st === 'pull') && near({ x: p.hx, y: p.hy }, 46)); if (arm) { act(DIR_OF[arm.id], src); return; } act('ok', src, hit); return; }
+    for (const id of ['m', 'p', 'j']) { const p = P()[id]; if ((p.st === 'reach' || p.st === 'pull') && near({ x: p.hx, y: p.hy }, 70)) { act(DIR_OF[id], src); return; } }
+    if (near(L.plate, 120) || near(L.q, 120)) act('ok', src);
+  }
+});
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+document.addEventListener('touchmove', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+window.addEventListener('blur', () => { if (!DEBUG) showPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { showPause(); Snd.sleep(true); } else if (!G.paused) Snd.sleep(false); });
+let rz = 0; window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => View.resize(), 80); });
+
+/* ================================================================== LOOP */
+let last = 0, slow = 0, frames = 0;
+function frame(now) {
+  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = clamp(raw, 0, 1 / 20); pollPads(now); if (!G.manual) update(dt); Snd.music(); View.draw();
+  if (!DEBUG && raw < .5 && !document.hidden) { frames++; if (raw > .03) slow++; if (frames >= 180) { if (slow > 90 && View.q > .55) View.quality(View.q * .8); frames = slow = 0; } }
+}
+G.people = { m: newPerson('m'), p: newPerson('p'), j: newPerson('j') }; G.q = newQuinn(); G.clock = 0;
+View.resize(); View.bakePizza(0); showTitle(); requestAnimationFrame(frame);
+if (DEBUG) window.PP = { G, act, update, View, save, startWeek, startNight, startEndless, Finale, hideUI, showTitle, command, cfg, bestSlice, RULINGS, SHAPES, QUINN_CUT, quinnAccepts, showEnd, endWrap, NIGHTS, angDiff, L: View.L, VERSION };
+})();
+</script>
+</body>
+</html>

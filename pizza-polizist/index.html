@@ -182,7 +182,7 @@ function chili(c, x, y, s, rot = 0, on = 1) { at(c, x, y, rot, s / 100, (k) => {
 const SKIN = { m: '#f2c09a', p: '#e9b086', j: '#f7cda6', q: '#ffffff' };
 // Grown-up limb: rolled sleeve to the elbow, bare forearm. Bends like an arm until it has to stretch.
 function limb(c, x0, y0, x1, y1, w, o) {
-  const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, L = Math.max(o.len || 170, d * .52), h = Math.sqrt(Math.max(0, L * L - d * d / 4)) * (o.bend || 1), ex = (x0 + x1) / 2 - dy / d * h, ey = (y0 + y1) / 2 + dx / d * h, r = o.roll === undefined ? 1 : o.roll, sx = lerp(ex, x1, r > 1 ? r - 1 : 0), sy = lerp(ey, y1, r > 1 ? r - 1 : 0);
+  const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy) || 1, L = Math.max(o.len || 170, d * .55), h = Math.sqrt(Math.max(0, L * L - d * d / 4)) * (o.bend || 1), ex = (x0 + x1) / 2 - dy / d * h, ey = (y0 + y1) / 2 + dx / d * h, r = o.roll === undefined ? 1 : o.roll, sx = lerp(ex, x1, r > 1 ? r - 1 : 0), sy = lerp(ey, y1, r > 1 ? r - 1 : 0);
   const fw = w * (o.thin || .72), curve = (a, b, cc, dd, ee, ff) => (p) => { p.moveTo(a, b); p.quadraticCurveTo(cc, dd, ee, ff); };
   shape(c, curve(x0, y0, lerp(x0, ex, .6), lerp(y0, ey, .6), ex, ey), null, INK, w + 11); shape(c, curve(ex, ey, lerp(ex, x1, .5), lerp(ey, y1, .5), x1, y1), null, INK, fw + 11);
   shape(c, curve(ex, ey, lerp(ex, x1, .5), lerp(ey, y1, .5), x1, y1), null, r > 1.6 ? o.sleeve : o.skin, fw); shape(c, curve(x0, y0, lerp(x0, ex, .6), lerp(y0, ey, .6), ex, ey), null, o.sleeve, w);

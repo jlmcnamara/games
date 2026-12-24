@@ -21,6 +21,7 @@ Do **not** create duplicate studio status or architecture docs; consolidate stat
    Whenever a game build, launcher update, or Chromecast/deployment milestone lands, update the **Live Arcade Deployment (`jlmcnamara/games`)** section in `G:\My Drive\Beelink-Outputs\Cowork\Game Studio Toolkit\START-HERE.md` with the new commit hash, version/size, and status.
 4. **Preserve browser game standards.**
    Follow the studio rules in `START-HERE.md`: single-file standalone HTML deployments, no React Three Fiber in live games, no separate Godot production track, and record physical-device checks separately from browser previews. A browser preview never stands in for rule 10 of the Game rulebook below.
+5. **Verify before done.** Follow `.agents/skills/verify/SKILL.md`.
 
 ## Game rulebook (approved by John, December 23, 2026)
 

@@ -1,7 +1,13 @@
-/* McNamara Arcade: network-first offline worker (v2).
+/* McNamara Arcade: network-first offline worker (v3).
    Nothing here lists games by hand. The game list comes from games.json,
-   so adding or changing a game never means editing this file. */
-const CACHE_NAME = 'mcnamara-arcade-v2';
+   so adding or changing a game never means editing this file.
+   A game counts as saved only when every file it needs is in the cache,
+   including extra scripts, styles, and engine files beside index.html. */
+const CACHE_NAME = 'mcnamara-arcade-v3';
+
+/* First-visit background warming skips huge engine files so a phone does not
+   pull tens of megabytes until someone taps Save for offline or opens the game. */
+const BACKGROUND_MAX_BYTES = 8 * 1024 * 1024;
 
 const CORE_ASSETS = [
   './',
@@ -20,11 +26,47 @@ function isLocalPath(path) {
   return typeof path === 'string' && path.length > 0 && !/^[a-z]+:/i.test(path) && !path.startsWith('//');
 }
 
-async function cacheAssetSafely(cache, relativePath) {
+function isCacheableRef(ref) {
+  if (!ref || typeof ref !== 'string') return false;
+  const trimmed = ref.trim();
+  if (!trimmed || trimmed.startsWith('#') || trimmed.startsWith('data:') || trimmed.startsWith('blob:') || trimmed.startsWith('mailto:') || trimmed.startsWith('javascript:')) return false;
+  if (/^[a-z]+:/i.test(trimmed) || trimmed.startsWith('//')) return false;
+  return true;
+}
+
+function normalizeGamePath(fromPath, ref) {
+  try {
+    const base = resolveScopedUrl(fromPath);
+    const url = new URL(ref, base);
+    if (url.origin !== self.location.origin) return null;
+    if (!url.href.startsWith(self.registration.scope)) return null;
+    let path = url.pathname.slice(new URL(self.registration.scope).pathname.length);
+    if (path.startsWith('/')) path = path.slice(1);
+    return './' + path;
+  } catch (_) {
+    return null;
+  }
+}
+
+function dirOf(gamePath) {
+  const clean = gamePath.replace(/^\.\//, '');
+  const slash = clean.lastIndexOf('/');
+  return slash === -1 ? './' : './' + clean.slice(0, slash + 1);
+}
+
+async function cacheAssetSafely(cache, relativePath, options) {
+  const opts = options || {};
   try {
     const url = resolveScopedUrl(relativePath);
     const existing = await cache.match(url);
     if (existing) return true;
+    if (opts.maxBytes) {
+      try {
+        const head = await fetch(url, { method: 'HEAD', cache: 'no-cache' });
+        const len = Number(head && head.headers && head.headers.get('content-length'));
+        if (Number.isFinite(len) && len > opts.maxBytes) return false;
+      } catch (_) {}
+    }
     const response = await fetch(url, { cache: 'no-cache' });
     if (response && response.ok) {
       await cache.put(url, response.clone());
@@ -34,6 +76,100 @@ async function cacheAssetSafely(cache, relativePath) {
     // Ignore single failures while offline or on a slow connection
   }
   return false;
+}
+
+async function readTextAsset(cache, relativePath) {
+  const url = resolveScopedUrl(relativePath);
+  try {
+    const cached = await cache.match(url);
+    if (cached) return await cached.clone().text();
+  } catch (_) {}
+  try {
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (response && response.ok) {
+      await cache.put(url, response.clone());
+      return await response.text();
+    }
+  } catch (_) {}
+  return '';
+}
+
+function looksLikeAssetPath(ref) {
+  if (!isCacheableRef(ref)) return false;
+  if (/[${}\s]/.test(ref)) return false;
+  return /\.(html?|js|mjs|css|json|wasm|pck|png|jpe?g|webp|gif|svg|ico|mp3|ogg|wav|woff2?|ttf|glb|gltf)(\?|$)/i.test(ref);
+}
+
+function collectRefs(text, fromPath) {
+  const found = new Set();
+  if (!text) return found;
+  const patterns = [
+    /<script\b[^>]*\ssrc\s*=\s*["']([^"']+)["']/gi,
+    /<link\b[^>]*\shref\s*=\s*["']([^"']+)["']/gi,
+    /<img\b[^>]*\ssrc\s*=\s*["']([^"']+)["']/gi,
+    /<source\b[^>]*\ssrc\s*=\s*["']([^"']+)["']/gi,
+    /<(?:audio|video)\b[^>]*\ssrc\s*=\s*["']([^"']+)["']/gi,
+    /(?:from|import)\s*\(?\s*["'](\.[^"']+)["']/gi,
+    /url\(\s*["']?(\.[^"')]+)["']?\s*\)/gi
+  ];
+  for (const re of patterns) {
+    let match;
+    while ((match = re.exec(text))) {
+      const ref = match[1];
+      if (!looksLikeAssetPath(ref)) continue;
+      const path = normalizeGamePath(fromPath, ref);
+      if (path) found.add(path);
+    }
+  }
+  // Godot web exports name the engine, pack and audio worklets from the executable.
+  if (text.includes('GODOT_CONFIG')) {
+    const exeMatch = text.match(/"executable"\s*:\s*"([^"]+)"/);
+    const exe = exeMatch ? exeMatch[1] : 'index';
+    const folder = dirOf(fromPath);
+    for (const name of [
+      exe + '.js',
+      exe + '.wasm',
+      exe + '.pck',
+      exe + '.audio.worklet.js',
+      exe + '.audio.position.worklet.js',
+      exe + '.png',
+      exe + '.icon.png',
+      exe + '.apple-touch-icon.png'
+    ]) {
+      found.add(folder + name);
+    }
+    const sizes = text.match(/"fileSizes"\s*:\s*\{([^}]*)\}/);
+    if (sizes) {
+      for (const item of sizes[1].matchAll(/"([^"]+)"\s*:/g)) {
+        found.add(folder + item[1].replace(/^\.\//, ''));
+      }
+    }
+  }
+  return found;
+}
+
+function shouldScan(path) {
+  return /\.(html?|js|mjs|css)$/i.test(path);
+}
+
+async function discoverGameFiles(cache, pagePath) {
+  const files = new Set([pagePath]);
+  const queue = [pagePath];
+  const seen = new Set();
+  while (queue.length) {
+    const current = queue.shift();
+    if (seen.has(current)) continue;
+    seen.add(current);
+    if (!shouldScan(current)) continue;
+    const text = await readTextAsset(cache, current);
+    for (const ref of collectRefs(text, current)) {
+      if (!files.has(ref)) {
+        files.add(ref);
+        if (shouldScan(ref)) queue.push(ref);
+      }
+    }
+  }
+  return [...files];
 }
 
 /* Reads the catalog from the network first, then from the cache. */
@@ -67,37 +203,53 @@ function posterAssets(catalog) {
     .map((p) => './' + p.replace(/^\.?\//, ''));
 }
 
+function gamePagePath(game) {
+  if (game.url && isLocalPath(game.url)) {
+    const p = './' + game.url.replace(/^\.?\//, '');
+    return p.endsWith('/') ? p + 'index.html' : p;
+  }
+  return './' + game.slug + '/index.html';
+}
+
 /* Game bundles: one per catalog entry that lives in this repo. */
-function gameAssets(catalog) {
-  return catalogGames(catalog)
-    .filter((g) => !g.url || isLocalPath(g.url))
-    .map((g) => (g.url ? './' + g.url.replace(/^\.?\//, '') : './' + g.slug + '/'))
-    .map((p) => (p.endsWith('/') ? p + 'index.html' : p));
+function localGames(catalog) {
+  return catalogGames(catalog).filter((g) => !g.url || isLocalPath(g.url));
+}
+
+async function cacheGame(cache, game, options) {
+  const page = gamePagePath(game);
+  const files = await discoverGameFiles(cache, page);
+  let saved = 0;
+  for (const file of files) {
+    if (await cacheAssetSafely(cache, file, options)) saved++;
+  }
+  return saved === files.length;
 }
 
 async function runPool(list, concurrency, onEach) {
-  const cache = await caches.open(CACHE_NAME);
   let index = 0;
   let done = 0;
   let cachedCount = 0;
   async function worker() {
     while (index < list.length) {
       const current = list[index++];
-      if (await cacheAssetSafely(cache, current)) cachedCount++;
+      if (await current()) cachedCount++;
       done++;
       if (onEach) onEach(done, cachedCount, list.length);
     }
   }
-  const workers = Array.from({ length: Math.min(concurrency, list.length) }, worker);
+  const workers = Array.from({ length: Math.min(concurrency, Math.max(list.length, 1)) }, worker);
   await Promise.allSettled(workers);
   return cachedCount;
 }
 
-async function warmGameCache(concurrency, onEach) {
+async function warmGameCache(concurrency, onEach, options) {
   const catalog = await readCatalog();
-  const list = gameAssets(catalog);
+  const cache = await caches.open(CACHE_NAME);
+  const games = localGames(catalog);
+  const list = games.map((game) => () => cacheGame(cache, game, options));
   const cached = await runPool(list, concurrency, onEach);
-  return { cached, total: list.length };
+  return { cached, total: games.length };
 }
 
 self.addEventListener('install', (event) => {
@@ -105,7 +257,8 @@ self.addEventListener('install', (event) => {
     const cache = await caches.open(CACHE_NAME);
     await Promise.allSettled(CORE_ASSETS.map((asset) => cacheAssetSafely(cache, asset)));
     const catalog = await readCatalog();
-    await runPool(posterAssets(catalog), 4);
+    const posters = posterAssets(catalog);
+    await runPool(posters.map((asset) => () => cacheAssetSafely(cache, asset)), 4);
     await self.skipWaiting();
   })());
 });
@@ -115,8 +268,8 @@ self.addEventListener('activate', (event) => {
     const keys = await caches.keys();
     await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
     await self.clients.claim();
-    // Warm the game bundles in the background without holding up activation
-    warmGameCache(3).catch(() => {});
+    // Warm small game files in the background. Huge engine files wait for Save or a visit.
+    warmGameCache(3, null, { maxBytes: BACKGROUND_MAX_BYTES }).catch(() => {});
   })());
 });
 

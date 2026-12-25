@@ -8,6 +8,7 @@
 // Viewports: desktop 1280x720, 1080p TV 1920x1080, phone 412x915 (touch, DPR 2).
 // Exits 1 on console.error, uncaught page errors, or HTTP >= 400 unless --allow-errors.
 // A screenshot-tool failure is reported as a screenshot error, not as a game page error.
+// A missing, tiny, or single-flat-colour screenshot still fails.
 // A few known harmless console messages are listed in ALLOWED_ERRORS with a reason.
 // Needs Playwright:  npm install -D playwright && npx playwright install chromium
 // Or set PLAYWRIGHT_PATH to a Playwright package folder.
@@ -19,6 +20,7 @@ import {
 } from 'node:fs';
 import { dirname, extname, join, resolve, sep } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { inflateSync } from 'node:zlib';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const VIEWPORTS = [
@@ -288,6 +290,97 @@ function expectedShotSize(vp) {
   };
 }
 
+function paeth(a, b, c) {
+  const p = a + b - c;
+  const pa = Math.abs(p - a);
+  const pb = Math.abs(p - b);
+  const pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  if (pb <= pc) return b;
+  return c;
+}
+
+/* Playwright PNGs are 8-bit RGB or RGBA. Return null if the file is another shape. */
+function decodePngPixels(buf) {
+  if (!buf || buf.length < 24 || buf[0] !== 0x89 || buf[1] !== 0x50) return null;
+  let offset = 8;
+  let width = 0;
+  let height = 0;
+  let bitDepth = 0;
+  let colorType = 0;
+  const idat = [];
+  while (offset + 8 <= buf.length) {
+    const len = buf.readUInt32BE(offset);
+    const type = buf.toString('ascii', offset + 4, offset + 8);
+    const start = offset + 8;
+    const end = start + len;
+    if (end + 4 > buf.length) return null;
+    if (type === 'IHDR') {
+      width = buf.readUInt32BE(start);
+      height = buf.readUInt32BE(start + 4);
+      bitDepth = buf[start + 8];
+      colorType = buf[start + 9];
+      if (buf[start + 12] !== 0) return null;
+    } else if (type === 'IDAT') {
+      idat.push(buf.subarray(start, end));
+    } else if (type === 'IEND') {
+      break;
+    }
+    offset = end + 4;
+  }
+  const channels = colorType === 2 ? 3 : colorType === 6 ? 4 : colorType === 0 ? 1 : 0;
+  if (!width || !height || bitDepth !== 8 || !channels || !idat.length) return null;
+  let inflated;
+  try { inflated = inflateSync(Buffer.concat(idat)); } catch { return null; }
+  const stride = width * channels;
+  if (inflated.length < (stride + 1) * height) return null;
+  const pixels = Buffer.alloc(stride * height);
+  let src = 0;
+  for (let y = 0; y < height; y++) {
+    const filter = inflated[src++];
+    const row = y * stride;
+    const prev = (y - 1) * stride;
+    for (let x = 0; x < stride; x++) {
+      const raw = inflated[src++];
+      const left = x >= channels ? pixels[row + x - channels] : 0;
+      const up = y > 0 ? pixels[prev + x] : 0;
+      const upLeft = y > 0 && x >= channels ? pixels[prev + x - channels] : 0;
+      let val = raw;
+      if (filter === 1) val = (raw + left) & 255;
+      else if (filter === 2) val = (raw + up) & 255;
+      else if (filter === 3) val = (raw + ((left + up) >> 1)) & 255;
+      else if (filter === 4) val = (raw + paeth(left, up, upLeft)) & 255;
+      else if (filter !== 0) return null;
+      pixels[row + x] = val;
+    }
+  }
+  return { width, height, channels, pixels };
+}
+
+/* A blank page is one flat colour. Dark or simple title screens still have text, art, or UI. */
+function isFlatColourShot(buf) {
+  const img = decodePngPixels(buf);
+  if (!img) return false;
+  const { width, height, channels, pixels } = img;
+  const total = width * height;
+  const r0 = pixels[0];
+  const g0 = channels === 1 ? pixels[0] : pixels[1];
+  const b0 = channels === 1 ? pixels[0] : pixels[2];
+  let different = 0;
+  const limit = 8;
+  for (let i = 0; i < total; i++) {
+    const o = i * channels;
+    const r = pixels[o];
+    const g = channels === 1 ? r : pixels[o + 1];
+    const b = channels === 1 ? r : pixels[o + 2];
+    if (Math.abs(r - r0) > 12 || Math.abs(g - g0) > 12 || Math.abs(b - b0) > 12) {
+      different++;
+      if (different > limit) return false;
+    }
+  }
+  return true;
+}
+
 async function launchBrowser(pw) {
   const chromium = pw.chromium;
   // Prefer Chromium's own GL path. Forcing SwiftShader hangs screenshots on some games
@@ -447,6 +540,7 @@ async function captureViewport(browser, target, vp, opts, base) {
     else if (size.width !== want.width || size.height !== want.height) {
       shotNotes.push(path + ' is ' + size.width + 'x' + size.height + ', expected ' + want.width + 'x' + want.height);
     } else if (buf.length < 2000) shotNotes.push(path + ' is too small to be a real frame (' + buf.length + ' bytes)');
+    else if (isFlatColourShot(buf)) shotNotes.push(path + ' is a single flat colour, not a real frame');
   }
   return { vp, shots, bag, shotNotes };
 }

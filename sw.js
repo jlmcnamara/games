@@ -1,9 +1,11 @@
-/* McNamara Arcade: network-first offline worker (v4).
+/* McNamara Arcade: network-first offline worker (v5).
    Nothing here lists games by hand. The game list comes from games.json,
    so adding or changing a game never means editing this file.
    A game counts as saved only when every file it needs is in the cache,
-   including extra scripts, styles, and engine files beside index.html. */
-const CACHE_NAME = 'mcnamara-arcade-v4';
+   including extra scripts, styles, and engine files beside index.html.
+   An unfinished update keeps the previous cache and serves from it, so a
+   working offline arcade does not lose games if the update is interrupted. */
+const CACHE_NAME = 'mcnamara-arcade-v5';
 
 /* First-visit background warming skips huge engine files so a phone does not
    pull tens of megabytes until someone taps Save for offline or opens the game. */
@@ -17,6 +19,23 @@ const CORE_ASSETS = [
   './icon-192.png',
   './icon-512.png'
 ];
+
+/* Launcher shell plus the games this release changed. Refresh these after an update. */
+const UPDATE_ASSETS = [
+  './',
+  './index.html',
+  './games.json',
+  './manifest.json',
+  './mcginley-three-way/',
+  './mcginley-three-way/index.html',
+  './palm-springs/',
+  './palm-springs/index.html',
+  './tunnel-to-china/',
+  './tunnel-to-china/index.html'
+];
+
+let migrationTask = null;
+let lastMigrationAttempt = 0;
 
 function resolveScopedUrl(relativePath) {
   return new URL(relativePath, self.registration.scope).href;
@@ -54,39 +73,53 @@ function dirOf(gamePath) {
   return slash === -1 ? './' : './' + clean.slice(0, slash + 1);
 }
 
-function scopedPath(url) {
+async function oldCacheNames() {
+  return (await caches.keys()).filter((key) => key !== CACHE_NAME);
+}
+
+async function putSafe(cache, request, response) {
   try {
-    const scopePath = new URL(self.registration.scope).pathname;
-    let path = new URL(url, self.registration.scope).pathname;
-    if (path.startsWith(scopePath)) path = path.slice(scopePath.length);
-    return path.replace(/^\//, '');
+    await cache.put(request, response);
+    return true;
   } catch (_) {
-    return '';
+    return false;
   }
 }
 
-/* Files this release changed, plus the launcher shell. Never copy these from an older cache. */
-function mustRefreshOnUpdate(url) {
-  const path = scopedPath(url);
-  if (!path || path === 'index.html' || path === 'games.json' || path === 'manifest.json' || path === 'sw.js') return true;
-  return path === 'mcginley-three-way' || path.startsWith('mcginley-three-way/')
-    || path === 'palm-springs' || path.startsWith('palm-springs/')
-    || path === 'tunnel-to-china' || path.startsWith('tunnel-to-china/');
+/* Current cache first, then any cache left from an unfinished update. */
+async function matchSaved(request) {
+  const cache = await caches.open(CACHE_NAME);
+  const current = await cache.match(request, { ignoreSearch: true });
+  if (current) return current;
+  for (const key of await oldCacheNames()) {
+    const oldCache = await caches.open(key);
+    const hit = await oldCache.match(request, { ignoreSearch: true });
+    if (hit) return hit;
+  }
+  return null;
 }
 
-async function adoptUnchangedFromOldCaches(newCache) {
-  const keys = await caches.keys();
-  for (const key of keys) {
-    if (key === CACHE_NAME) continue;
+async function copyOldCaches(newCache) {
+  for (const key of await oldCacheNames()) {
     const oldCache = await caches.open(key);
-    const requests = await oldCache.keys();
-    for (const request of requests) {
-      if (mustRefreshOnUpdate(request.url)) continue;
+    for (const request of await oldCache.keys()) {
       if (await newCache.match(request)) continue;
       const response = await oldCache.match(request);
-      if (response) await newCache.put(request, response);
+      if (!response) continue;
+      if (!await putSafe(newCache, request, response.clone())) return false;
     }
   }
+  return true;
+}
+
+async function newCacheHasOldEntries(newCache) {
+  for (const key of await oldCacheNames()) {
+    const oldCache = await caches.open(key);
+    for (const request of await oldCache.keys()) {
+      if (!await newCache.match(request)) return false;
+    }
+  }
+  return true;
 }
 
 async function recacheFresh(cache, relativePath) {
@@ -94,11 +127,40 @@ async function recacheFresh(cache, relativePath) {
     const url = resolveScopedUrl(relativePath);
     const response = await fetch(url, { cache: 'no-cache' });
     if (response && response.ok) {
-      await cache.put(url, response.clone());
-      return true;
+      return await putSafe(cache, url, response.clone());
     }
   } catch (_) {}
   return false;
+}
+
+async function refreshUpdatedFiles(cache) {
+  const results = await Promise.all(UPDATE_ASSETS.map((asset) => recacheFresh(cache, asset)));
+  return results.every(Boolean);
+}
+
+/* Copy what the device already saved, refresh this release, and delete the
+   old cache only when the new one can stand on its own. */
+async function finishMigration() {
+  const oldKeys = await oldCacheNames();
+  if (!oldKeys.length) return true;
+  const cache = await caches.open(CACHE_NAME);
+  const copied = await copyOldCaches(cache);
+  const refreshed = await refreshUpdatedFiles(cache);
+  if (copied && refreshed && await newCacheHasOldEntries(cache)) {
+    await Promise.all((await oldCacheNames()).map((key) => caches.delete(key)));
+    return true;
+  }
+  return false;
+}
+
+function ensureMigration(force) {
+  if (migrationTask) return migrationTask;
+  if (!force && Date.now() - lastMigrationAttempt < 5000) return Promise.resolve(false);
+  lastMigrationAttempt = Date.now();
+  migrationTask = finishMigration().catch(() => false).finally(() => {
+    migrationTask = null;
+  });
+  return migrationTask;
 }
 
 async function cacheAssetSafely(cache, relativePath, options) {
@@ -128,7 +190,7 @@ async function cacheAssetSafely(cache, relativePath, options) {
 async function readTextAsset(cache, relativePath) {
   const url = resolveScopedUrl(relativePath);
   try {
-    const cached = await cache.match(url);
+    const cached = await matchSaved(url);
     if (cached) return await cached.clone().text();
   } catch (_) {}
   try {
@@ -231,7 +293,7 @@ async function readCatalog() {
     }
   } catch (_) {}
   try {
-    const cached = await cache.match(url);
+    const cached = await matchSaved(url);
     if (cached) return await cached.json();
   } catch (_) {}
   return { games: [] };
@@ -312,24 +374,9 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
-    const cache = await caches.open(CACHE_NAME);
-    // Keep unchanged files the device already saved, including a large engine such as Godot's wasm.
-    await adoptUnchangedFromOldCaches(cache);
-    const keys = await caches.keys();
-    await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
-    // Refresh the launcher and the games this release changed, even when they are large.
-    await Promise.allSettled([
-      './',
-      './index.html',
-      './games.json',
-      './manifest.json',
-      './mcginley-three-way/',
-      './mcginley-three-way/index.html',
-      './palm-springs/',
-      './palm-springs/index.html',
-      './tunnel-to-china/',
-      './tunnel-to-china/index.html'
-    ].map((asset) => recacheFresh(cache, asset)));
+    try {
+      await ensureMigration(true);
+    } catch (_) {}
     await self.clients.claim();
     // Warm small game files in the background. Huge engine files wait for Save or a visit.
     warmGameCache(3, null, { maxBytes: BACKGROUND_MAX_BYTES }).catch(() => {});
@@ -343,7 +390,8 @@ self.addEventListener('message', (event) => {
     if (source && typeof source.postMessage === 'function') source.postMessage(msg);
   };
   event.waitUntil(
-    warmGameCache(4, (done, cached, total) => post({ type: 'CACHE_ALL_GAMES_PROGRESS', done, cached, total }))
+    ensureMigration(true)
+      .then(() => warmGameCache(4, (done, cached, total) => post({ type: 'CACHE_ALL_GAMES_PROGRESS', done, cached, total })))
       .then(({ cached, total }) => post({ type: 'CACHE_ALL_GAMES_DONE', cached, total }))
   );
 });
@@ -359,6 +407,7 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith((async () => {
     const cache = await caches.open(CACHE_NAME);
+    if ((await oldCacheNames()).length) event.waitUntil(ensureMigration());
     try {
       const networkResponse = await fetch(request);
       if (networkResponse && networkResponse.ok && networkResponse.type !== 'opaque') {
@@ -366,20 +415,20 @@ self.addEventListener('fetch', (event) => {
       }
       return networkResponse;
     } catch (_) {
-      const cached = await cache.match(request, { ignoreSearch: true });
+      const cached = await matchSaved(request);
       if (cached) return cached;
 
       // A folder address like ./whistler/ falls back to ./whistler/index.html
       if (requestUrl.pathname.endsWith('/')) {
         const indexUrl = new URL('index.html', requestUrl.href).href;
-        const dirIndexCached = await cache.match(indexUrl, { ignoreSearch: true });
+        const dirIndexCached = await matchSaved(indexUrl);
         if (dirIndexCached) return dirIndexCached;
       }
 
       if (request.mode === 'navigate') {
         const shell =
-          (await cache.match(resolveScopedUrl('./index.html'))) ||
-          (await cache.match(resolveScopedUrl('./')));
+          (await matchSaved(resolveScopedUrl('./index.html'))) ||
+          (await matchSaved(resolveScopedUrl('./')));
         if (shell) return shell;
       }
 

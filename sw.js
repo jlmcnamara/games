@@ -1,9 +1,9 @@
-/* McNamara Arcade: network-first offline worker (v3).
+/* McNamara Arcade: network-first offline worker (v4).
    Nothing here lists games by hand. The game list comes from games.json,
    so adding or changing a game never means editing this file.
    A game counts as saved only when every file it needs is in the cache,
    including extra scripts, styles, and engine files beside index.html. */
-const CACHE_NAME = 'mcnamara-arcade-v3';
+const CACHE_NAME = 'mcnamara-arcade-v4';
 
 /* First-visit background warming skips huge engine files so a phone does not
    pull tens of megabytes until someone taps Save for offline or opens the game. */
@@ -52,6 +52,53 @@ function dirOf(gamePath) {
   const clean = gamePath.replace(/^\.\//, '');
   const slash = clean.lastIndexOf('/');
   return slash === -1 ? './' : './' + clean.slice(0, slash + 1);
+}
+
+function scopedPath(url) {
+  try {
+    const scopePath = new URL(self.registration.scope).pathname;
+    let path = new URL(url, self.registration.scope).pathname;
+    if (path.startsWith(scopePath)) path = path.slice(scopePath.length);
+    return path.replace(/^\//, '');
+  } catch (_) {
+    return '';
+  }
+}
+
+/* Files this release changed, plus the launcher shell. Never copy these from an older cache. */
+function mustRefreshOnUpdate(url) {
+  const path = scopedPath(url);
+  if (!path || path === 'index.html' || path === 'games.json' || path === 'manifest.json' || path === 'sw.js') return true;
+  return path === 'mcginley-three-way' || path.startsWith('mcginley-three-way/')
+    || path === 'palm-springs' || path.startsWith('palm-springs/')
+    || path === 'tunnel-to-china' || path.startsWith('tunnel-to-china/');
+}
+
+async function adoptUnchangedFromOldCaches(newCache) {
+  const keys = await caches.keys();
+  for (const key of keys) {
+    if (key === CACHE_NAME) continue;
+    const oldCache = await caches.open(key);
+    const requests = await oldCache.keys();
+    for (const request of requests) {
+      if (mustRefreshOnUpdate(request.url)) continue;
+      if (await newCache.match(request)) continue;
+      const response = await oldCache.match(request);
+      if (response) await newCache.put(request, response);
+    }
+  }
+}
+
+async function recacheFresh(cache, relativePath) {
+  try {
+    const url = resolveScopedUrl(relativePath);
+    const response = await fetch(url, { cache: 'no-cache' });
+    if (response && response.ok) {
+      await cache.put(url, response.clone());
+      return true;
+    }
+  } catch (_) {}
+  return false;
 }
 
 async function cacheAssetSafely(cache, relativePath, options) {
@@ -265,8 +312,24 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    // Keep unchanged files the device already saved, including a large engine such as Godot's wasm.
+    await adoptUnchangedFromOldCaches(cache);
     const keys = await caches.keys();
     await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
+    // Refresh the launcher and the games this release changed, even when they are large.
+    await Promise.allSettled([
+      './',
+      './index.html',
+      './games.json',
+      './manifest.json',
+      './mcginley-three-way/',
+      './mcginley-three-way/index.html',
+      './palm-springs/',
+      './palm-springs/index.html',
+      './tunnel-to-china/',
+      './tunnel-to-china/index.html'
+    ].map((asset) => recacheFresh(cache, asset)));
     await self.clients.claim();
     // Warm small game files in the background. Huge engine files wait for Save or a visit.
     warmGameCache(3, null, { maxBytes: BACKGROUND_MAX_BYTES }).catch(() => {});

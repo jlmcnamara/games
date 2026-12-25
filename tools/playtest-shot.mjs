@@ -7,6 +7,7 @@
 //
 // Viewports: desktop 1280x720, 1080p TV 1920x1080, phone 412x915 (touch, DPR 2).
 // Exits 1 on console.error, uncaught page errors, or HTTP >= 400 unless --allow-errors.
+// A screenshot-tool failure is reported as a screenshot error, not as a game page error.
 // A few known harmless console messages are listed in ALLOWED_ERRORS with a reason.
 // Needs Playwright:  npm install -D playwright && npx playwright install chromium
 // Or set PLAYWRIGHT_PATH to a Playwright package folder.
@@ -356,7 +357,7 @@ function attachCollectors(page, bag) {
   });
 }
 
-async function capturePng(page, path) {
+async function capturePng(page, context, path) {
   let last;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -367,10 +368,20 @@ async function capturePng(page, path) {
       await new Promise((r) => setTimeout(r, 400 * attempt));
     }
   }
+  // Headless Chrome on a busy runner sometimes refuses Playwright's screenshot.
+  // A direct DevTools capture still writes the same PNG when the page is alive.
+  try {
+    const client = await context.newCDPSession(page);
+    const { data } = await client.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+    writeFileSync(path, Buffer.from(data, 'base64'));
+    return;
+  } catch (e) {
+    last = e;
+  }
   throw last;
 }
 
-async function captureViewport(browser, target, vp, opts, base) {
+async function captureViewportOnce(browser, target, vp, opts, base) {
   const context = await browser.newContext({
     viewport: { width: vp.width, height: vp.height },
     deviceScaleFactor: vp.deviceScaleFactor,
@@ -379,7 +390,7 @@ async function captureViewport(browser, target, vp, opts, base) {
     serviceWorkers: 'block'
   });
   const page = await context.newPage();
-  const bag = { consoleErrors: [], pageErrors: [], httpErrors: [] };
+  const bag = { consoleErrors: [], pageErrors: [], httpErrors: [], shotErrors: [] };
   attachCollectors(page, bag);
   const url = base + '/' + target.page;
   const shots = [];
@@ -390,8 +401,12 @@ async function captureViewport(browser, target, vp, opts, base) {
     const dir = join(opts.out, target.slug);
     mkdirSync(dir, { recursive: true });
     const titlePath = join(dir, vp.id + '.png');
-    await capturePng(page, titlePath);
-    shots.push(titlePath);
+    try {
+      await capturePng(page, context, titlePath);
+      shots.push(titlePath);
+    } catch (e) {
+      bag.shotErrors.push(e && e.message ? e.message : String(e));
+    }
 
     if (opts.clickPlay) {
       const clicked = await clickPlay(page, vp);
@@ -399,14 +414,28 @@ async function captureViewport(browser, target, vp, opts, base) {
       else {
         if (opts.wait) await new Promise((r) => setTimeout(r, opts.wait));
         const playPath = join(dir, vp.id + '-play.png');
-        await capturePng(page, playPath);
-        shots.push(playPath);
+        try {
+          await capturePng(page, context, playPath);
+          shots.push(playPath);
+        } catch (e) {
+          bag.shotErrors.push(e && e.message ? e.message : String(e));
+        }
       }
     }
   } catch (e) {
     bag.pageErrors.push(e && e.message ? e.message : String(e));
   }
   await context.close();
+  return { bag, shots };
+}
+
+async function captureViewport(browser, target, vp, opts, base) {
+  let result = await captureViewportOnce(browser, target, vp, opts, base);
+  const shotFailed = (result.bag.shotErrors && result.bag.shotErrors.length) || result.shots.length === 0;
+  if (shotFailed) {
+    result = await captureViewportOnce(browser, target, vp, opts, base);
+  }
+  const { bag, shots } = result;
 
   const shotNotes = [];
   for (const path of shots) {
@@ -428,6 +457,7 @@ function reportTarget(target, results) {
   for (const r of results) {
     for (const shot of r.shots) console.log('  shot  ' + r.vp.id + '  ' + shot);
     for (const n of r.shotNotes) errors.push(target.slug + ' ' + r.vp.id + ': ' + n);
+    for (const m of r.bag.shotErrors || []) errors.push(target.slug + ' ' + r.vp.id + ': screenshot: ' + m);
     for (const m of r.bag.consoleErrors) {
       if (isAllowedError(target.slug, m)) {
         console.log('  allow  ' + r.vp.id + '  ' + m.split('\n')[0]);

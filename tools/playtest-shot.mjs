@@ -450,7 +450,7 @@ function attachCollectors(page, bag) {
   });
 }
 
-async function capturePng(page, context, path) {
+async function capturePng(page, context, path, vp) {
   let last;
   for (let attempt = 1; attempt <= 3; attempt++) {
     try {
@@ -462,10 +462,21 @@ async function capturePng(page, context, path) {
     }
   }
   // Headless Chrome on a busy runner sometimes refuses Playwright's screenshot.
-  // A direct DevTools capture still writes the same PNG when the page is alive.
+  // A direct DevTools capture still writes a real frame when the page is alive.
+  // Ask for the same device-pixel size Playwright uses, so a phone shot stays 2x.
   try {
     const client = await context.newCDPSession(page);
-    const { data } = await client.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+    const params = { format: 'png', fromSurface: true };
+    if (vp) {
+      params.clip = {
+        x: 0,
+        y: 0,
+        width: vp.width,
+        height: vp.height,
+        scale: vp.deviceScaleFactor || 1
+      };
+    }
+    const { data } = await client.send('Page.captureScreenshot', params);
     writeFileSync(path, Buffer.from(data, 'base64'));
     return;
   } catch (e) {
@@ -495,7 +506,7 @@ async function captureViewportOnce(browser, target, vp, opts, base) {
     mkdirSync(dir, { recursive: true });
     const titlePath = join(dir, vp.id + '.png');
     try {
-      await capturePng(page, context, titlePath);
+      await capturePng(page, context, titlePath, vp);
       shots.push(titlePath);
     } catch (e) {
       bag.shotErrors.push(e && e.message ? e.message : String(e));
@@ -508,7 +519,7 @@ async function captureViewportOnce(browser, target, vp, opts, base) {
         if (opts.wait) await new Promise((r) => setTimeout(r, opts.wait));
         const playPath = join(dir, vp.id + '-play.png');
         try {
-          await capturePng(page, context, playPath);
+          await capturePng(page, context, playPath, vp);
           shots.push(playPath);
         } catch (e) {
           bag.shotErrors.push(e && e.message ? e.message : String(e));
@@ -536,8 +547,10 @@ async function captureViewport(browser, target, vp, opts, base) {
     const buf = readFileSync(path);
     const size = pngSize(buf);
     const want = expectedShotSize(vp);
+    const cssSized = size && size.width === vp.width && size.height === vp.height;
+    const deviceSized = size && size.width === want.width && size.height === want.height;
     if (!size) shotNotes.push(path + ' is not a PNG');
-    else if (size.width !== want.width || size.height !== want.height) {
+    else if (!cssSized && !deviceSized) {
       shotNotes.push(path + ' is ' + size.width + 'x' + size.height + ', expected ' + want.width + 'x' + want.height);
     } else if (buf.length < 2000) shotNotes.push(path + ' is too small to be a real frame (' + buf.length + ' bytes)');
     else if (isFlatColourShot(buf)) shotNotes.push(path + ' is a single flat colour, not a real frame');

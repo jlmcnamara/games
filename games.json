@@ -1224,6 +1224,30 @@
       "backdrop": "posters/cabin-chaos-wide.webp",
       "tint": "#1b283b",
       "accent": "#f3c03b"
+    },
+    {
+      "slug": "yvr-arrivals",
+      "title": "YVR Arrivals",
+      "shelf": "kids",
+      "kind": "3D airport race",
+      "players": [
+        1,
+        2
+      ],
+      "play": "1 or 2 players, tap a side to hop",
+      "controls": [
+        "touch",
+        "gamepad",
+        "keyboard",
+        "remote",
+        "mouse"
+      ],
+      "tagline": "Race your brother through Vancouver airport, from the plane door past waterfalls, people movers and customs, to a hug from Grandma and Grandpa.",
+      "updated": "2026-12-25",
+      "poster": "posters/yvr-arrivals.webp",
+      "backdrop": "posters/yvr-arrivals-wide.webp",
+      "tint": "#1f3a4a",
+      "accent": "#f2b544"
     }
   ]
 }

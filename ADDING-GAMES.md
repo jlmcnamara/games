@@ -32,6 +32,8 @@ The launcher (`index.html`) and the offline worker (`sw.js`) read every game fro
 5. Optional playtest shots: `node tools/playtest-shot.mjs snow-fort --click-play --out /tmp/playtest-snow-fort`. That captures desktop, 1080p TV, and phone frames and fails on console or page errors. See the header of `tools/playtest-shot.mjs` for flags. Needs Playwright.
 6. Push to `main`. The launcher and the offline list pick it up on the next load.
 
+If the game needs files beside `index.html` (scripts, styles, a `.wasm` engine), keep them in the same folder and point at them with relative paths. Save for offline stores those files too, and counts the game as saved only when every needed file is on the device.
+
 ## The fields
 
 | Field | Needed | What it does |

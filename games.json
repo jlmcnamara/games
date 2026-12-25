@@ -294,7 +294,7 @@
     },
     {
       "slug": "dragons-lair-26",
-      "title": "Dragon’s Lair ’26",
+      "title": "Dragon\u2019s Lair \u201926",
       "shelf": "adventure",
       "kind": "Cinematic action",
       "players": [
@@ -357,7 +357,7 @@
     },
     {
       "slug": "wheres-my-gate",
-      "title": "Where’s My Gate?",
+      "title": "Where\u2019s My Gate?",
       "shelf": "adventure",
       "kind": "Airport comedy",
       "players": [
@@ -420,7 +420,7 @@
     },
     {
       "slug": "teed-off",
-      "title": "Tee’d Off",
+      "title": "Tee\u2019d Off",
       "shelf": "party",
       "kind": "Graphic tee brawler",
       "players": [
@@ -462,7 +462,7 @@
     },
     {
       "slug": "side-door-1990",
-      "title": "Side Door ’90",
+      "title": "Side Door \u201990",
       "shelf": "party",
       "kind": "Rhythm game",
       "players": [
@@ -504,7 +504,7 @@
     },
     {
       "slug": "tagesgaehn",
-      "title": "Tagesgähn",
+      "title": "Tagesg\u00e4hn",
       "shelf": "party",
       "kind": "3D couch comedy",
       "players": [
@@ -630,7 +630,7 @@
     },
     {
       "slug": "quinns-arcade",
-      "title": "Quinn’s Arcade",
+      "title": "Quinn\u2019s Arcade",
       "shelf": "kids",
       "kind": "Robots and circuits",
       "players": [
@@ -686,7 +686,7 @@
         "remote",
         "touch"
       ],
-      "tagline": "Made from Quinn’s crayon drawing. Draw the wave ahead of the surfer, then hop and spin to the beach.",
+      "tagline": "Made from Quinn\u2019s crayon drawing. Draw the wave ahead of the surfer, then hop and spin to the beach.",
       "poster": "posters/square-wave.webp",
       "backdrop": "posters/square-wave-wide.webp",
       "tint": "#2d2a1f",
@@ -1205,12 +1205,12 @@
       "slug": "cabin-chaos",
       "title": "Cabin Chaos",
       "shelf": "kids",
-      "kind": "3D airplane comedy",
+      "kind": "2D storybook airplane comedy",
       "players": [
         1,
         1
       ],
-      "play": "1 player, squeeze the aisle",
+      "play": "1 player, teddy chase & champagne run",
       "controls": [
         "touch",
         "gamepad",
@@ -1218,12 +1218,12 @@
         "remote",
         "mouse"
       ],
-      "tagline": "Board Flight 555 from LAX to YVR, dodge bag-stuffers and turbulence, grab champagne and bow to a Canada goose.",
+      "tagline": "Chase a teddy through First Class, then grab free champagnes and race to the lavatory before touchdown at YVR.",
       "updated": "2026-12-25",
       "poster": "posters/cabin-chaos.webp",
       "backdrop": "posters/cabin-chaos-wide.webp",
-      "tint": "#1b283b",
-      "accent": "#f3c03b"
+      "tint": "#1e2c47",
+      "accent": "#e2b857"
     },
     {
       "slug": "yvr-arrivals",

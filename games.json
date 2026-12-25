@@ -30,9 +30,18 @@
       "title": "Space Hoops Arcade",
       "shelf": "sports",
       "kind": "3D basketball shootout",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player against the clock",
-      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
       "tagline": "Sink shots in a space station cargo bay and chain three perfect baskets to light up the court for double points.",
       "updated": "2026-12-16",
       "poster": "posters/space-hoops.webp",
@@ -45,9 +54,18 @@
       "title": "Enforcer '26",
       "shelf": "sports",
       "kind": "3D arcade hockey",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 player vs computer or 2 players on one screen",
-      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
       "tagline": "Skate, pass and shoot in 4v4 arcade hockey with 12 teams, instant replays, shootouts and drop-the-gloves brawls.",
       "updated": "2026-12-17",
       "poster": "posters/enforcer-26.webp",
@@ -1182,6 +1200,30 @@
       "tint": "#32222f",
       "accent": "#f4b982",
       "hidden": true
+    },
+    {
+      "slug": "cabin-chaos",
+      "title": "Cabin Chaos",
+      "shelf": "kids",
+      "kind": "3D airplane comedy",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player, squeeze the aisle",
+      "controls": [
+        "touch",
+        "gamepad",
+        "keyboard",
+        "remote",
+        "mouse"
+      ],
+      "tagline": "Board Flight 555 from LAX to YVR, dodge bag-stuffers and turbulence, grab champagne and bow to a Canada goose.",
+      "updated": "2026-12-24",
+      "poster": "posters/cabin-chaos.webp",
+      "backdrop": "posters/cabin-chaos-wide.webp",
+      "tint": "#1b283b",
+      "accent": "#f3c03b"
     }
   ]
 }

@@ -1166,6 +1166,7 @@
       "play": "1 player vs computer",
       "controls": [
         "gamepad",
+        "touch",
         "keyboard",
         "mouse"
       ],

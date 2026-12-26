@@ -160,7 +160,13 @@ canvas{filter:grayscale(1)}
  #app{display:grid;grid-template-columns:minmax(0,1fr) 260px;grid-template-rows:45px minmax(0,1fr) 58px}#bar{grid-column:1/3;grid-row:1}#playArea{grid-column:1;grid-row:2/4;display:block;padding:4px 8px 8px}#stage{height:100%}#touchDock{grid-column:2;grid-row:2;height:auto;min-height:0;border-top:0;border-left:1px solid #aaa;padding:12px;align-content:center}#foot{grid-column:2;grid-row:3;padding:4px 6px;min-height:58px}#tools{grid-template-columns:1fr 44px 44px 64px;gap:4px}#bControls{font-size:11px}.tb{min-width:0;padding:0 5px}#pauseLbl{font-size:10px}.dock-idle{display:block}.dock-idle button{margin-top:12px}.dock-actions{grid-template-columns:1fr}.dock-actions button{min-height:42px}.dock-actions button span{display:inline}.dock-actions.lot{grid-template-columns:1fr}.dock-head strong{font-size:15px}.dock-meta{white-space:normal;margin:6px 0}.controls-open #details{left:auto;right:8px;bottom:8px;width:300px;max-height:calc(100dvh - 16px);height:auto;border-radius:16px}
 }
 @media(max-width:850px) and (max-height:600px) and (orientation:portrait){#touchDock{height:116px;flex-basis:116px}.dock-idle strong{font-size:15px}.dock-idle p{font-size:11px}.dock-actions button{min-height:44px}.dock-head{height:30px}.dock-head button{height:30px;min-height:30px}.dock-meta{margin-bottom:4px}}
-
+/* Wide phone held sideways (Pixel 8 Pro and up): the shift card fits one screen, so START is never below the fold. */
+@media(min-width:851px) and (max-height:500px) and (orientation:landscape){
+ #vTitle{padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px))}#vTitle .title-card{max-height:100%;grid-template-columns:minmax(0,1.62fr) minmax(0,1fr)}
+ .intro-copy{display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:9px 16px;padding:14px 22px}.intro-copy>*{grid-column:1/-1}.intro-copy h1{grid-column:1;font-size:clamp(32px,10.6dvh,46px)}.intro-copy h1+p{grid-column:2;align-self:center;line-height:1.5}.intro-copy>.rule,.intro-note{display:none}
+ .sheet{padding:8px}.intro-copy>#shiftDesc{font-size:11.5px;line-height:1.45}.title-actions{grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:16px}.title-actions .text-button{max-width:158px;min-height:44px;text-align:left}
+ .intro-art{min-height:0}.art-caption{bottom:10px;left:10px;right:10px;padding:8px 10px;font-size:9px}
+}
 </style>
 
 <div id="app">

@@ -4,6 +4,21 @@
 		<meta charset="utf-8">
 		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
 		<title>Skyguard Vanguard: Operation LAX</title>
+		<script>
+// Cap the pixel ratio. Godot reads window.devicePixelRatio every time it sizes its
+// canvas and framebuffers, so this has to run before index.js. A Pixel 8 Pro reports
+// 3, which is four times the pixels (and GPU memory) of 1.5.
+(function () {
+	const native = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+	const initial = window.devicePixelRatio || 1;
+	const phone = window.matchMedia('(pointer: coarse)').matches || Math.min(screen.width, screen.height) <= 600;
+	const cap = phone ? 1.5 : 2;
+	Object.defineProperty(window, 'devicePixelRatio', {
+		configurable: true,
+		get: () => Math.min(native && native.get ? native.get.call(window) : initial, cap),
+	});
+}());
+		</script>
 		<style>
 html, body, #canvas {
 	margin: 0;
@@ -18,8 +33,11 @@ body {
 	touch-action: none;
 }
 
+/* Godot rounds the canvas down to whole pixels, which can leave a 1px gap at 1.5x. */
 #canvas {
 	display: block;
+	min-width: 100%;
+	min-height: 100%;
 }
 
 #canvas:focus {
@@ -89,6 +107,182 @@ body {
 	text-align: center;
 	z-index: 1;
 }
+
+/* Touch controls. --u is one unit of the game's own 1280x720 layout. */
+#touch {
+	--u: min(0.078125vw, 0.138889vh);
+	position: fixed;
+	inset: 0;
+	z-index: 5;
+	display: none;
+	pointer-events: none;
+	touch-action: none;
+	user-select: none;
+	-webkit-user-select: none;
+	-webkit-touch-callout: none;
+	-webkit-tap-highlight-color: transparent;
+	font: 700 13px/1 system-ui, sans-serif;
+	letter-spacing: 0.05em;
+}
+
+#touch.enabled.menu, #touch.enabled.flight {
+	display: block;
+}
+
+#touch.menu .flight-only, #touch.off .flight-only, #touch.off #tc-start {
+	display: none;
+}
+
+#touch button {
+	position: absolute;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	margin: 0;
+	padding: 0;
+	border: 2px solid rgba(92, 214, 250, 0.75);
+	border-radius: 50%;
+	background: rgba(8, 24, 44, 0.5);
+	color: #eafaff;
+	font: inherit;
+	letter-spacing: inherit;
+	pointer-events: auto;
+	touch-action: none;
+}
+
+/* Bigger hit area than the drawn button, so a near miss still counts. */
+#touch button::before {
+	content: "";
+	position: absolute;
+	inset: -8px;
+	border-radius: inherit;
+}
+
+#touch button.on {
+	background: rgba(92, 214, 250, 0.55);
+}
+
+#tc-zone {
+	position: absolute;
+	left: 0;
+	bottom: 0;
+	width: min(44vw, 400px);
+	height: min(62vh, 340px);
+	pointer-events: auto;
+	touch-action: none;
+}
+
+#tc-base {
+	position: absolute;
+	left: calc(26px + env(safe-area-inset-left));
+	bottom: calc(30px + env(safe-area-inset-bottom));
+	width: 116px;
+	height: 116px;
+	box-sizing: border-box;
+	border: 2px solid rgba(92, 214, 250, 0.6);
+	border-radius: 50%;
+	background: rgba(8, 24, 44, 0.32);
+	pointer-events: none;
+}
+
+#tc-knob {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 52px;
+	height: 52px;
+	margin: -26px;
+	border-radius: 50%;
+	background: rgba(92, 214, 250, 0.6);
+}
+
+/* Swallows taps that land between the buttons, so they do not steer the aircraft. */
+#tc-pads {
+	position: absolute;
+	right: env(safe-area-inset-right);
+	bottom: env(safe-area-inset-bottom);
+	width: 226px;
+	height: 214px;
+	pointer-events: auto;
+	touch-action: none;
+}
+
+#touch #tc-fire {
+	right: 20px;
+	bottom: 26px;
+	width: 88px;
+	height: 88px;
+	border-color: rgba(250, 210, 90, 0.95);
+	background: rgba(150, 62, 20, 0.6);
+	font-size: 16px;
+}
+
+#touch #tc-fire.on {
+	background: rgba(250, 150, 60, 0.85);
+}
+
+#touch #tc-boost {
+	right: 124px;
+	bottom: 20px;
+	width: 68px;
+	height: 68px;
+}
+
+#touch #tc-roll {
+	right: 112px;
+	bottom: 102px;
+	width: 64px;
+	height: 64px;
+}
+
+#touch #tc-swarm {
+	right: 24px;
+	bottom: 130px;
+	width: 70px;
+	height: 70px;
+}
+
+#touch .pill {
+	height: 40px;
+	min-width: 60px;
+	padding: 0 12px;
+	border-radius: 10px;
+	font-size: 12px;
+}
+
+#touch.menu #tc-start {
+	right: calc(28 * var(--u) + env(safe-area-inset-right));
+	bottom: calc(172 * var(--u) + 8px);
+	width: 137px;
+	height: 52px;
+	border-color: rgba(250, 210, 90, 0.95);
+	background: rgba(24, 104, 168, 0.92);
+	font-size: 17px;
+}
+
+#touch.flight #tc-start {
+	top: calc(72 * var(--u) + 8px);
+	right: calc(12px + env(safe-area-inset-right));
+}
+
+#touch #tc-lock {
+	top: calc(72 * var(--u) + 8px);
+	right: calc(96px + env(safe-area-inset-right));
+}
+
+#touch #tc-view {
+	top: calc(72 * var(--u) + 8px);
+	right: calc(172px + env(safe-area-inset-right));
+}
+
+#touch #tc-toggle {
+	top: 4px;
+	left: 50%;
+	height: 28px;
+	min-width: 56px;
+	font-size: 11px;
+	opacity: 0.85;
+}
 		</style>
 		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
@@ -109,7 +303,210 @@ body {
 			<div id="status-notice"></div>
 		</div>
 
+		<div id="touch" class="touch">
+			<div id="tc-zone" class="flight-only"><div id="tc-base"><div id="tc-knob"></div></div></div>
+			<div id="tc-pads" class="flight-only">
+				<button type="button" tabindex="-1" id="tc-swarm" data-key="KeyX">SWARM</button>
+				<button type="button" tabindex="-1" id="tc-roll" data-key="ShiftLeft">ROLL</button>
+				<button type="button" tabindex="-1" id="tc-boost" data-key="KeyR">BOOST</button>
+				<button type="button" tabindex="-1" id="tc-fire" data-key="Space">FIRE</button>
+			</div>
+			<button type="button" tabindex="-1" id="tc-view" class="pill flight-only" data-key="KeyN" aria-label="View, day or night">VIEW</button>
+			<button type="button" tabindex="-1" id="tc-lock" class="pill flight-only" data-key="KeyT" aria-label="Lock camera on target">LOCK</button>
+			<button type="button" tabindex="-1" id="tc-start" class="pill">START</button>
+			<button type="button" tabindex="-1" id="tc-toggle" class="pill" aria-label="Hide or show the touch controls">HIDE</button>
+		</div>
+
 		<script src="index.js"></script>
+		<script>
+// Touch controls. The game asks its host page for these through the bridge at the
+// bottom: a control list when a flight starts or resumes, 'null' on every menu. The
+// buttons send the same key events a keyboard does.
+(function () {
+	const KEYS = {
+		KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd', Space: ' ', KeyR: 'r', KeyX: 'x', KeyQ: 'q',
+		KeyE: 'e', ShiftLeft: 'Shift', KeyT: 't', KeyN: 'n', KeyP: 'p', Enter: 'Enter',
+	};
+	const RADIUS = 54;
+	// The game's full turn rates, in the units its look callback takes.
+	const YAW_RATE = 1.58 / 0.0045;
+	const PITCH_RATE = 1.48 / 0.0038;
+
+	const canvas = document.getElementById('canvas');
+	const touch = document.getElementById('touch');
+	const zone = document.getElementById('tc-zone');
+	const base = document.getElementById('tc-base');
+	const knob = document.getElementById('tc-knob');
+	const start = document.getElementById('tc-start');
+	const toggle = document.getElementById('tc-toggle');
+
+	const held = new Set();
+	const presses = new Map();
+	let stick = null;
+	let look = null;
+	let flying = false;
+
+	function setKey(code, down) {
+		if (held.has(code) === down) {
+			return;
+		}
+		if (down) {
+			held.add(code);
+		} else {
+			held.delete(code);
+		}
+		// Godot listens for keys on the canvas, not on window.
+		canvas.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', {
+			code, key: KEYS[code], bubbles: true, cancelable: true,
+		}));
+	}
+
+	function setAxis(value, negative, positive) {
+		const was = Number(held.has(positive)) - Number(held.has(negative));
+		const now = value * was > 0.4 || Math.abs(value) > 0.5 ? Math.sign(value) : 0;
+		setKey(negative, now < 0);
+		setKey(positive, now > 0);
+		return now;
+	}
+
+	function steer(time) {
+		if (!stick) {
+			return;
+		}
+		const dt = Math.min(0.5, Math.max(0, time - stick.time) / 1000);
+		stick.time = time;
+		// The dead zone and curve the game gives a controller stick.
+		const size = Math.hypot(stick.x, stick.y);
+		const gain = size > 0.12 ? Math.pow((size - 0.12) / 0.88, 1.45) / size : 0;
+		const x = stick.x * gain;
+		const y = stick.y * gain;
+		// A firm push holds the key, which banks the aircraft. The look callback makes up
+		// the difference, so the turn rate follows the thumb instead of jumping to full.
+		const keyX = setAxis(x, 'KeyA', 'KeyD');
+		const keyY = setAxis(y, 'KeyW', 'KeyS');
+		if (look) {
+			look((x - keyX) * YAW_RATE * dt, (y - keyY) * PITCH_RATE * dt);
+		}
+		requestAnimationFrame(steer);
+	}
+
+	function moveStick(event) {
+		const dx = (event.clientX - stick.left) / RADIUS;
+		const dy = (event.clientY - stick.top) / RADIUS;
+		const size = Math.max(1, Math.hypot(dx, dy));
+		stick.x = dx / size;
+		stick.y = dy / size;
+		knob.style.transform = `translate(${stick.x * RADIUS}px, ${stick.y * RADIUS}px)`;
+	}
+
+	function grabStick(event) {
+		// The stick centers under the thumb, kept far enough in to push it any way.
+		const box = zone.getBoundingClientRect();
+		const room = RADIUS * 0.7;
+		stick = {
+			id: event.pointerId,
+			left: Math.min(Math.max(event.clientX, box.left + room), box.right - room),
+			top: Math.min(Math.max(event.clientY, box.top + room), box.bottom - room),
+			x: 0,
+			y: 0,
+			time: performance.now(),
+		};
+		base.style.left = `${stick.left - box.left - base.offsetWidth / 2}px`;
+		base.style.bottom = `${box.bottom - stick.top - base.offsetHeight / 2}px`;
+		moveStick(event);
+		requestAnimationFrame(steer);
+	}
+
+	function dropStick() {
+		stick = null;
+		base.removeAttribute('style');
+		knob.removeAttribute('style');
+		['KeyW', 'KeyA', 'KeyS', 'KeyD'].forEach((code) => setKey(code, false));
+	}
+
+	function releaseAll() {
+		dropStick();
+		presses.forEach((press) => press.button.classList.remove('on'));
+		presses.clear();
+		Array.from(held).forEach((code) => setKey(code, false));
+	}
+
+	function keyFor(button) {
+		if (button === start) {
+			return flying ? 'KeyP' : 'Enter';
+		}
+		if (button.dataset.key === 'ShiftLeft' && stick && Math.abs(stick.x) > 0.2) {
+			return stick.x < 0 ? 'KeyQ' : 'KeyE'; // Roll the way the stick points.
+		}
+		return button.dataset.key;
+	}
+
+	touch.addEventListener('pointerdown', (event) => {
+		const button = event.target.closest('button');
+		if (button === toggle) {
+			releaseAll();
+			toggle.textContent = touch.classList.toggle('off') ? 'CONTROLS' : 'HIDE';
+			return;
+		}
+		event.target.setPointerCapture(event.pointerId);
+		if (button) {
+			const code = keyFor(button);
+			presses.set(event.pointerId, { button, code });
+			button.classList.add('on');
+			setKey(code, true);
+		} else if (event.target === zone && !stick) {
+			grabStick(event);
+		}
+	});
+	touch.addEventListener('pointermove', (event) => {
+		if (stick && stick.id === event.pointerId) {
+			moveStick(event);
+		}
+	});
+	function release(event) {
+		const press = presses.get(event.pointerId);
+		if (press) {
+			presses.delete(event.pointerId);
+			press.button.classList.remove('on');
+			setKey(press.code, false);
+		} else if (stick && stick.id === event.pointerId) {
+			dropStick();
+		}
+	}
+	touch.addEventListener('pointerup', release);
+	touch.addEventListener('pointercancel', release);
+
+	// Godot also follows every pointer on window, so a thumb on the stick would steer
+	// the aircraft toward it. Keep these events here, and keep focus on the canvas.
+	['pointerdown', 'pointermove', 'pointerup', 'mousedown', 'mousemove', 'mouseup'].forEach((type) => {
+		touch.addEventListener(type, (event) => event.stopPropagation());
+	});
+	['touchstart', 'mousedown', 'contextmenu'].forEach((type) => {
+		touch.addEventListener(type, (event) => event.preventDefault(), { passive: false });
+	});
+	window.addEventListener('blur', releaseAll);
+	document.addEventListener('visibilitychange', releaseAll);
+
+	if (window.matchMedia('(pointer: coarse)').matches && navigator.maxTouchPoints > 0) {
+		touch.classList.add('enabled');
+	} else {
+		// A laptop with a touchscreen gets them on its first touch.
+		window.addEventListener('touchstart', () => touch.classList.add('enabled'), { once: true, passive: true });
+	}
+
+	window.pillowfortGodotBridge = {
+		gamepadSetControls: function (controls, onLook) {
+			flying = controls !== 'null';
+			look = flying ? onLook : null;
+			touch.classList.toggle('flight', flying);
+			touch.classList.toggle('menu', !flying);
+			start.textContent = flying ? 'PAUSE' : 'START';
+			// The game is mid-frame here, so let it finish before sending it key events.
+			setTimeout(releaseAll, 0);
+		},
+	};
+}());
+		</script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2652668,"index.wasm":38047590},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;

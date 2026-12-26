@@ -629,6 +629,21 @@
       "accent": "#69bf95"
     },
     {
+      "slug": "pizza-polizist",
+      "title": "Pizza Polizist",
+      "shelf": "kids",
+      "kind": "Pizza cop comedy",
+      "players": [1, 1],
+      "play": "1 player vs the hungry family",
+      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "tagline": "Hold on to steal the family's pizza, let go before the big hand shuts, and unleash Quinn, the tiniest villain in uniform.",
+      "updated": "2026-12-24",
+      "poster": "posters/pizza-polizist.webp",
+      "backdrop": "posters/pizza-polizist-wide.webp",
+      "tint": "#4f3868",
+      "accent": "#ffc531"
+    },
+    {
       "slug": "quinns-arcade",
       "title": "Quinn\u2019s Arcade",
       "shelf": "kids",

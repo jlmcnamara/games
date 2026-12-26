@@ -8,6 +8,7 @@ Before searching this repository, Google Drive, or the web, read the studio's sh
 
 - **Studio State & Handoffs:** `G:\My Drive\Beelink-Outputs\Cowork\Game Studio Toolkit\START-HERE.md` ([Google Drive folder](https://drive.google.com/drive/folders/1-tOCGjUlntGu3BISNB5FZrFNXa0vkTiS))
 - **3D Tools & Assets Database:** [Google Sheets catalog](https://docs.google.com/spreadsheets/d/1ZSm0BprY4J-zJMLrW3uF4165v7pY_yQx5PA1seT66pU)
+- **Design system:** [`DESIGN.md`](DESIGN.md) in this repo. Read it before building or changing any game or launcher screen (TV text sizes, safe margins, no CSS filter or blend on a WebGL canvas, Web Audio synth only).
 
 Do **not** create duplicate studio status or architecture docs; consolidate state into `START-HERE.md`.
 
@@ -57,6 +58,13 @@ Current flagship: Brewery Roof Run. Lead device: computer with a controller. Pee
 - Every voice is a recording, never device text-to-speech. An announcer on a microphone goes through a speaker model; every other voice stays natural.
 - Write about four times the lines you think you need, and never play one twice in a row.
 - Measure the mix on the built page: voice near -16 LUFS, music near -20 on menus and -22.5 in play, 8 dB lower under a voice.
+
+## Device checks (`tools/devtools-check.mjs`)
+
+- Runs real Chrome (no npm install) against a local server of the repo: phone load and LCP with 4x CPU and Fast 4G, JS heap growth over about 60 s of idle and attract play, console errors, WebGL context loss, text under the `DESIGN.md` size floor at 1920x1080, contrast, and any CSS filter or blend on a canvas.
+- One game: `node tools/devtools-check.mjs skyguard-vanguard`. Everything: `node tools/devtools-check.mjs --all --out report.md`. Add `--quick` for about 20 s per game, `--shots dir/` for screenshots, `--headed` on a machine with a real GPU.
+- Exit code 1 means a hard failure (CSS filter or blend on a WebGL canvas or its parent, context loss, or a crash). Headless Chrome uses software GL, so load time and heap numbers are approximate; confirm on the Pixel and Chromecast.
+- Run it on any game you change, and fix every FAIL before opening a PR.
 
 ## Launcher and catalog (`games.json`)
 

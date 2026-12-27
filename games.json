@@ -112,7 +112,7 @@
         "keyboard"
       ],
       "tagline": "Drum the real drum track of a SoCal pop-punk anthem, hammer rolls to launch monster trucks, then pick the trick mid-air.",
-      "updated": "2026-12-01",
+      "updated": "2026-12-27",
       "poster": "posters/crash-cymbal-kid.webp",
       "backdrop": "posters/crash-cymbal-kid-wide.webp",
       "tint": "#2a1030",
@@ -183,7 +183,7 @@
       "backdrop": "posters/roof-run-wide.webp",
       "tint": "#2d1b0f",
       "accent": "#f38741",
-      "updated": "2026-12-14"
+      "updated": "2026-12-27"
     },
     {
       "slug": "roof-run-classic",
@@ -521,7 +521,8 @@
       "poster": "posters/tagesgaehn.webp",
       "backdrop": "posters/tagesgaehn-wide.webp",
       "tint": "#2d1422",
-      "accent": "#bf4a8b"
+      "accent": "#bf4a8b",
+      "updated": "2026-12-27"
     },
     {
       "slug": "palm-springs",
@@ -770,6 +771,7 @@
       "backdrop": "posters/el-pescador-beach-dig-wide.webp",
       "tint": "#2d2817",
       "accent": "#f9d66f",
+      "updated": "2026-12-27",
       "versionOf": "tunnel-to-china"
     },
     {
@@ -926,7 +928,7 @@
       "backdrop": "posters/disney-dash-wide.webp",
       "tint": "#223357",
       "accent": "#eecb67",
-      "updated": "2026-11-28"
+      "updated": "2026-12-27"
     },
     {
       "slug": "park-arcade",

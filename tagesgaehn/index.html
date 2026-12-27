@@ -342,7 +342,7 @@ function(t,e){"object"==typeof exports&&"undefined"!=typeof module?e(exports):"f
 /* Layout: a first-person living room rendered in 3D fills the screen; a thin HUD on top, the four actions at the bottom. Single dark theme by choice: it is 20:00 and the TV is the only light. */
 :root{
   --room:#0b0d14;
-  --panel:rgba(17,22,36,.88);
+  --panel:rgba(17,22,36,.95);
   --line:rgba(120,140,190,.28);
   --band:#1d55b4;
   --band-dark:#113a84;
@@ -396,7 +396,7 @@ button.focus-gp{outline:3px solid var(--wach);outline-offset:2px}
 .ticker.show{opacity:1;transform:none}
 .ticker .who{font-family:var(--font-hud);font-size:10px;letter-spacing:.14em;text-transform:uppercase;opacity:.7;white-space:nowrap}
 .actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-.act{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 4px 9px;display:grid;gap:4px;justify-items:center;min-height:66px;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .08s,transform .08s;backdrop-filter:blur(6px)}
+.act{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 4px 9px;display:grid;gap:4px;justify-items:center;min-height:66px;user-select:none;-webkit-user-select:none;touch-action:none;transition:background .08s,transform .08s}
 .act:active,.act.held{background:rgba(60,72,110,.9);transform:scale(.97)}
 .act svg{width:26px;height:26px;display:block}
 .act .name{font-weight:700;font-size:clamp(11px,3.2vw,14px);letter-spacing:.01em;white-space:nowrap}
@@ -410,7 +410,7 @@ button.focus-gp{outline:3px solid var(--wach);outline-offset:2px}
 .act[data-act="sip"] .name{color:var(--monster)}
 
 /* overlay panels in the slot */
-.panelx{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;backdrop-filter:blur(6px);width:min(100%,360px)}
+.panelx{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 12px;width:min(100%,360px)}
 .poker{display:grid;gap:5px;touch-action:none;user-select:none}
 .poker{grid-template-columns:auto 1fr auto;align-items:center;gap:10px}
 .poker svg{width:30px;height:30px;color:var(--ink-dim)}
@@ -443,7 +443,7 @@ button.focus-gp{outline:3px solid var(--wach);outline-offset:2px}
 .jbubble.show{opacity:1}
 
 /* screens */
-.screen{position:fixed;inset:0;background:rgba(11,13,20,.64);backdrop-filter:blur(3px);display:grid;place-items:center;overflow:auto;padding-block:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));z-index:20}
+.screen{position:fixed;inset:0;background:rgba(11,13,20,.76);display:grid;place-items:center;overflow:auto;padding-block:max(16px,env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));z-index:20}
 .pane{width:min(100%,540px);display:grid;gap:14px}
 .wordmark{display:grid;gap:6px;justify-items:start}
 .wordmark .clock{font-family:var(--font-hud);font-size:14px;letter-spacing:.3em;color:var(--ink-dim)}

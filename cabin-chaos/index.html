@@ -1706,12 +1706,24 @@ function startAct2() {
   AudioEngine.sfx('ding'); a2Log('act2_start');
 }
 
-const BTN_PLAY_AGAIN  = { x: 300, y: 565, w: 310, h: 68 };
-const BTN_REPLAY_A2   = { x: 660, y: 565, w: 320, h: 68 };
+const BTN_PLAY_AGAIN  = { x: 300, y: 506, w: 310, h: 68 };
+const BTN_REPLAY_A2   = { x: 660, y: 506, w: 320, h: 68 };
+const BTN_ARRIVALS    = { x: 430, y: 588, w: 420, h: 68 };
 function inRect(px, py, r) { return px >= r.x && px <= r.x + r.w && py >= r.y && py <= r.y + r.h; }
 
 let a2ActionQueued = false;
 let a2LaneQueue = 0;
+
+// The next game, YVR Arrivals, sits beside this one in the arcade.
+let scoreboardAt = 0, leaving = false;
+function goToArrivals() {
+  // A last tap from Act 2 must not leave the game before the score is seen.
+  if (leaving || performance.now() - scoreboardAt < 600) return;
+  leaving = true;
+  location.href = '../yvr-arrivals/';
+}
+// The Back button can bring this page back exactly as it was left.
+window.addEventListener('pageshow', () => { leaving = false; });
 
 function handleFullKeyDown(code) {
   if (MODE === 'transition') {
@@ -1719,7 +1731,9 @@ function handleFullKeyDown(code) {
     return;
   }
   if (MODE === 'scoreboard') {
+    if (leaving) return;
     if (code === 'Enter' || code === 'Space') { startAct2(); }
+    else if (code === 'KeyY') goToArrivals();
     return;
   }
   if (MODE === 'act2') {
@@ -1737,6 +1751,8 @@ function handleFullPointerDown(e) {
   const py = (e.clientY - view.y) / view.scale;
   if (MODE === 'transition') { startAct2(); return; }
   if (MODE === 'scoreboard') {
+    if (leaving) return;
+    if (inRect(px, py, BTN_ARRIVALS)) { goToArrivals(); return; }
     if (inRect(px, py, BTN_PLAY_AGAIN)) { startAct1(); return; }
     startAct2(); return;
   }
@@ -1848,7 +1864,7 @@ function stepAct2(rawDt) {
   }
   if (A2.lastCallBannerT > 0) A2.lastCallBannerT = Math.max(0, A2.lastCallBannerT - dt);
   if (A2.timeLeft <= 0) {
-    A2.score += A2.maxCombo * 50; MODE = 'scoreboard'; AudioEngine.sfx('fanfare'); a2Log('flight_complete'); return;
+    A2.score += A2.maxCombo * 50; MODE = 'scoreboard'; scoreboardAt = performance.now(); AudioEngine.sfx('fanfare'); a2Log('flight_complete'); return;
   }
   if (a2LaneQueue !== 0 && p.inLavT <= 0 && p.puddleT <= 0) {
     p.lane = Math.max(0, Math.min(2, p.lane + a2LaneQueue)); a2LaneQueue = 0;
@@ -2317,7 +2333,7 @@ function renderScoreboard() {
   ctx.clearRect(0, 0, W, H);
   if (IMG.act2_cabin_bg) ctx.drawImage(IMG.act2_cabin_bg, 0, 0, W, H);
   ctx.fillStyle = 'rgba(14, 20, 34, 0.62)'; ctx.fillRect(0, 0, W, H);
-  drawRoundedCard(220, 74, 840, 580, 26, '#F7ECD5', '#C69B4B', 5);
+  drawRoundedCard(220, 74, 840, 600, 26, '#F7ECD5', '#C69B4B', 5);
   drawRoundedCard(220, 74, 840, 92, 24, '#1E2C47', '#C69B4B', 3);
   ctx.textAlign = 'center'; ctx.fillStyle = '#FFE082'; ctx.font = '900 18px Georgia, serif';
   ctx.fillText('FIRST-CLASS BOARDING PASS  •  TOUCHDOWN AT YVR!', W/2, 108);
@@ -2339,13 +2355,16 @@ function renderScoreboard() {
     ctx.fillStyle = '#5A402A'; ctx.font = '800 16px Georgia, serif'; ctx.fillText(st.label, bx + 118, 412);
   });
   ctx.fillStyle = '#5A402A'; ctx.font = '700 18px Georgia, serif';
-  ctx.fillText('Best Fizz Combo: ' + A2.maxCombo + '×   •   Corks Popped: ' + A2.corksPopped + '   •   Puddle Dashes: ' + A2.penalties, W/2, 494);
+  ctx.fillText('Best Fizz Combo: ' + A2.maxCombo + '×   •   Corks Popped: ' + A2.corksPopped + '   •   Puddle Dashes: ' + A2.penalties, W/2, 480);
   drawRoundedCard(BTN_PLAY_AGAIN.x, BTN_PLAY_AGAIN.y, BTN_PLAY_AGAIN.w, BTN_PLAY_AGAIN.h, 34, '#1E2C47', '#E2B857', 3.5);
   ctx.fillStyle = '#FFF5D6'; ctx.font = '900 22px Georgia, serif';
   ctx.fillText('PLAY FULL FLIGHT', BTN_PLAY_AGAIN.x + BTN_PLAY_AGAIN.w/2, BTN_PLAY_AGAIN.y + 42);
   drawRoundedCard(BTN_REPLAY_A2.x, BTN_REPLAY_A2.y, BTN_REPLAY_A2.w, BTN_REPLAY_A2.h, 34, '#C69B4B', '#FFF5D6', 3.5);
   ctx.fillStyle = '#1B130B'; ctx.font = '900 22px Georgia, serif';
   ctx.fillText('PLAY AGAIN (ACT 2)', BTN_REPLAY_A2.x + BTN_REPLAY_A2.w/2, BTN_REPLAY_A2.y + 42);
+  drawRoundedCard(BTN_ARRIVALS.x, BTN_ARRIVALS.y, BTN_ARRIVALS.w, BTN_ARRIVALS.h, 34, '#FFFDF7', '#1E2C47', 3.5);
+  ctx.fillStyle = '#1E2C47'; ctx.font = '900 28px Georgia, serif';
+  ctx.fillText('YVR ARRIVALS  ✈', BTN_ARRIVALS.x + BTN_ARRIVALS.w/2, BTN_ARRIVALS.y + 44);
 }
 
 // Keep the simulation in 1280x720 coordinates. On a tall screen follow the

@@ -275,3 +275,22 @@ dialog::backdrop { background:#180e1ac9; backdrop-filter:blur(3px); }
   [data-phase=title] .stage.illustrated { background-size:cover,100% auto; background-position:center,center 3%; }
   .stage.illustrated .no-gl { font-size:.61rem; right:6px; bottom:6px; }
 }
+/* Phone held sideways: the whole title card, Open the doors included, fits in one screen beside the diorama. */
+@media(max-height:500px) and (orientation:landscape) {
+  [data-phase=title] .top { min-height:48px; }
+  [data-phase=title] .small-button { min-height:38px; }
+  [data-phase=title] .stage { min-height:0; height:calc(100svh - 48px - max(14px,env(safe-area-inset-bottom))); }
+  [data-phase=title] #diorama { width:72%; height:100%; }
+  [data-phase=title] .stage-fade { background:linear-gradient(90deg,#211823 0%,#211823 27%,#2118238a 46%,transparent 66%), linear-gradient(0deg,#231825cf 0%,transparent 24%); }
+  .titleScreen { align-items:center; }
+  .title-copy { width:min(440px,56%); padding:0 0 0 clamp(16px,2.6vw,30px); }
+  .title-copy .eyebrow { margin-bottom:6px; }
+  .title-copy h1 { font-size:clamp(2.2rem,12.6svh,3.6rem); line-height:.8; margin-bottom:10px; }
+  .title-copy h1 br:first-child { display:none; }
+  .title-deck { max-width:44ch; font-size:.83rem; line-height:1.35; margin-bottom:9px; text-wrap:balance; }
+  .title-copy .mode { min-height:37px; }
+  .mode-description { margin:4px 0 8px; font-size:.8rem; }
+  .title-controls { margin-top:9px; }
+}
+@media(max-height:390px) and (orientation:landscape) { .title-controls { display:none; } }
+@media(max-height:350px) and (orientation:landscape) { .title-copy .eyebrow { display:none; } }

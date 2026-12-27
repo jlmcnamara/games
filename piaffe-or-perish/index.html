@@ -1,4 +1,249 @@
-<!doctype html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>
+<!doctype html><html lang="en"><head><meta charset="UTF-8">
+<script id="arcade-webgl-guard" data-home="../">
+/* Arcade WebGL guard v2. Source: tools/webgl-guard.js, inlined by tools/apply-webgl-guard.mjs. Edit there, not here. */
+(function () {
+  'use strict';
+  if (window.__arcadeGL) return;
+  var me = document.currentScript, optional = !!(me && me.hasAttribute('data-optional'));
+  var home = (me && me.getAttribute('data-home')) || '../';
+  var proto = HTMLCanvasElement.prototype, native = proto.getContext;
+  var byCanvas = new WeakMap(), live = [], reasons = [], refused = false;
+
+  /* Lite mode: on for Android. ?lite=1 or ?lite=0 in the address overrides it. */
+  var ask = /[?&]lite=([01])(?:&|$)/.exec(location.search), uad = navigator.userAgentData;
+  var lite = ask ? ask[1] === '1' : /Android/i.test(navigator.userAgent) || !!(uad && uad.platform === 'Android');
+  var S = window.__arcadeGL = { version: 2, lite: lite, ok: 0, failed: 0, released: 0, probes: 0, lostAfter: null, last: null, reasons: reasons, panel: null };
+
+  /* Phones report 2.6 to 3.5. Two is the most any game here should render at, and lite mode renders at one. */
+  try {
+    var d = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    if (d && d.get) Object.defineProperty(window, 'devicePixelRatio', {
+      configurable: true, enumerable: true,
+      get: function () { return Math.min(lite ? 1 : 2, d.get.call(window) || 1); }, set: d.set
+    });
+  } catch (_) {}
+
+  function ref(o) { return window.WeakRef ? new WeakRef(o) : { deref: function () { return o; } }; }
+  function each(fn) {
+    live = live.filter(function (r) { return r.deref(); });
+    live.forEach(function (r) { var c = r.deref(); if (c) fn(c); });
+  }
+  /* A working picture on the page. With any set, a working context anywhere, even off the page. */
+  function healthy(any) {
+    var yes = false;
+    each(function (c) { if (c.canvas && (any || c.canvas.isConnected) && !c.isContextLost()) yes = true; });
+    return yes;
+  }
+  function lose(c) {
+    try {
+      if (c.isContextLost()) return false;
+      var x = c.getExtension('WEBGL_lose_context');
+      if (x) { x.loseContext(); return true; }
+    } catch (_) {}
+    return false;
+  }
+  function note(m) { m = String(m || '').slice(0, 200); if (m && reasons.indexOf(m) < 0 && reasons.length < 6) reasons.push(m); }
+  /* Chrome says this when it has stopped 3D for the whole site. Asking again only makes more work for the graphics process. */
+  function why(e) { note(e.statusMessage); if (/caused context loss and was blocked|disabled by enterprise policy/i.test(e.statusMessage || '')) refused = true; }
+
+  /* Same canvas every time: a null getContext leaves the canvas free to try again,
+     so nothing holding a reference to it breaks. A webgl2 request never gets a
+     WebGL 1 context, because current three.js cannot use one. Engines that support
+     WebGL 1 ask for it themselves and get the same retries. */
+  function plans(type, a) {
+    a = a || {};
+    var first = Object.assign({}, a, { failIfMajorPerformanceCaveat: false });
+    if (lite) Object.assign(first, { antialias: false, powerPreference: 'default' });
+    var safe = Object.assign({}, a, { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false });
+    var opaque = Object.assign({}, safe, { alpha: false });
+    var bare = { alpha: false, antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false };
+    if (lite) return [[type, first, 'lite'], [type, bare, 'bare']];
+    var list = [[type, first, 'requested'], [type, safe, 'safe'], [type, opaque, 'safe-opaque'], [type, bare, 'bare']];
+    if (type === 'webgl') list.push(['experimental-webgl', bare, 'experimental']);
+    return list;
+  }
+
+  /* Lite mode also turns off smoothing in off-screen effect passes. Zero samples is
+     a normal value in WebGL 2, and the copy step that follows works the same. */
+  function noMultisample(ctx) {
+    var ms = ctx.renderbufferStorageMultisample;
+    if (ms) ctx.renderbufferStorageMultisample = function (target, samples, format, w, h) { return ms.call(this, target, 0, format, w, h); };
+  }
+
+  proto.getContext = function (type, attrs) {
+    var t = String(type).toLowerCase();
+    if (t !== 'webgl2' && t !== 'webgl' && t !== 'experimental-webgl') return native.apply(this, arguments);
+    /* Asking again returns the first context, as browsers do, even if a game probes before its engine starts. */
+    var had = byCanvas.get(this);
+    if (had) return (t === 'webgl2') === (had.kind === 'webgl2') ? had.ctx : native.apply(this, arguments);
+    var canvas = this, list = plans(t, attrs), ctx = null;
+    refused = false;
+    canvas.addEventListener('webglcontextcreationerror', why);
+    for (var i = 0; i < list.length && !ctx && !refused; i++) {
+      try { ctx = native.call(canvas, list[i][0], list[i][1]); } catch (e) { note(e && e.message); }
+      if (ctx) S.last = { type: list[i][0], plan: list[i][2] };
+    }
+    canvas.removeEventListener('webglcontextcreationerror', why);
+    if (ctx) {
+      S.ok++;
+      byCanvas.set(canvas, { ctx: ctx, kind: t, at: performance.now() });
+      if (lite) noMultisample(ctx);
+      live.push(ref(ctx));
+      canvas.addEventListener('webglcontextlost', onLost);
+      canvas.addEventListener('webglcontextrestored', onRestored);
+      return ctx;
+    }
+    S.failed++;
+    S.last = { type: t, plan: null };
+    var before = S.ok;
+    if (!optional) setTimeout(function () { if (S.ok === before && !healthy()) panel('start'); }, 500);
+    return null;
+  };
+
+  /* An engine that throws after every try has failed is expected: show the panel, not a crash. */
+  function isGLError(v) {
+    return S.failed > 0 && /creating WebGL ?2? ?context|WebGL ?2? (is )?(unavailable|not supported|not available)|could not create a WebGL/i.test(String((v && v.message) || v || ''));
+  }
+  window.addEventListener('error', function (e) {
+    if (!isGLError(e.error || e.message)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); panel('start');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    if (!isGLError(e.reason)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); panel('start');
+  }, true);
+
+  /* Leaving the page: hand the graphics memory back at once. Switching apps or
+     tabs, or Chrome freezing the page, does not fire pagehide, so a paused game
+     keeps its picture. Games never hear about this loss: some treat one as a
+     graphics crash and reload themselves in a safer mode. */
+  var leaving = false;
+  window.addEventListener('webglcontextlost', function (e) {
+    if (leaving) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  window.addEventListener('pagehide', function () {
+    leaving = true;
+    each(function (c) { if (lose(c)) S.released++; });
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var dead = S.released > 0;
+    each(function (c) { if (c.isContextLost()) dead = true; });
+    /* A reloaded page is never "persisted", so this cannot loop. */
+    if (dead) location.reload(); else leaving = false;
+  });
+
+  function onLost(e) {
+    e.preventDefault();
+    if (leaving) return;
+    var canvas = e.target, had = byCanvas.get(canvas);
+    if (had) S.lostAfter = Math.round((performance.now() - had.at) / 1000);
+    (function check(tries) {
+      setTimeout(function () {
+        var c = byCanvas.get(canvas);
+        if (leaving || !canvas.isConnected || !c || !c.ctx.isContextLost()) return;
+        if (document.hidden && tries < 200) return check(tries + 1);
+        if (!healthy() && !optional) panel('lost');
+      }, 4000);
+    })(0);
+  }
+  function onRestored() { if (S.panel && S.panel.kind === 'lost') closePanel(); }
+
+  /* Chrome can refuse 3D for a few seconds after its graphics process restarts.
+     If a game could not START, test a spare canvas and reload once it works: one
+     automatic reload in two minutes, then only the button reloads.
+     After a LOSS there is no automatic reload. Chrome restores the picture itself
+     when it can, and two real losses in two minutes make it refuse 3D to the whole
+     site, so starting the same game again by itself could shut off every game. */
+  function recentReloads() {
+    try {
+      var now = Date.now();
+      return JSON.parse(sessionStorage.getItem('arcade_gl_reloads') || '[]').filter(function (t) { return now - t < 120000; });
+    } catch (_) { return [0]; }
+  }
+  function autoReload() {
+    var log = recentReloads();
+    if (log.length) return;
+    try { sessionStorage.setItem('arcade_gl_reloads', JSON.stringify([Date.now()])); } catch (_) { return; }
+    location.reload();
+  }
+  /* Never runs beside a working context: a spare one could push the game's own out. */
+  function probe(type) {
+    if (healthy(true)) return true;
+    var cv = document.createElement('canvas'), c = null;
+    cv.width = cv.height = 1;
+    cv.addEventListener('webglcontextcreationerror', why);
+    S.probes++;
+    try { c = native.call(cv, type, { alpha: false, antialias: false, depth: false, powerPreference: 'default' }); } catch (_) {}
+    if (c) lose(c);
+    return !!c;
+  }
+
+  /* While the panel covers the game, hold its animation loop the way a hidden tab
+     does. The browser's own functions are swapped only while the panel is up. */
+  var held = null;
+  function hold() {
+    if (held) return;
+    var h = held = { raf: window.requestAnimationFrame, caf: window.cancelAnimationFrame, wait: [], n: 1e9 };
+    window.requestAnimationFrame = function (cb) { h.wait.push({ id: ++h.n, cb: cb }); return h.n; };
+    window.cancelAnimationFrame = function (id) { h.wait = h.wait.filter(function (w) { return w.id !== id; }); h.caf.call(window, id); };
+  }
+  function resume() {
+    if (!held) return;
+    var h = held; held = null;
+    window.requestAnimationFrame = h.raf; window.cancelAnimationFrame = h.caf;
+    h.wait.forEach(function (w) { h.raf.call(window, w.cb); });
+  }
+
+  function closePanel() { if (S.panel) { clearInterval(S.panel.pad); S.panel.el.remove(); S.panel = null; resume(); } }
+  function panel(kind) {
+    if (S.panel || leaving) return;
+    if (!document.body) { document.addEventListener('DOMContentLoaded', function () { panel(kind); }, { once: true }); return; }
+    hold();
+    var two = probe('webgl2'), one = two || (kind === 'start' && !refused && probe('webgl'));
+    var el = document.createElement('div');
+    el.id = 'arcade-gl-panel';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-label', '3D graphics problem');
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;overflow:auto;padding:16px;box-sizing:border-box;background:#10141f;color:#fff;font:17px/1.4 system-ui,sans-serif;text-align:center;pointer-events:auto;touch-action:manipulation';
+    /* Games often cancel touches on the whole page, which would also cancel taps here. */
+    ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchmove', 'touchend', 'click', 'keydown', 'keyup'].forEach(function (t) {
+      el.addEventListener(t, function (e) { e.stopPropagation(); });
+    });
+    var box = document.createElement('div');
+    box.style.cssText = 'margin:auto;width:100%;max-width:680px';
+    function add(tag, text, css) { var n = document.createElement(tag); n.textContent = text; n.style.cssText = css; box.appendChild(n); return n; }
+    add('h2', kind === 'lost' ? 'The 3D picture stopped' : '3D could not start', 'margin:0 0 8px;font-size:24px;line-height:1.25;color:#fff');
+    add('p', refused ? 'The browser has paused 3D for this whole site after repeated graphics failures. Wait two minutes, then tap Retry.' :
+      (kind === 'lost' ? 'The browser shut off 3D graphics for this game.' : one && !two ? 'This browser has only the older WebGL 1 turned on, and this game needs WebGL 2.' : 'The browser refused to open 3D graphics, even at the simplest settings.') +
+      ' Close Chrome fully (swipe it away in recent apps), open it again, then come back to the game.', 'margin:0 0 10px;color:#fff');
+    var btn = 'display:inline-block;min-width:140px;min-height:48px;margin:5px;padding:11px 14px;box-sizing:border-box;border:0;border-radius:10px;font:600 17px/1.5 system-ui,sans-serif;text-decoration:none;cursor:pointer;';
+    var retry = add('button', 'Retry', btn + 'background:#ffd166;color:#10141f');
+    retry.type = 'button';
+    retry.onclick = function () { location.reload(); };
+    add('a', 'Arcade', btn + 'background:#2b3550;color:#fff').href = home;
+    add('p', 'These games do not need 3D and still work:', 'margin:12px 0 4px;color:#fff');
+    [['bubble-shooter', 'Bubble Shooter'], ['canyon-ball', 'Canyon Ball'], ['square-wave', 'Square Wave'], ['treadmill-cake', 'Treadmill Cake']].forEach(function (g) {
+      add('a', g[1], btn + 'background:#1f6f5c;color:#fff').href = home + g[0] + '/';
+    });
+    var ver = (/Chrom(?:e|ium)\/[\d.]+|Firefox\/[\d.]+|Version\/[\d.]+/.exec(navigator.userAgent) || ['browser?'])[0];
+    add('p', 'Details: ' + kind + (kind === 'lost' && S.lostAfter !== null ? ' after ' + S.lostAfter + ' s' : '') + ', WebGL2 ' + (two ? 'yes' : 'no') + (kind === 'start' && !refused ? ', WebGL1 ' + (one ? 'yes' : 'no') : '') +
+      ', lite ' + (lite ? 'on' : 'off') + ', ' + ver + '. ' + (reasons.join(' | ') || 'No reason given by the browser.'), 'margin:12px 0 0;font-size:12px;color:#b9c2d8;overflow-wrap:anywhere');
+    el.appendChild(box);
+    document.body.appendChild(el);
+    try { retry.focus({ preventScroll: true }); } catch (_) {}
+    var armed = false, my = S.panel = { el: el, kind: kind, pad: 0 };
+    my.pad = setInterval(function () {
+      var down = false;
+      try { [].forEach.call(navigator.getGamepads(), function (p) { if (p && p.buttons[0] && p.buttons[0].pressed) down = true; }); } catch (_) {}
+      if (!down) armed = true; else if (armed) { armed = false; retry.click(); }
+    }, 120);
+    if (kind === 'start' && !refused && !recentReloads().length) [1500, 4000, 9000].forEach(function (ms) {
+      setTimeout(function () { if (S.panel === my && !leaving && !document.hidden && !refused && !healthy(true) && probe('webgl2')) autoReload(); }, ms);
+    });
+  }
+})();
+</script><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"></head><body>
 <title>PIAFFE OR PERISH</title>
 <style>
 :root{--lightningcss-light: ;--lightningcss-dark:initial;color-scheme:dark;--safe-t:env(safe-area-inset-top,0px);--navy:#10163a;--deep:#0a0e26;--ink:#14101c;--wine:#8a1030;--gold:#f3c73f;--mint:#18e0a0;--pink:#e0457b;--sky:#3a7bd5;--white:#fff;--panel:linear-gradient(180deg, #26348af5, #141b52f5);--panel-flat:#1a2366;--display:"Arial Rounded MT Bold", "Segoe UI Black", "Arial Black", "Helvetica Neue", Arial, sans-serif;--body:system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;--safe-b:env(safe-area-inset-bottom,0px)}*{box-sizing:border-box}html,body{background:var(--deep);height:100%;color:var(--white);font-family:var(--body);-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:none;margin:0;overflow:hidden}#app{position:fixed;inset:0}#gl{width:100%;height:100%;display:block;position:absolute;inset:0}button{font:inherit;color:inherit;cursor:pointer}.btn{font-family:var(--display);text-transform:uppercase;letter-spacing:.02em;background:var(--white);color:var(--ink);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);border-radius:6px;padding:12px 22px;font-size:16px;transition:transform 60ms,box-shadow 60ms;display:inline-block}.btn:hover{box-shadow:0 6px 0 var(--ink);transform:translateY(-1px)}.btn:active{box-shadow:0 1px 0 var(--ink);transform:translateY(4px)}.btn.go{background:var(--gold)}.btn.big{padding:16px 30px;font-size:22px}.sys{z-index:30;gap:8px;display:flex;position:absolute;top:12px;right:12px}.sq{border:3px solid var(--ink);width:40px;height:40px;color:var(--ink);box-shadow:0 3px 0 var(--ink);background:#ffffffeb;border-radius:6px;font-size:18px;line-height:1}.sq.off{background:#6b6f86;text-decoration:line-through}#app:not([data-phase=ride]) .sys [data-s=pause]{display:none}#hud{pointer-events:none;z-index:10;position:absolute;inset:0}#app:not([data-phase=ride]) #hud{display:none}.bug{font-family:var(--display);filter:drop-shadow(0 3px #00000059);align-items:stretch;display:flex;position:absolute;top:12px;left:12px}.bug-logo{background:var(--gold);color:var(--ink);border:3px solid var(--ink);border-radius:6px 0 0 6px;padding:6px 10px;font-size:18px}.bug-live{background:var(--wine);border-top:3px solid var(--ink);border-bottom:3px solid var(--ink);align-items:center;gap:6px;padding:8px 10px;font-size:13px;display:flex}.bug-live i{background:#ff3b3b;border-radius:50%;width:9px;height:9px;animation:1s steps(2,end) infinite blink}.bug-round{background:var(--navy);border:3px solid var(--ink);border-left:0;border-radius:0 6px 6px 0;padding:8px 12px;font-size:13px}@keyframes blink{50%{opacity:.2}}.jbar{gap:6px;display:flex;position:absolute;top:10px;left:50%;transform:translate(-50%)}.jcard{background:var(--panel);border:3px solid var(--ink);border-radius:8px;grid-template-rows:auto auto;grid-template-columns:40px 1fr;align-items:center;column-gap:6px;width:128px;padding:4px 6px 6px;transition:transform .2s;display:grid;position:relative;box-shadow:0 4px #00000073}.jcard img{background:#29315f;border-radius:50%;grid-row:span 2;width:40px;height:40px}.jmeta{text-overflow:ellipsis;white-space:nowrap;opacity:.9;font-size:10.5px;font-weight:700;overflow:hidden}.jletter{border:2px solid var(--ink);font-family:var(--display);background:var(--white);color:var(--ink);border-radius:4px;padding:0 5px;font-size:15px;line-height:1.2;position:absolute;top:26px;left:-4px}.jscore{font-family:var(--display);font-size:24px;line-height:1}.jscore.hi{color:var(--gold)}.jscore.lo{color:#ff6b6b}@keyframes pop{0%{transform:scale(.2)rotate(-12deg)}60%{transform:scale(1.25)}to{transform:scale(1)}}.jcard.talking{border-color:var(--gold);box-shadow:0 0 0 3px var(--gold), 0 0 18px #f3c73fcc}.jzzz{font-family:var(--display);background:var(--sky);border:2px solid var(--ink);border-radius:4px;padding:1px 4px;font-size:11px;display:none;position:absolute;top:3px;right:4px;transform:rotate(8deg)}.jcard.asleep .jzzz{animation:1.4s ease-in-out infinite bob;display:block}@keyframes bob{50%{transform:translateY(-4px)rotate(8deg)}}.scorebox{background:var(--panel);border:3px solid var(--ink);border-radius:8px;width:200px;padding:8px 10px 10px;position:absolute;top:62px;right:12px;box-shadow:0 4px #00000073}.sb-label{text-transform:uppercase;opacity:.75;font-size:11px;font-weight:800}.sb-pct{font-family:var(--display);color:var(--gold);font-size:30px;line-height:1.1}.sb-cut{opacity:.85;margin-bottom:6px;font-size:12px}.meter label{text-transform:uppercase;opacity:.9;margin-bottom:3px;font-size:11px;font-weight:800;display:block}.meter .bar{border:2px solid var(--ink);background:#ffffff1f;border-radius:4px;height:12px;overflow:hidden}.meter .bar i{transform-origin:0;background:var(--mint);height:100%;transition:transform .15s linear;display:block}.meter.scandal .bar i{background:linear-gradient(90deg,#f3c73f,#ff7a1a 60%,#ff2d55)}.meter.mood .bar i{background:linear-gradient(90deg,#ff2d55,#f3c73f 40%,#18e0a0)}.meter.danger .bar{border-color:#ff2d55;animation:.3s linear infinite shake}@keyframes shake{25%{transform:translate(-2px)}75%{transform:translate(2px)}}.kevin{background:var(--panel);border:3px solid var(--ink);width:300px;box-shadow:0 5px 0 var(--ink);border-radius:12px;align-items:center;gap:10px;padding:8px 10px 12px 8px;transition:background .2s;display:flex;position:absolute;bottom:64px;left:12px}.kv-face{border:3px solid var(--ink);background:radial-gradient(circle,#fff4b0,#f3c73f);border-radius:10px;flex:none;width:84px;height:84px}.kevin.alert .kv-face{animation:.6s ease-in-out infinite nod}.kv-body{flex:1;gap:5px;min-width:0;display:grid}.kv-status b{font-family:var(--display);text-transform:uppercase;font-size:16px;line-height:1.05;display:block}.kv-status em{opacity:.9;font-size:12.5px;font-style:normal;font-weight:700;display:block}.kevin.k-demand{background:var(--pink)}.kevin.k-happy{background:#1fbf7a}.kevin.k-sad{background:#5b2a86}.kevin.k-gas{background:#6f9a26}.kevin.k-demand .kv-status b{transform-origin:0;animation:.45s ease-in-out infinite alternate throb}@keyframes throb{to{transform:scale(1.07)}}.kevin .kc-timer{background:var(--white);transform-origin:0;height:5px;transform:scaleX(var(--left,0));border-radius:3px;position:absolute;bottom:4px;left:10px;right:10px}@keyframes wobble{0%{transform:rotate(-2deg)}to{transform:rotate(2deg)}}.move{opacity:0;background:var(--panel);border:3px solid var(--ink);border-radius:10px;width:min(560px,94vw);padding:10px 14px 12px;transition:opacity .2s,transform .2s;position:absolute;bottom:60px;left:50%;transform:translate(-50%)translateY(20px);box-shadow:0 5px #00000080}.moving .move{opacity:1;transform:translate(-50%)}.mv-head{font-family:var(--display);text-transform:uppercase;align-items:center;gap:8px;font-size:24px;display:flex}.mv-at{opacity:.7;font-size:14px}.mv-letter{background:var(--white);color:var(--ink);border:3px solid var(--ink);border-radius:6px;place-items:center;width:38px;height:38px;font-size:24px;display:grid}.mv-widget{height:92px;margin-top:8px;position:relative}.mv-widget.pulse .lane,.mv-widget.pulse .gauge{animation:.22s ease-out beatPulse}@keyframes beatPulse{0%{border-color:var(--gold);box-shadow:0 0 0 3px #f3c73fb3}}.lane,.gauge{background:#ffffff14;border:4px solid #0b0f2e;border-radius:8px;display:none;position:absolute;inset:0;overflow:hidden}.move[data-kind=piaffe] .lane,.move[data-kind=changes] .lane,.move[data-kind=halt] .lane,.move[data-kind=collection] .gauge,.move[data-kind=halfpass] .gauge{display:block}.hitline{background:var(--gold);width:8px;box-shadow:0 0 12px var(--gold);margin-left:-4px;position:absolute;top:0;bottom:0;left:18%}.note{border:3px solid var(--ink);background:var(--white);width:62px;height:62px;color:var(--ink);font-size:18px;font-family:var(--display);border-radius:50%;place-items:center;margin-left:-31px;transition:opacity .2s,scale .2s;display:grid;position:absolute;top:50%;left:0}.note.left,.note.right{background:var(--sky);color:var(--white);border-radius:10px;font-size:30px}.note.left{background:#ff8a1a}.note.tapn{background:var(--pink)}.note.r-perfect,.note.r-good{opacity:0;background:var(--gold);scale:1.8}.note.r-miss{opacity:.25;background:#555}.gauge .band{border-left:3px solid var(--white);border-right:3px solid var(--white);background:#28eb6e8c;position:absolute;top:0;bottom:0}.gauge .needle{background:var(--white);border:3px solid var(--ink);border-radius:4px;width:12px;margin-left:-6px;position:absolute;top:-3px;bottom:-3px;box-shadow:0 0 10px #fffc}.move.inband .gauge{border-color:#28eb6e;box-shadow:0 0 14px #28eb6e99}.move[data-phase=active]:not(.inband) .gauge{background:#ff3b3b38;border-color:#ff3b3b}.mv-howto{opacity:.85;margin-top:8px;font-size:13px;font-weight:600}.grades{text-align:center;pointer-events:none;z-index:3;height:92px;position:absolute;top:58px;left:0;right:0}.grade{font-family:var(--display);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 6px 0 var(--ink);font-size:64px;line-height:1;animation:.9s cubic-bezier(.2,1.5,.4,1) forwards rise;position:absolute;bottom:14px;left:0;right:0}.grade.perfect{color:var(--gold)}.grade.good{color:var(--white)}.grade.miss{color:#ff6b6b}.grade.gas{color:#a5d65a}@keyframes rise{0%{opacity:0;transform:translateY(10px)scale(.3)rotate(-6deg)}18%{opacity:1;transform:translateY(0)scale(1.15)rotate(-3deg)}70%{opacity:1;transform:translateY(-8px)scale(1)rotate(-3deg)}to{opacity:0;transform:translateY(-24px)scale(1)rotate(-3deg)}}.move.flash-perfect .mv-widget>*{animation:.18s flashGold}.move.flash-good .mv-widget>*{animation:.18s flashWhite}.move.flash-miss .mv-widget>*{animation:.25s flashRed}@keyframes flashGold{0%{border-color:var(--gold);box-shadow:0 0 0 4px var(--gold)}}@keyframes flashWhite{0%{border-color:var(--white);box-shadow:0 0 0 4px var(--white)}}@keyframes flashRed{0%{border-color:#ff3b3b;box-shadow:0 0 0 4px #ff3b3b}}.remark{opacity:0;width:min(430px,94vw);color:var(--ink);filter:drop-shadow(0 5px 0 var(--ink));align-items:stretch;gap:0;transition:opacity .25s,transform .25s;display:flex;position:absolute;top:64px;left:12px;transform:translate(-20px)}.rm-text{background:var(--white);border:3px solid var(--ink);border-left:0;border-radius:0 10px 10px 0;flex-direction:column;flex:1;justify-content:center;padding:8px 14px;display:flex}.remark.show{opacity:1;transform:translate(0)}.rm-cam{border:3px solid var(--ink);background:0 0;border-radius:10px 0 0 10px;flex:none;width:132px;height:92px;position:relative;overflow:hidden}.rm-cam img{border:2px solid var(--ink);background:#dfe4ff;border-radius:50%;width:30px;height:30px;position:absolute;bottom:3px;right:3px}.rm-cam span{color:#fff;font-family:var(--display);background:#ff2d55;border-bottom-right-radius:4px;padding:1px 5px;font-size:9px;position:absolute;top:0;left:0}.rm-name{font-family:var(--display);text-transform:uppercase;color:var(--wine);font-size:12px}.rm-line{font-size:16px;font-weight:700;line-height:1.25}.ticker{padding:8px 14px calc(8px + var(--safe-b));background:linear-gradient(90deg, var(--wine), #5b0f2a);border-top:3px solid var(--gold);align-items:baseline;gap:10px;font-size:15px;transition:transform .25s;display:flex;position:absolute;bottom:0;left:0;right:0;transform:translateY(100%)}.ticker.show{transform:none}.ticker b{font-family:var(--display);color:var(--gold);flex:none;font-size:13px}.ticker[data-who="1"] b{color:#9ff0d5}.touch{left:0;right:0;bottom:calc(40px + var(--safe-b));pointer-events:none;justify-content:space-between;align-items:flex-end;padding:0 10px;display:none;position:absolute}.is-touch .touch{display:flex}.tgroup.mid{grid-template-columns:repeat(2,auto);display:grid}.tgroup{pointer-events:auto;align-items:flex-end;gap:8px;display:flex}.tb{pointer-events:auto;touch-action:none;font-family:var(--display);border:3px solid var(--ink);color:var(--ink);box-shadow:0 5px 0 var(--ink);background:#ffffffeb;border-radius:10px;font-size:13px}.tb.pressed{box-shadow:0 1px 0 var(--ink);transform:translateY(4px)}.tb.collect,.tb.tap{width:88px;height:88px;font-size:15px}.tb.collect{background:var(--mint)}.tb.tap{background:var(--pink);color:var(--white)}.tb.arrow{background:var(--sky);width:58px;height:52px;color:var(--white);font-size:22px}.tb.small{background:var(--gold);width:58px;height:40px;font-size:11px}.is-touch .move{bottom:calc(150px + var(--safe-b))}.is-touch .kevin{bottom:calc(322px + var(--safe-b));width:250px;padding:5px 8px 10px 5px}.is-touch .kv-face{width:56px;height:56px}#screen{z-index:20;pointer-events:none;position:absolute;inset:0}#screen>*{pointer-events:auto}#app[data-phase=ride] #screen .pause{display:none}#app.paused #screen .pause{display:grid}.pause{background:#0a0e26b3;place-items:center;position:absolute;inset:0}.pause-card{background:var(--panel);border:3px solid var(--ink);text-align:center;box-shadow:0 6px 0 var(--ink);border-radius:12px;gap:12px;padding:24px 28px;display:grid}.pause-card h2{font-family:var(--display);margin:0;font-size:34px}.title{background:linear-gradient(90deg,#0a0e26e0 0%,#0a0e268c 45%,#0a0e2600 75%);align-items:center;padding:24px 5vw;display:flex;position:absolute;inset:0}.title-card{max-width:620px}.title-kicker,.bs-kicker{text-transform:uppercase;letter-spacing:.08em;color:var(--gold);font-size:13px;font-weight:800}.logo{font-family:var(--display);color:var(--gold);-webkit-text-stroke:4px var(--ink);paint-order:stroke fill;text-shadow:0 8px 0 var(--ink), 0 14px 30px #00000080;transform-origin:0;flex-direction:column;align-items:flex-start;margin:6px 0 10px;font-size:clamp(54px,11vw,124px);font-weight:900;line-height:.88;display:flex;transform:rotate(-3deg)}.logo .or{color:var(--white);background:var(--pink);-webkit-text-stroke:0;text-shadow:none;border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink);border-radius:6px;margin:10px 0;padding:2px 12px 4px;font-size:.34em}.tagline{text-shadow:0 2px 4px #0009;max-width:520px;font-size:clamp(16px,2.2vw,20px);font-weight:700;line-height:1.35}.title-judges{gap:10px;margin:12px 0 22px;display:flex}.title-judges figure{text-align:center;margin:0;font-size:11px;font-weight:800}.title-judges img{border:3px solid var(--ink);background:#ffffff24;border-radius:50%;width:60px;height:60px;margin-bottom:4px;transition:transform .2s;display:block}.title-judges figure:nth-child(odd) img{animation:2.4s ease-in-out infinite nod}.title-judges figure:nth-child(2n) img{animation:2.4s ease-in-out 1.2s infinite nod}@keyframes nod{50%{transform:rotate(-8deg)translateY(-3px)}}.title-foot{opacity:.85;margin-top:16px;font-size:13px;font-weight:700}.backstage-screen,.results-screen,.victory-screen{background:#0a0e2673;place-items:center;padding:16px;display:grid;position:absolute;inset:0}.panel{background:var(--panel);border:4px solid var(--ink);width:min(1180px,100%);max-height:100%;box-shadow:0 8px 0 var(--ink);touch-action:pan-y;border-radius:14px;padding:18px 20px 0;overflow:auto}.panel h2{font-family:var(--display);margin:2px 0 4px;font-size:clamp(28px,4vw,42px)}.panel h3{font-family:var(--display);text-transform:uppercase;color:var(--gold);margin:14px 0 8px;font-size:15px}.bs-head{flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px;display:flex}.bs-head p{opacity:.85;margin:0;font-weight:600}.bs-stats{align-items:flex-end;gap:18px;display:flex}.favors label{text-transform:uppercase;margin-bottom:4px;font-size:11px;font-weight:800;display:block}.pips{gap:4px;min-height:22px;display:flex}.pips i{background:radial-gradient(circle at 35% 35%, #fff4b0, var(--gold) 55%, #b98a10);border:2px solid var(--ink);border-radius:50%;width:22px;height:22px}.pips .none{color:#ff6b6b;font-weight:800}.meter.big{width:280px}.meter.big .bar{height:18px}.bs-grid{grid-template-columns:1.15fr 1fr .9fr;gap:18px;display:grid}.deeds{gap:8px;display:grid}.deed{text-align:left;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);background:#1b2250;border-radius:8px;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:8px 10px;display:grid;position:relative}.deed img{background:#29315f;border-radius:50%;width:38px;height:38px}.deed:not(:has(img)){grid-template-columns:1fr auto}.deed:hover:not(:disabled){background:#253070}.deed:active:not(:disabled){box-shadow:0 1px 0 var(--ink);transform:translateY(3px)}.deed:disabled{opacity:.45;cursor:not-allowed}.deed.bought{opacity:.75}.deed-body b{font-size:15px;display:block}.deed-body span{opacity:.8;font-size:12.5px}.deed-cost{text-align:right;white-space:nowrap;font-size:12px;font-weight:800}.deed-cost em{font-style:normal;font-family:var(--display);color:var(--gold);font-size:20px}.deed-cost small{color:#ff8f8f;display:block}.deed-cost small.good{color:var(--mint)}.stamp{font-family:var(--display);color:var(--pink);border:3px solid var(--pink);border-radius:4px;padding:0 6px;font-size:18px;position:absolute;top:50%;right:60px;transform:translateY(-50%)rotate(-10deg)}.choices{gap:8px;display:grid}.choices.row{grid-template-columns:repeat(3,1fr)}.choice{text-align:left;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);background:#1b2250;border-radius:8px;padding:8px 10px;font-size:13.5px}.choice b{display:block}.choice span{opacity:.8;margin-top:2px;font-size:12px;display:block}.choice.sel{background:var(--gold);color:var(--ink)}.rivals{gap:6px;font-size:13.5px;display:grid}.rival em{background:var(--pink);color:var(--white);border-radius:4px;margin-left:8px;padding:1px 6px;font-size:11px;font-style:normal;font-weight:800}.dossier-row{gap:10px;margin-bottom:10px;font-size:13px;display:flex}.dossier-row img{background:#29315f;border-radius:50%;flex:none;width:44px;height:44px}.dossier-row b{display:block}.dossier-row span{opacity:.7;font-size:12px}.dossier-row p{margin:3px 0 0;line-height:1.3}.bs-foot{background:linear-gradient(transparent, var(--panel-flat) 30%);justify-content:flex-end;margin-top:10px;padding:14px 0 18px;display:flex;position:sticky;bottom:0}.res-grid{grid-template-columns:.9fr 1.1fr;gap:18px;display:grid}.standings{gap:6px;margin:8px 0;padding:0;list-style:none;display:grid}.standings li{border:3px solid var(--ink);background:#1b2250;border-radius:8px;grid-template-rows:auto auto;grid-template-columns:34px 1fr auto;align-items:center;padding:6px 10px;display:grid}.standings li em{font-style:normal;font-family:var(--display);grid-row:span 2;font-size:22px}.standings li span{opacity:.75;font-size:12px}.standings li strong{font-family:var(--display);grid-area:1/3/span 2;font-size:20px}.standings li.you{background:var(--gold);color:var(--ink)}.standings li.out{opacity:.6}.standings li.cutline{border:0;border-top:3px dashed var(--pink);color:var(--pink);text-transform:uppercase;text-align:right;background:0 0;border-radius:0;padding:2px 0 0;font-size:11px;font-weight:800;display:block}.grid{border-collapse:collapse;width:100%;margin-top:8px;font-size:13px}.grid th img{background:#29315f;border-radius:50%;width:30px;height:30px}.grid td,.grid th{text-align:center;border-bottom:1px solid #ffffff1a;padding:4px 6px}.grid td:first-child,.grid th:first-child{text-align:left}.grid td.hi{color:var(--gold);font-weight:800}.grid td.lo{color:#ff6b6b;font-weight:800}.grid small{opacity:.6}.notes-learned .learn{border:3px solid var(--ink);background:#1b2250;border-radius:8px;align-items:center;gap:10px;margin-bottom:6px;padding:6px 10px;display:flex}.notes-learned img{border-radius:50%;flex:none;width:40px;height:40px}.notes-learned p{margin:0;font-size:14px}.fail-screen{background:#0a0e2659;place-items:center;padding:16px;display:grid;position:absolute;inset:0}.tabloid{color:#111;border:4px solid var(--ink);width:min(880px,100%);max-height:100%;box-shadow:0 10px 0 var(--ink);background:#fff;animation:.5s cubic-bezier(.2,1.6,.4,1) slam;overflow:auto;transform:rotate(-1.5deg)}@keyframes slam{0%{transform:rotate(-30deg)scale(.2)}}.masthead{color:#fff;background:#d8121f;flex-wrap:wrap;justify-content:space-between;align-items:baseline;padding:10px 18px;display:flex}.masthead span{font-family:var(--display);letter-spacing:-.02em;font-size:clamp(26px,5vw,44px)}.masthead small{font-weight:800}.headline{font-family:var(--display);text-transform:uppercase;margin:14px 18px;font-size:clamp(28px,5.5vw,54px);line-height:.98}.tab-body{grid-template-columns:1fr 1fr;gap:16px;padding:0 18px 18px;display:grid}.photo{aspect-ratio:4/3;background:0 0;border:4px solid #111;position:relative;box-shadow:inset 0 0 0 2000px #0000000d}.photo img{object-fit:cover;filter:grayscale(.85)contrast(1.35)brightness(1.05);width:100%;height:100%;display:block}.photo span{color:#fff;font-family:var(--display);background:#d8121f;padding:2px 8px;position:absolute;top:10px;left:-4px}.tab-text p{margin-top:0;font-size:17px;font-weight:600;line-height:1.4}.tab-text .quote{font-weight:800}.victory{text-align:center;max-width:720px;padding-bottom:20px}.win-title{color:var(--gold);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 5px 0 var(--ink)}.headline-small{font-family:var(--display);font-size:18px}.history{gap:6px;max-width:460px;margin:14px auto;padding:0;list-style:none;display:grid}.history li{border:3px solid var(--ink);background:#1b2250;border-radius:8px;justify-content:space-between;gap:10px;padding:6px 12px;display:flex}.final-scandal{opacity:.85;font-weight:700}#toast{opacity:0;z-index:40;background:var(--white);max-width:min(640px,92vw);color:var(--ink);border:3px solid var(--ink);box-shadow:0 5px 0 var(--ink);pointer-events:none;border-radius:8px;padding:10px 14px;font-weight:700;transition:transform .25s,opacity .25s;position:absolute;top:70px;left:50%;transform:translate(-50%,-30px)}#toast.show{opacity:1;transform:translate(-50%)}#toast.bad{background:#ffb3b3}#toast.ok{background:#c9ffe9}#perf{z-index:50;background:#0009;border-radius:4px;padding:4px 6px;font-size:12px;position:absolute;top:60px;left:12px}@media (max-width:900px){.bs-grid,.res-grid{grid-template-columns:1fr}.jbar{gap:4px;left:8px;right:8px;transform:none}.jcard{flex:1;grid-template-columns:28px 1fr;column-gap:3px;width:auto;min-width:0;padding:3px 4px}.jcard img{width:28px;height:28px}.jmeta{display:none}.jletter{top:22px}.jscore{font-size:15px}.bug-round,.bug-live{display:none}.jbar{top:58px}.remark{top:118px}.scorebox{width:150px;padding:3px 8px 5px;top:12px;left:84px;right:auto}.sb-label,.sb-cut,.scorebox .meter label{display:none}.sb-pct{font-size:20px}.scorebox .meter .bar{height:8px}.ticker{white-space:nowrap;font-size:13px;overflow:hidden}.ticker span{text-overflow:ellipsis;overflow:hidden}.grade{font-size:22px}.tab-body{grid-template-columns:1fr}.photo{aspect-ratio:16/9}.choices.row{grid-template-columns:1fr}.meter.big{width:200px}.title{background:linear-gradient(#0a0e2600 15%,#0a0e2699 45%,#0a0e26eb 100%);align-items:flex-end}}@media (max-width:900px) and (min-height:500px){.scorebox.mini{display:block}}#app[data-phase=ride] #toast{top:196px}@media (max-width:900px){#toast{top:auto;bottom:96px}#app[data-phase=ride] #toast{top:212px;bottom:auto}}@media (min-width:901px){.victory-screen{background:linear-gradient(90deg,#0a0e2699,#0a0e2600 60%);justify-items:start;padding-left:5vw}}.controls{border-collapse:collapse;text-align:left;margin:4px auto 8px;font-size:14px}.controls th{opacity:.85;padding:3px 14px 3px 0;font-weight:600}.controls td{font-family:var(--display);color:var(--gold)}.grid th small{font-family:var(--display);font-size:11px;display:block}.win-kevin{border:5px solid var(--ink);background:radial-gradient(circle, #fff4b0, var(--gold));width:150px;height:150px;box-shadow:0 6px 0 var(--ink);border-radius:50%;margin:-10px auto 6px;animation:2s ease-in-out infinite nod;display:block}.notes-learned .learn p{font-size:13px}@media (max-width:900px){.bs-foot{background:var(--panel-flat);padding:12px 20px calc(14px + var(--safe-b));border-top:3px solid var(--ink);justify-content:stretch;margin:10px -20px 0}.bs-foot .btn{width:100%}.remark{width:auto;top:118px;left:8px;right:8px}.rm-cam{display:none}.rm-text{border-left:3px solid var(--ink);border-radius:10px;padding:6px 10px}.rm-line{font-size:14px}.mv-widget{height:74px}.note{width:50px;height:50px;margin-left:-25px}.grade{-webkit-text-stroke:3px var(--ink);font-size:40px}}.notes-learned{grid-template-columns:1fr 1fr;column-gap:8px;display:grid}.notes-learned h3{grid-column:1/-1}@media (max-width:900px){.notes-learned{grid-template-columns:1fr}}.tb small{font-family:var(--body);opacity:.8;text-transform:uppercase;font-size:10px;font-weight:700;display:block}.dossier-note{opacity:.85;margin:-2px 0 10px;font-size:13px}.dossier-row{align-items:center}@media (max-width:900px){.backstage-screen,.results-screen,.victory-screen{padding-top:62px}.bs-stats{flex-wrap:wrap;width:100%}.meter.big{width:100%}.title{background:linear-gradient(#0a0e26d9 0%,#0a0e2633 45% 60%,#0a0e26e6 100%);flex-direction:column;justify-content:space-between;align-items:stretch;padding-top:54px}.title-card{flex-direction:column;height:100%;display:flex}.title-card .tagline{margin-top:auto}}#app[data-phase=backstage] #toast{top:auto;bottom:104px}.jbar .scorebox{width:150px;padding:4px 8px 6px;position:static;box-shadow:0 4px #00000073}.jbar .sb-label{display:none}.jbar .sb-pct{font-size:22px}.jbar .sb-cut{white-space:nowrap;text-overflow:ellipsis;margin-bottom:3px;font-size:10.5px;overflow:hidden}.jbar .scorebox .meter label{margin-bottom:1px;font-size:9px}.jbar .scorebox .meter .bar{height:8px}.jscore{background:var(--white);color:var(--ink);border:2px solid var(--ink);border-radius:6px;justify-self:start;padding:1px 6px 2px;font-size:20px}.jscore.hi{background:var(--gold);color:var(--ink)}.jscore.lo{color:var(--white);background:#ff4d5e}.jscore.mid{background:var(--white);color:var(--ink)}.jscore.pop{animation:.6s cubic-bezier(.2,1.8,.4,1) pop}.mv-head .countdown{font-family:var(--display);color:var(--gold);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;margin-left:auto;font-size:26px;display:none}.btn{font-weight:900}.more-cue{color:var(--gold);align-self:center;margin-right:auto;font-weight:800;animation:1.2s ease-in-out infinite bob;display:none}.panel.more .more-cue{display:block}@media (max-width:900px){.jbar .scorebox{width:150px;position:fixed;top:12px;left:84px}.jbar .sb-cut,.jbar .scorebox .meter label{display:none}.jscore{padding:0 3px;font-size:13px}.tb.small{width:50px;height:34px;font-size:10px}}.ticker[data-who="2"]{background:linear-gradient(90deg,#0f6b4a,#0b4a36)}.ticker[data-who="2"] b{color:#b9ffe3}.jdelta{font-family:var(--display);opacity:0;border-radius:4px;padding:0 4px;font-size:11px;position:absolute;bottom:4px;right:4px}.jdelta.show{animation:2.2s ease-out forwards deltaShow}.jdelta.up{color:var(--ink);background:#19d35a}.jdelta.down{color:var(--white);background:#ff4d5e}@keyframes deltaShow{0%{opacity:0;transform:translateY(6px)}12%,75%{opacity:1;transform:none}to{opacity:0}}.mv-head .grades{flex:none;height:auto;margin-left:12px;position:relative;top:auto}.mv-head .grade{-webkit-text-stroke:2.5px var(--ink);text-shadow:0 3px 0 var(--ink);font-size:28px;animation:.7s cubic-bezier(.2,1.6,.4,1) forwards gradePop;display:inline-block;position:static}@keyframes gradePop{0%{opacity:0;transform:scale(.3)}25%{opacity:1;transform:scale(1.2)}80%{opacity:1;transform:scale(1)}to{opacity:0}}.move[data-phase=approach] .lane,.move[data-phase=approach] .gauge{opacity:.9}.note.ghost{opacity:.35;border-style:dashed}.gauge .band{border-left:4px solid var(--white);border-right:4px solid var(--white);background:#19d35a}.gauge .needle{border:3px solid var(--ink);width:16px;box-shadow:0 0 12px #ffe14ae6, 0 3px 0 var(--ink);background:#ffe14a;margin-left:-8px}.kevin,.kevin.k-demand,.kevin.k-happy,.kevin.k-sad,.kevin.k-gas{background:var(--panel)}.kv-status b{border-radius:4px;padding:1px 6px;display:inline-block}.kv-status[data-kind=demand] b{background:var(--pink)}.kv-status[data-kind=happy] b{color:var(--ink);background:#19d35a}.kv-status[data-kind=sad] b{background:#7b3fb8}.kv-status[data-kind=gas] b{color:var(--ink);background:#9bc53d}.kevin.k-demand{border-color:var(--pink);box-shadow:0 0 0 3px var(--pink), 0 5px 0 var(--ink)}.meter.gas .bar i{background:linear-gradient(90deg,#9bc53d,#e6c229 60%,#ff4d5e) 0 0/300px 100%}.meter.gas label span{float:right;opacity:.8;font-size:10px}.sb-pct.below{color:#ff6b76}.ticker{padding-top:6px;padding-bottom:calc(6px + var(--safe-b));background:#0a0e26e0;border-top:2px solid #f3c73f99;font-size:14px}.remark{transition:opacity .12s,transform .12s;top:76px}.deed-cost{flex-direction:column;align-items:flex-end;gap:4px;display:flex}.chip{border:2px solid var(--ink);white-space:nowrap;border-radius:4px;padding:2px 7px;font-size:13px;font-weight:800}.chip.fav{background:var(--gold);color:var(--ink)}.chip.bad{color:var(--white);background:#ff4d5e}.chip.good{color:var(--ink);background:#19d35a}@media (max-width:900px){.remark{top:118px}.title-card .tagline{background:#0a0e26d1;border-radius:8px;padding:8px 10px}.mv-head .grade{font-size:20px}}#hud,#screen{top:var(--safe-t)}.sys{top:calc(12px + var(--safe-t))}#toast{margin-top:var(--safe-t)}.arcade-hud{display:none}#app[data-phase=arcade] #hud{display:block}#app[data-phase=arcade] #hud>:not(.arcade-hud){display:none}#app[data-phase=arcade] .arcade-hud{display:block;position:absolute;inset:0}#app[data-phase=arcade] #screen .pause{display:none}#app[data-phase=arcade].paused #screen .pause{display:grid}#app[data-phase=arcade] .sys [data-s=pause]{display:block}#app[data-phase=arcade] .sys [data-s=voice]{display:none}.arcade-top{border:3px solid var(--ink);width:min(620px,100% - 24px);font-family:var(--display);background:#10163af0;border-radius:14px;justify-content:space-between;align-items:center;padding:10px 18px;display:flex;position:absolute;top:12px;left:50%;transform:translate(-50%);box-shadow:0 5px #14101ca6}.arcade-score{min-width:100px}.arcade-score small,.arcade-clock small{font:800 11px var(--body);letter-spacing:.08em;display:block}.arcade-score b{color:var(--gold);font-size:32px;display:block}.arcade-clock{text-align:center}.arcade-clock b{font-size:38px;line-height:1}.arcade-clock.urgent{color:#ffbb6b}.arcade-hearts{text-align:right;min-width:100px;font:700 26px var(--body);letter-spacing:2px;color:#ff83a4}.arcade-progress{background:#10163a80;border-radius:4px;width:min(600px,100% - 44px);height:5px;position:absolute;top:94px;left:50%;overflow:hidden;transform:translate(-50%)}.arcade-progress i{background:var(--gold);transform-origin:0;width:100%;height:100%;display:block}.arcade-tip,.arcade-feedback{text-align:center;width:max-content;max-width:calc(100% - 24px);font:800 17px var(--body);opacity:0;border-radius:10px;padding:10px 15px;transition:opacity .15s;position:absolute;left:50%;transform:translate(-50%)}.arcade-tip{color:var(--ink);border:3px solid var(--ink);background:#faf0c5;top:112px}.arcade-tip.show,.arcade-feedback.show{opacity:1}.arcade-tip:empty{display:none}.arcade-feedback{color:var(--gold);border:2px solid var(--gold);background:#10163aeb;top:172px}.arcade-feedback.bump{color:#fff;border-color:#ff83a4}.arcade-feedback.gas{color:var(--ink);border-color:var(--ink);background:#18e0a0}.arcade-gas{bottom:calc(128px + var(--safe-b));border:2px solid var(--ink);text-align:center;background:#10163af2;border-radius:10px;width:220px;height:33px;position:absolute;left:50%;overflow:hidden;transform:translate(-50%)}.arcade-gas i{transform-origin:0;background:#178d68;position:absolute;inset:0}.arcade-gas span{z-index:1;margin-right:8px;position:relative}.arcade-gas small{z-index:1;line-height:29px;font:800 14px var(--body);position:relative}.arcade-controls{bottom:calc(28px + var(--safe-b));pointer-events:auto;grid-template-columns:80px 170px 80px;gap:16px;display:grid;position:absolute;left:50%;transform:translate(-50%)}.arcade-controls button{border:3px solid var(--ink);min-height:76px;color:var(--ink);font:900 28px var(--display);box-shadow:0 6px 0 var(--ink);touch-action:none;background:#fffffff2;border-radius:18px}.arcade-controls [data-arcade=jump]{background:var(--gold)}.arcade-controls small{font:800 12px var(--body);display:block}.arcade-controls button.pressed{box-shadow:0 1px 0 var(--ink);transform:translateY(5px)}.gas-power .arcade-hud{box-shadow:inset 0 0 70px #18e0a04d}.arcade-promise{font:800 16px var(--body);color:#ffe395;margin:0 0 22px}.quick-controls{font:800 14px var(--body);letter-spacing:.03em;margin:18px 0}.grandprix-link{font:700 14px var(--body);text-transform:none;color:#fff;box-shadow:none;background:#10163acc;border:2px solid #fff9;min-height:44px;margin-top:18px;padding:9px 14px;display:block}.grandprix-link:hover{box-shadow:none}.controller-info{font:600 11px var(--body);overflow-wrap:anywhere;opacity:.8;max-width:460px;margin-top:12px}.controller-info:empty{display:none}.controller-focus,button:focus-visible,summary:focus-visible{outline-offset:5px;outline:4px solid #18e0a0}.arcade-results-screen{background:#0a0e26b3;place-items:center;padding:20px;display:grid}.arcade-result-card{background:var(--panel);border:4px solid var(--ink);text-align:center;width:100%;max-width:560px;max-height:calc(100% - 20px);box-shadow:0 8px 0 var(--ink);touch-action:pan-y;border-radius:20px;padding:24px 30px;overflow:auto}.arcade-medal{font-size:60px}.arcade-medal.gold{color:var(--gold)}.arcade-medal.silver{color:#d2e1ef}.arcade-medal.bronze{color:#e89c59}.arcade-medal img{width:80px;height:80px}.arcade-result-card h2{font:900 clamp(26px, 5vw, 38px) var(--display);margin:10px 0 18px}.arcade-result-score{font:900 62px var(--display);color:var(--gold);display:block}.arcade-result-score small{font:800 12px var(--body);color:#fff;letter-spacing:.12em;display:block}.arcade-result-stats{flex-wrap:wrap;justify-content:center;gap:14px;margin:24px 0;font-size:15px;font-weight:700;display:flex}.arcade-result-card .grandprix-link{margin:18px auto 0}.pause-card{touch-action:pan-y;max-width:calc(100% - 24px);max-height:calc(100% - 24px);overflow:auto}@media (max-width:700px){.arcade-score,.arcade-hearts{min-width:86px}.arcade-hearts{letter-spacing:0;font-size:22px}.arcade-top{padding:10px 12px}.arcade-controls{grid-template-columns:72px minmax(118px,160px) 72px;gap:12px;width:min(340px,100% - 24px)}#app[data-phase=arcade] .sys{top:auto;bottom:calc(174px + var(--safe-b))}#app[data-phase=arcade] .sys .sq{width:44px;height:44px}.arcade-result-card{padding:20px 16px}.arcade-result-stats{gap:10px;font-size:14px}}@media (max-height:520px) and (min-width:600px){.title{padding:14px 4vw}.title-card .logo{flex-direction:row;align-items:center;gap:10px;font-size:clamp(32px,5vw,50px);line-height:1.1;transform:none}.title-card .logo .or{border-width:3px;margin:0;padding:2px 6px}.title-card .tagline{margin:10px 0;font-size:17px}.title-card .arcade-promise{margin-bottom:12px}.title-card .btn.big{padding:11px 22px;font-size:18px}.title-card .quick-controls{margin:12px 0}.title-card .grandprix-link{margin-top:10px}.arcade-controls{bottom:calc(16px + var(--safe-b));grid-template-columns:64px 118px 64px;gap:10px;left:auto;right:16px;transform:none}.arcade-controls button{min-height:62px;font-size:24px}.arcade-gas{bottom:calc(24px + var(--safe-b));left:130px}.arcade-tip{font-size:14px;top:105px}.arcade-feedback{font-size:14px;top:154px}}@media (prefers-reduced-motion:reduce){.arcade-tip,.arcade-feedback{transition:none}.logo{transform:none}}

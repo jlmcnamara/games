@@ -26,6 +26,54 @@
   ],
   "games": [
     {
+      "slug": "space-hoops",
+      "title": "Space Hoops Arcade",
+      "shelf": "sports",
+      "kind": "3D basketball shootout",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player against the clock",
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "Sink shots in a space station cargo bay and chain three perfect baskets to light up the court for double points.",
+      "updated": "2026-12-16",
+      "poster": "posters/space-hoops.webp",
+      "backdrop": "posters/space-hoops-wide.webp",
+      "tint": "#142b57",
+      "accent": "#62faff"
+    },
+    {
+      "slug": "enforcer-26",
+      "title": "Enforcer '26",
+      "shelf": "sports",
+      "kind": "3D arcade hockey",
+      "players": [
+        1,
+        2
+      ],
+      "play": "1 player vs computer or 2 players on one screen",
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "Skate, pass and shoot in 4v4 arcade hockey with 12 teams, instant replays, shootouts and drop-the-gloves brawls.",
+      "updated": "2026-12-17",
+      "poster": "posters/enforcer-26.webp",
+      "backdrop": "posters/enforcer-26-wide.webp",
+      "tint": "#0b1a2e",
+      "accent": "#7dd3fc"
+    },
+    {
       "slug": "fall-up",
       "title": "FALL UP",
       "shelf": "adventure",
@@ -64,7 +112,7 @@
         "keyboard"
       ],
       "tagline": "Drum the real drum track of a SoCal pop-punk anthem, hammer rolls to launch monster trucks, then pick the trick mid-air.",
-      "updated": "2026-12-01",
+      "updated": "2026-12-27",
       "poster": "posters/crash-cymbal-kid.webp",
       "backdrop": "posters/crash-cymbal-kid-wide.webp",
       "tint": "#2a1030",
@@ -86,7 +134,7 @@
         "touch"
       ],
       "tagline": "Eight events across Whistler and the Callaghan Valley, from bobsled and ski jump to curling and ski ballet.",
-      "updated": "2026-12-03",
+      "updated": "2026-12-27",
       "poster": "posters/whistler.webp",
       "backdrop": "posters/whistler-wide.webp",
       "tint": "#2d0f11",
@@ -94,7 +142,7 @@
     },
     {
       "slug": "roof-club",
-      "updated": "2026-12-02",
+      "updated": "2026-12-27",
       "title": "Brewery Roof Club",
       "shelf": "sports",
       "kind": "3D pickleball",
@@ -135,7 +183,7 @@
       "backdrop": "posters/roof-run-wide.webp",
       "tint": "#2d1b0f",
       "accent": "#f38741",
-      "updated": "2026-12-14"
+      "updated": "2026-12-27"
     },
     {
       "slug": "roof-run-classic",
@@ -246,7 +294,7 @@
     },
     {
       "slug": "dragons-lair-26",
-      "title": "Dragon’s Lair ’26",
+      "title": "Dragon\u2019s Lair \u201926",
       "shelf": "adventure",
       "kind": "Cinematic action",
       "players": [
@@ -281,6 +329,7 @@
         "keyboard"
       ],
       "tagline": "A day at El Pescador: dig in wet sand, haul buckets and channel the waves before sunset.",
+      "updated": "2026-12-27",
       "poster": "posters/tunnel-to-china.webp",
       "backdrop": "posters/tunnel-to-china-wide.webp",
       "tint": "#2d1f13",
@@ -309,7 +358,7 @@
     },
     {
       "slug": "wheres-my-gate",
-      "title": "Where’s My Gate?",
+      "title": "Where\u2019s My Gate?",
       "shelf": "adventure",
       "kind": "Airport comedy",
       "players": [
@@ -372,7 +421,7 @@
     },
     {
       "slug": "teed-off",
-      "title": "Tee’d Off",
+      "title": "Tee\u2019d Off",
       "shelf": "party",
       "kind": "Graphic tee brawler",
       "players": [
@@ -414,7 +463,7 @@
     },
     {
       "slug": "side-door-1990",
-      "title": "Side Door ’90",
+      "title": "Side Door \u201990",
       "shelf": "party",
       "kind": "Rhythm game",
       "players": [
@@ -428,6 +477,7 @@
         "touch"
       ],
       "tagline": "New York, 1990. Build the groove across six rooms and take the block.",
+      "updated": "2026-12-27",
       "poster": "posters/side-door-1990.webp",
       "backdrop": "posters/side-door-1990-wide.webp",
       "tint": "#2d2115",
@@ -456,7 +506,7 @@
     },
     {
       "slug": "tagesgaehn",
-      "title": "Tagesgähn",
+      "title": "Tagesg\u00e4hn",
       "shelf": "party",
       "kind": "3D couch comedy",
       "players": [
@@ -473,7 +523,8 @@
       "poster": "posters/tagesgaehn.webp",
       "backdrop": "posters/tagesgaehn-wide.webp",
       "tint": "#2d1422",
-      "accent": "#bf4a8b"
+      "accent": "#bf4a8b",
+      "updated": "2026-12-27"
     },
     {
       "slug": "palm-springs",
@@ -536,7 +587,8 @@
       "poster": "posters/opening-day.webp",
       "backdrop": "posters/opening-day-wide.webp",
       "tint": "#2d2d2d",
-      "accent": "#bf6969"
+      "accent": "#bf6969",
+      "updated": "2026-12-27"
     },
     {
       "slug": "sugarfin",
@@ -554,6 +606,7 @@
         "touch"
       ],
       "tagline": "Fish, cook, mutate. Reel in weird candy fish, sear them, sample their DNA and dip them in sugar.",
+      "updated": "2026-12-27",
       "poster": "posters/sugarfin.webp",
       "backdrop": "posters/sugarfin-wide.webp",
       "tint": "#1d2d2a",
@@ -575,14 +628,30 @@
         "touch"
       ],
       "tagline": "Conquer eight rides at Wonder Vale while you juggle queues, snacks, patience and phone battery.",
+      "updated": "2026-12-27",
       "poster": "posters/one-more-ride.webp",
       "backdrop": "posters/one-more-ride-wide.webp",
       "tint": "#232d28",
       "accent": "#69bf95"
     },
     {
+      "slug": "pizza-polizist",
+      "title": "Pizza Polizist",
+      "shelf": "kids",
+      "kind": "Pizza cop comedy",
+      "players": [1, 1],
+      "play": "1 player vs the hungry family",
+      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "tagline": "Hold on to steal the family's pizza, let go before the big hand shuts, and unleash Quinn, the tiniest villain in uniform.",
+      "updated": "2026-12-24",
+      "poster": "posters/pizza-polizist.webp",
+      "backdrop": "posters/pizza-polizist-wide.webp",
+      "tint": "#4f3868",
+      "accent": "#ffc531"
+    },
+    {
       "slug": "quinns-arcade",
-      "title": "Quinn’s Arcade",
+      "title": "Quinn\u2019s Arcade",
       "shelf": "kids",
       "kind": "Robots and circuits",
       "players": [
@@ -638,7 +707,8 @@
         "remote",
         "touch"
       ],
-      "tagline": "Made from Quinn’s crayon drawing. Draw the wave ahead of the surfer, then hop and spin to the beach.",
+      "tagline": "Made from Quinn\u2019s crayon drawing. Draw the wave ahead of the surfer, then hop and spin to the beach.",
+      "updated": "2026-12-27",
       "poster": "posters/square-wave.webp",
       "backdrop": "posters/square-wave-wide.webp",
       "tint": "#2d2a1f",
@@ -706,6 +776,7 @@
       "backdrop": "posters/el-pescador-beach-dig-wide.webp",
       "tint": "#2d2817",
       "accent": "#f9d66f",
+      "updated": "2026-12-27",
       "versionOf": "tunnel-to-china"
     },
     {
@@ -771,7 +842,7 @@
       "backdrop": "posters/pocket-bowl-wide.webp",
       "tint": "#122f26",
       "accent": "#86d574",
-      "updated": "2026-11-28"
+      "updated": "2026-12-27"
     },
     {
       "slug": "king-of-the-preppies-classic",
@@ -862,7 +933,7 @@
       "backdrop": "posters/disney-dash-wide.webp",
       "tint": "#223357",
       "accent": "#eecb67",
-      "updated": "2026-11-28"
+      "updated": "2026-12-27"
     },
     {
       "slug": "park-arcade",
@@ -1036,7 +1107,7 @@
       "backdrop": "posters/mcginley-three-way-wide.webp",
       "tint": "#1d2540",
       "accent": "#f9cb75",
-      "updated": "2026-11-28"
+      "updated": "2026-12-27"
     },
     {
       "slug": "huell-and-the-rock",
@@ -1118,6 +1189,7 @@
       "play": "1 player vs computer",
       "controls": [
         "gamepad",
+        "touch",
         "keyboard",
         "mouse"
       ],
@@ -1154,13 +1226,91 @@
       "hidden": true
     },
     {
+      "slug": "cabin-chaos",
+      "title": "Cabin Chaos",
+      "shelf": "kids",
+      "kind": "2D storybook airplane comedy",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player, teddy chase & champagne run",
+      "controls": [
+        "touch",
+        "gamepad",
+        "keyboard",
+        "remote",
+        "mouse"
+      ],
+      "tagline": "Chase a teddy through First Class, then grab free champagnes and race to the lavatory before touchdown at YVR.",
+      "updated": "2026-12-27",
+      "poster": "posters/cabin-chaos.webp",
+      "backdrop": "posters/cabin-chaos-wide.webp",
+      "tint": "#1e2c47",
+      "accent": "#e2b857"
+    },
+    {
+      "slug": "yvr-arrivals",
+      "title": "YVR Arrivals",
+      "shelf": "kids",
+      "kind": "3D airport race",
+      "players": [
+        1,
+        2
+      ],
+      "play": "1 or 2 players, tap a side to hop",
+      "controls": [
+        "touch",
+        "gamepad",
+        "keyboard",
+        "remote",
+        "mouse"
+      ],
+      "tagline": "Race your brother through Vancouver airport, from the plane door past waterfalls, people movers and customs, to a hug from Grandma and Grandpa.",
+      "updated": "2026-12-25",
+      "poster": "posters/yvr-arrivals.webp",
+      "backdrop": "posters/yvr-arrivals-wide.webp",
+      "tint": "#1f3a4a",
+      "accent": "#f2b544"
+    },
+    {
+      "slug": "shaughnessy-glow",
+      "title": "Shaughnessy Glow",
+      "shelf": "kids",
+      "kind": "3D Christmas night walk",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "Walk a lantern-lit Shaughnessy crescent on Christmas night, find 10 hidden wonders with your flashlight, and reach the turkey dinner before the bell.",
+      "updated": "2026-12-26",
+      "poster": "posters/shaughnessy-glow.webp",
+      "backdrop": "posters/shaughnessy-glow-wide.webp",
+      "tint": "#0b1530",
+      "accent": "#f2c879"
+    },
+    {
       "slug": "phone-mocap",
       "title": "Pip Motion Capture",
       "shelf": "kids",
       "kind": "Pose capture tool",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player, act it out",
-      "controls": ["touch", "keyboard", "mouse", "remote"],
+      "controls": [
+        "touch",
+        "keyboard",
+        "mouse",
+        "remote"
+      ],
       "tagline": "Act out a move on your phone and watch Pip copy it, then save the animation for an arcade game.",
       "updated": "2026-12-17",
       "status": "concept",

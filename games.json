@@ -30,9 +30,18 @@
       "title": "Space Hoops Arcade",
       "shelf": "sports",
       "kind": "3D basketball shootout",
-      "players": [1, 1],
+      "players": [
+        1,
+        1
+      ],
       "play": "1 player against the clock",
-      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
       "tagline": "Sink shots in a space station cargo bay and chain three perfect baskets to light up the court for double points.",
       "updated": "2026-12-16",
       "poster": "posters/space-hoops.webp",
@@ -45,9 +54,18 @@
       "title": "Enforcer '26",
       "shelf": "sports",
       "kind": "3D arcade hockey",
-      "players": [1, 2],
+      "players": [
+        1,
+        2
+      ],
       "play": "1 player vs computer or 2 players on one screen",
-      "controls": ["gamepad", "remote", "touch", "keyboard", "mouse"],
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
       "tagline": "Skate, pass and shoot in 4v4 arcade hockey with 12 teams, instant replays, shootouts and drop-the-gloves brawls.",
       "updated": "2026-12-17",
       "poster": "posters/enforcer-26.webp",
@@ -276,7 +294,7 @@
     },
     {
       "slug": "dragons-lair-26",
-      "title": "Dragon’s Lair ’26",
+      "title": "Dragon\u2019s Lair \u201926",
       "shelf": "adventure",
       "kind": "Cinematic action",
       "players": [
@@ -339,7 +357,7 @@
     },
     {
       "slug": "wheres-my-gate",
-      "title": "Where’s My Gate?",
+      "title": "Where\u2019s My Gate?",
       "shelf": "adventure",
       "kind": "Airport comedy",
       "players": [
@@ -402,7 +420,7 @@
     },
     {
       "slug": "teed-off",
-      "title": "Tee’d Off",
+      "title": "Tee\u2019d Off",
       "shelf": "party",
       "kind": "Graphic tee brawler",
       "players": [
@@ -444,7 +462,7 @@
     },
     {
       "slug": "side-door-1990",
-      "title": "Side Door ’90",
+      "title": "Side Door \u201990",
       "shelf": "party",
       "kind": "Rhythm game",
       "players": [
@@ -486,7 +504,7 @@
     },
     {
       "slug": "tagesgaehn",
-      "title": "Tagesgähn",
+      "title": "Tagesg\u00e4hn",
       "shelf": "party",
       "kind": "3D couch comedy",
       "players": [
@@ -612,7 +630,7 @@
     },
     {
       "slug": "quinns-arcade",
-      "title": "Quinn’s Arcade",
+      "title": "Quinn\u2019s Arcade",
       "shelf": "kids",
       "kind": "Robots and circuits",
       "players": [
@@ -668,7 +686,7 @@
         "remote",
         "touch"
       ],
-      "tagline": "Made from Quinn’s crayon drawing. Draw the wave ahead of the surfer, then hop and spin to the beach.",
+      "tagline": "Made from Quinn\u2019s crayon drawing. Draw the wave ahead of the surfer, then hop and spin to the beach.",
       "poster": "posters/square-wave.webp",
       "backdrop": "posters/square-wave-wide.webp",
       "tint": "#2d2a1f",
@@ -1148,6 +1166,7 @@
       "play": "1 player vs computer",
       "controls": [
         "gamepad",
+        "touch",
         "keyboard",
         "mouse"
       ],
@@ -1182,6 +1201,76 @@
       "tint": "#32222f",
       "accent": "#f4b982",
       "hidden": true
+    },
+    {
+      "slug": "cabin-chaos",
+      "title": "Cabin Chaos",
+      "shelf": "kids",
+      "kind": "2D storybook airplane comedy",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player, teddy chase & champagne run",
+      "controls": [
+        "touch",
+        "gamepad",
+        "keyboard",
+        "remote",
+        "mouse"
+      ],
+      "tagline": "Chase a teddy through First Class, then grab free champagnes and race to the lavatory before touchdown at YVR.",
+      "updated": "2026-12-25",
+      "poster": "posters/cabin-chaos.webp",
+      "backdrop": "posters/cabin-chaos-wide.webp",
+      "tint": "#1e2c47",
+      "accent": "#e2b857"
+    },
+    {
+      "slug": "yvr-arrivals",
+      "title": "YVR Arrivals",
+      "shelf": "kids",
+      "kind": "3D airport race",
+      "players": [
+        1,
+        2
+      ],
+      "play": "1 or 2 players, tap a side to hop",
+      "controls": [
+        "touch",
+        "gamepad",
+        "keyboard",
+        "remote",
+        "mouse"
+      ],
+      "tagline": "Race your brother through Vancouver airport, from the plane door past waterfalls, people movers and customs, to a hug from Grandma and Grandpa.",
+      "updated": "2026-12-25",
+      "poster": "posters/yvr-arrivals.webp",
+      "backdrop": "posters/yvr-arrivals-wide.webp",
+      "tint": "#1f3a4a",
+      "accent": "#f2b544"
+    },
+    {
+      "slug": "shaughnessy-glow",
+      "title": "Shaughnessy Glow",
+      "shelf": "kids",
+      "kind": "3D Christmas night walk",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "Walk a lantern-lit Shaughnessy crescent on Christmas night, find 10 hidden wonders with your flashlight, and reach the turkey dinner before the bell.",
+      "updated": "2026-12-26",
+      "poster": "posters/shaughnessy-glow.webp",
+      "backdrop": "posters/shaughnessy-glow-wide.webp",
+      "tint": "#0b1530",
+      "accent": "#f2c879"
     }
   ]
 }

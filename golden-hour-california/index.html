@@ -1,5 +1,189 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ed3d2b"><title>Golden Hour · California Adventures</title><meta name="description" content="California adventures inspired by Huell Howser. Ride Angels Flight go live beneath the jacarandas, and find your balance at Confusion Hill."><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ed3d2b'/%3E%3Cpath d='M5 24 14 6h5l8 18h-6l-2-5h-7l-2 5' fill='%23f8ebc8'/%3E%3C/svg%3E"><style>@font-face{font-family:Souvenir;src:var(--embedded-33)}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172f42;color:#172f42;font-family:Georgia,serif}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer;border:2px solid #172f42;background:#f5e6bd;color:#172f42;border-radius:3px;box-shadow:3px 3px 0 #172f42;padding:12px 22px;font-family:Souvenir,Impact,sans-serif;font-size:21px;letter-spacing:.5px}button:hover,button:focus-visible,button.selected{outline:3px solid #ed3d2b;outline-offset:4px;transform:translateY(-2px)}button:active,.held{transform:translate(2px,2px)!important;box-shadow:none!important}button.primary{background:#ed3d2b;color:#fff0cd}button.small{font-size:17px;padding:8px 14px}button[disabled]{opacity:.55;cursor:wait}[hidden]{display:none!important}#game{position:relative;width:100%;height:100dvh;overflow:hidden;isolation:isolate;touch-action:none}#world{position:absolute;inset:0}canvas{display:block}.print-grain{position:absolute;inset:0;pointer-events:none;opacity:.10;z-index:4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E");mix-blend-mode:multiply}#screen{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:auto;touch-action:pan-y}.overlay{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px;background:#142b3b66;pointer-events:auto}.panel{width:min(570px,100%);background:#f5e6bd;padding:34px;box-shadow:8px 8px 0 #172f42;border:3px solid #172f42;position:relative}.eyebrow,small,.hint,.controls-list,footer{font-family:Souvenir,Impact,sans-serif;letter-spacing:1px}h1,h2,h3,p{margin:0}h1,h2{font-family:Souvenir,Impact,sans-serif;font-weight:700;line-height:.9;letter-spacing:-1px}h1{font-size:86px}h2{font-size:52px;margin:14px 0}h3{font-family:Souvenir,sans-serif;font-size:25px}p{line-height:1.5;font-size:17px;margin:16px 0}.eyebrow{font-size:14px;letter-spacing:2px}a{color:#173347}.actions{display:flex;flex-wrap:wrap;gap:15px;margin-top:24px}.home{justify-content:flex-start;padding:4.5vw;background:linear-gradient(90deg,#162e3e40,transparent 80%)}.home .panel{width:440px;transform:rotate(-1deg);padding:30px}.home .eyebrow{border-bottom:2px solid;padding-bottom:10px;margin-bottom:22px}.home h1{color:#ed3d2b}.subtitle{font-style:italic;font-size:25px;margin-top:8px}.home p{margin:18px 0;font-size:17px}.ticket{display:flex;justify-content:space-between;margin:20px -30px 0;padding:14px 30px;border-top:2px dashed #172f4277;border-bottom:2px dashed #172f4277;font-family:Souvenir,sans-serif;font-size:18px}.home .actions{margin-top:20px}.home footer{font-size:11px;line-height:1.4;margin-top:20px;letter-spacing:.5px}.controls-list{display:grid;grid-template-columns:75px 1fr;gap:10px;font-size:17px;margin:24px 0;letter-spacing:0}.controls-list dt{color:#b53126}.controls-list dd{margin:0}.device{font-size:13px;border-top:1px solid #17334788;padding-top:12px;overflow-wrap:anywhere;line-height:1.4}.setting{display:flex;justify-content:space-between;align-items:center;margin-top:16px}.story{border-top:1px dashed #173347;padding:14px 0 0;margin-top:18px}.story p{font-size:15px;margin:8px 0}.result-stats{display:flex;gap:28px;border-block:2px dashed #17334777;padding:18px 0;margin:22px 0}.result-stats strong{display:block;font:38px Souvenir,sans-serif}.result-stats small{font-size:12px}.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font:80px Souvenir,sans-serif;background:#f5e6bd;color:#ed3d2b}.loading small{font-size:20px;color:#173347;margin-top:18px}#hud{position:absolute;top:0;left:0;right:0;padding:12px max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));height:82px;display:flex;align-items:center;gap:25px;background:#f5e6bdf2;border-bottom:3px solid #172f42;z-index:5}#hud small{display:block;font-size:10px;letter-spacing:2px}#hud strong{font:31px Souvenir,sans-serif}#hud .hud-stats{margin-left:auto;display:flex;gap:24px;font:27px Souvenir,sans-serif}#cards{color:#b43824;font-size:25px}#pause{padding:5px 15px;font-size:23px;box-shadow:2px 2px}#progress{height:4px;position:absolute;bottom:-4px;left:0;right:0}#progress i{display:block;height:100%;width:0;background:#ed3d2b}#toast{position:absolute;left:50%;transform:translateX(-50%) translateY(-12px);top:100px;z-index:7;background:#172f42;color:#f8eccb;padding:12px 22px;text-align:center;font:19px Souvenir,sans-serif;letter-spacing:.5px;max-width:90%;width:max-content;border:2px solid #f8eccb;opacity:0;transition:.18s;pointer-events:none}#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}#touch{position:absolute;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:space-between;align-items:flex-end;padding:18px max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));pointer-events:none;background:linear-gradient(transparent,#f5e6bd65)}#touch>div{display:flex;gap:14px;pointer-events:auto}#touch button{width:72px;height:65px;padding:0;user-select:none;-webkit-user-select:none;touch-action:none;font-size:30px;opacity:.95;box-shadow:4px 4px 0 #172f42}#touch .action-controls{align-items:flex-end;gap:18px}#touch .jump{background:#ed3d2b;color:#fff0cd;width:85px;height:80px;border-radius:50%;font-size:23px}#touch .dash{background:#9fb64f;width:70px;height:65px;border-radius:50%;font-size:20px}#touch small{display:block;font-size:8px;letter-spacing:0;margin-top:3px}#dash-status{position:absolute;right:25px;bottom:25px;z-index:5;font:15px Souvenir,sans-serif;color:#173347;background:#f5e6bdcc;padding:8px 12px;border:1px solid}.touch-device #dash-status{bottom:120px;right:28px;font-size:12px}.touch-device #orientation{position:absolute;bottom:112px;left:22px;z-index:5;font:12px Souvenir,sans-serif;max-width:150px}.controls-foot{font:14px Souvenir,sans-serif;margin-top:18px;opacity:.8}.medal{display:inline-block;border:3px double #b43824;color:#b43824;padding:8px 13px;font:18px Souvenir,sans-serif;transform:rotate(-4deg);margin-top:15px}.album-count{font-size:15px} @media(max-width:600px){.overlay{padding:18px;align-items:center}.panel{padding:24px;box-shadow:5px 5px}.home{align-items:center;background:#17334722}.home .panel{width:min(360px,100%);padding:24px}.home h1{font-size:68px}.home p{font-size:16px;margin:14px 0}.home .eyebrow{font-size:12px;margin-bottom:18px}.home .ticket{margin-inline:-24px;padding-inline:24px;font-size:16px}.home .subtitle{font-size:23px}.home footer{font-size:10px;margin-top:18px}h2{font-size:43px}#hud{height:74px;gap:14px;padding-inline:14px}#hud strong{font-size:25px}#hud .hud-stats{gap:13px;font-size:22px}#cards{font-size:20px}#hud small{font-size:8px;letter-spacing:1px}#pause{font-size:20px;padding:5px 12px}#toast{top:87px;font-size:17px}#touch{padding:20px 16px 26px}#touch>div{gap:10px}#touch button{width:57px;height:62px}#touch .action-controls{gap:12px}#touch .jump{width:78px;height:78px}#touch .dash{width:62px;height:62px}.actions{gap:13px}button{font-size:20px}.result-stats{gap:22px}}@media(max-height:560px){.home{padding:20px 6vw}.home .panel{width:470px;padding:18px 25px}.home .eyebrow{margin-bottom:12px;padding-bottom:6px}.home h1{font-size:54px}.home .subtitle{font-size:21px}.home p{font-size:14px;margin:10px 0}.home .ticket{margin-top:10px;padding-block:8px}.home .actions{margin-top:14px}.home footer{margin-top:10px}.panel{padding:22px}.overlay{align-items:flex-start;padding:18px}.home.overlay{align-items:center}.home .actions button{padding:8px 16px}#hud{height:65px;padding-block:8px}#hud strong{font-size:25px}#toast{top:75px}#touch{padding-bottom:max(12px,env(safe-area-inset-bottom))}#touch button{height:52px;width:63px}#touch .jump{height:65px;width:65px}#touch .dash{height:55px;width:55px}.touch-device #dash-status{bottom:91px}.touch-device #orientation{display:none!important}h2{font-size:40px}.result-stats{margin:12px 0;padding:10px 0}}
+<html lang="en"><head><meta charset="utf-8">
+<script id="arcade-webgl-guard" data-home="../" data-optional>
+/* Arcade WebGL guard v1. Source: tools/webgl-guard.js, inlined by tools/apply-webgl-guard.mjs. Edit there, not here. */
+(function () {
+  'use strict';
+  if (window.__arcadeGL) return;
+  var me = document.currentScript, optional = !!(me && me.hasAttribute('data-optional'));
+  var home = (me && me.getAttribute('data-home')) || '../';
+  var proto = HTMLCanvasElement.prototype, native = proto.getContext;
+  var byCanvas = new WeakMap(), live = [], reasons = [];
+  var S = window.__arcadeGL = { version: 1, ok: 0, failed: 0, released: 0, last: null, reasons: reasons, panel: null };
+
+  /* Phones report 2.6 to 3.5. Two is the most any game here should render at. */
+  try {
+    var d = Object.getOwnPropertyDescriptor(window, 'devicePixelRatio');
+    if (d && d.get) Object.defineProperty(window, 'devicePixelRatio', {
+      configurable: true, enumerable: true,
+      get: function () { return Math.min(2, d.get.call(window) || 1); }, set: d.set
+    });
+  } catch (_) {}
+
+  function ref(o) { return window.WeakRef ? new WeakRef(o) : { deref: function () { return o; } }; }
+  function each(fn) {
+    live = live.filter(function (r) { return r.deref(); });
+    live.forEach(function (r) { var c = r.deref(); if (c) fn(c); });
+  }
+  function healthy() {
+    var yes = false;
+    each(function (c) { if (c.canvas && c.canvas.isConnected && !c.isContextLost()) yes = true; });
+    return yes;
+  }
+  function lose(c) {
+    try {
+      if (c.isContextLost()) return false;
+      var x = c.getExtension('WEBGL_lose_context');
+      if (x) { x.loseContext(); return true; }
+    } catch (_) {}
+    return false;
+  }
+  function note(m) { m = String(m || '').slice(0, 200); if (m && reasons.indexOf(m) < 0 && reasons.length < 6) reasons.push(m); }
+
+  /* Same canvas every time: a null getContext leaves the canvas free to try again,
+     so nothing holding a reference to it breaks. A webgl2 request never gets a
+     WebGL 1 context, because current three.js cannot use one. Engines that support
+     WebGL 1 ask for it themselves and get the same retries. */
+  function plans(type, a) {
+    a = a || {};
+    var first = Object.assign({}, a, { failIfMajorPerformanceCaveat: false });
+    var safe = Object.assign({}, a, { antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false });
+    var opaque = Object.assign({}, safe, { alpha: false });
+    var bare = { alpha: false, antialias: false, powerPreference: 'default', failIfMajorPerformanceCaveat: false, preserveDrawingBuffer: false };
+    var list = [[type, first, 'requested'], [type, safe, 'safe'], [type, opaque, 'safe-opaque'], [type, bare, 'bare']];
+    if (type === 'webgl') list.push(['experimental-webgl', bare, 'experimental']);
+    return list;
+  }
+
+  proto.getContext = function (type, attrs) {
+    var t = String(type).toLowerCase();
+    if (t !== 'webgl2' && t !== 'webgl' && t !== 'experimental-webgl') return native.apply(this, arguments);
+    /* Asking again returns the first context, as browsers do, even if a game probes before its engine starts. */
+    var had = byCanvas.get(this);
+    if (had) return (t === 'webgl2') === (had.kind === 'webgl2') ? had.ctx : native.apply(this, arguments);
+    var canvas = this, list = plans(t, attrs), ctx = null;
+    function why(e) { note(e.statusMessage); }
+    canvas.addEventListener('webglcontextcreationerror', why);
+    for (var i = 0; i < list.length && !ctx; i++) {
+      try { ctx = native.call(canvas, list[i][0], list[i][1]); } catch (e) { note(e && e.message); }
+      if (ctx) S.last = { type: list[i][0], plan: list[i][2] };
+    }
+    canvas.removeEventListener('webglcontextcreationerror', why);
+    if (ctx) {
+      S.ok++;
+      byCanvas.set(canvas, { ctx: ctx, kind: t });
+      live.push(ref(ctx));
+      canvas.addEventListener('webglcontextlost', onLost);
+      canvas.addEventListener('webglcontextrestored', onRestored);
+      return ctx;
+    }
+    S.failed++;
+    S.last = { type: t, plan: null };
+    var before = S.ok;
+    if (!optional) setTimeout(function () { if (S.ok === before && !healthy()) panel('start'); }, 500);
+    return null;
+  };
+
+  /* An engine that throws after every try has failed is expected: show the panel, not a crash. */
+  function isGLError(v) {
+    return S.failed > 0 && /creating WebGL ?2? ?context|WebGL ?2? (is )?(unavailable|not supported|not available)|could not create a WebGL/i.test(String((v && v.message) || v || ''));
+  }
+  window.addEventListener('error', function (e) {
+    if (!isGLError(e.error || e.message)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); panel('start');
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) {
+    if (!isGLError(e.reason)) return;
+    e.preventDefault(); e.stopImmediatePropagation(); panel('start');
+  }, true);
+
+  /* Leaving the page: hand the graphics memory back at once. Switching apps or
+     tabs does not fire pagehide, so a paused game keeps its picture. */
+  var leaving = false;
+  window.addEventListener('pagehide', function () {
+    leaving = true;
+    each(function (c) { if (lose(c)) S.released++; });
+  });
+  window.addEventListener('pageshow', function (e) {
+    if (!e.persisted) return;
+    var dead = S.released > 0;
+    each(function (c) { if (c.isContextLost()) dead = true; });
+    /* A reloaded page is never "persisted", so this cannot loop. */
+    if (dead) location.reload(); else leaving = false;
+  });
+
+  function onLost(e) {
+    e.preventDefault();
+    if (leaving) return;
+    var canvas = e.target;
+    (function check(tries) {
+      setTimeout(function () {
+        var c = byCanvas.get(canvas);
+        if (leaving || !canvas.isConnected || !c || !c.ctx.isContextLost()) return;
+        if (document.hidden && tries < 200) return check(tries + 1);
+        if (!healthy() && !optional) panel('lost');
+      }, 4000);
+    })(0);
+  }
+  function onRestored() { if (S.panel && S.panel.kind === 'lost') closePanel(); }
+
+  /* Chrome can refuse 3D for a few seconds after its graphics process restarts.
+     Test a spare canvas, and reload once it works. At most two automatic reloads
+     in two minutes; after that only the button reloads. */
+  function mayReload() {
+    try {
+      var now = Date.now(), log = JSON.parse(sessionStorage.getItem('arcade_gl_reloads') || '[]').filter(function (t) { return now - t < 120000; });
+      if (log.length >= 2) return false;
+      log.push(now); sessionStorage.setItem('arcade_gl_reloads', JSON.stringify(log));
+      return true;
+    } catch (_) { return false; }
+  }
+  function probe(type) {
+    try {
+      var c = native.call(document.createElement('canvas'), type, { antialias: false, powerPreference: 'default' });
+      if (!c) return false;
+      lose(c); return true;
+    } catch (_) { return false; }
+  }
+  function closePanel() { if (S.panel) { clearInterval(S.panel.pad); S.panel.el.remove(); S.panel = null; } }
+  function panel(kind) {
+    if (S.panel || leaving) return;
+    if (!document.body) { document.addEventListener('DOMContentLoaded', function () { panel(kind); }, { once: true }); return; }
+    var two = probe('webgl2'), one = two || probe('webgl');
+    var el = document.createElement('div');
+    el.id = 'arcade-gl-panel';
+    el.setAttribute('role', 'alertdialog');
+    el.setAttribute('aria-label', '3D graphics problem');
+    el.style.cssText = 'position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px;box-sizing:border-box;background:#10141f;color:#fff;font:17px/1.45 system-ui,sans-serif;text-align:center;pointer-events:auto;touch-action:manipulation';
+    var box = document.createElement('div');
+    box.style.cssText = 'max-width:460px';
+    function add(tag, text, css) { var n = document.createElement(tag); n.textContent = text; n.style.cssText = css; box.appendChild(n); return n; }
+    add('h2', kind === 'lost' ? 'The 3D picture stopped' : '3D could not start', 'margin:0 0 10px;font-size:24px;color:#fff');
+    add('p', (kind === 'lost' ? 'The browser shut off 3D graphics for this game.' : one && !two ? 'This browser has only the older WebGL 1 turned on, and this game needs WebGL 2.' : 'The browser refused to open 3D graphics, even at the simplest settings.') +
+      ' Close Chrome fully (swipe it away in recent apps), open it again, then come back to the game.', 'margin:0 0 18px;color:#fff');
+    var btn = 'display:inline-block;min-width:130px;min-height:48px;margin:6px;padding:12px 18px;box-sizing:border-box;border:0;border-radius:10px;font:600 17px/1.4 system-ui,sans-serif;text-decoration:none;cursor:pointer;';
+    var retry = add('button', 'Retry', btn + 'background:#ffd166;color:#10141f');
+    retry.type = 'button';
+    retry.onclick = function () { location.reload(); };
+    var back = add('a', 'Arcade', btn + 'background:#2b3550;color:#fff');
+    back.href = home;
+    var ver = (/Chrom(?:e|ium)\/[\d.]+|Firefox\/[\d.]+|Version\/[\d.]+/.exec(navigator.userAgent) || ['browser?'])[0];
+    add('p', 'Details: ' + kind + ', WebGL2 ' + (two ? 'yes' : 'no') + ', WebGL1 ' + (one ? 'yes' : 'no') + ', ' + ver + '. ' + (reasons.join(' | ') || 'No reason given by the browser.'), 'margin:18px 0 0;font-size:12px;color:#b9c2d8;overflow-wrap:anywhere');
+    el.appendChild(box);
+    document.body.appendChild(el);
+    try { retry.focus({ preventScroll: true }); } catch (_) {}
+    var armed = false, my = S.panel = { el: el, kind: kind, pad: 0 };
+    my.pad = setInterval(function () {
+      var down = false;
+      try { [].forEach.call(navigator.getGamepads(), function (p) { if (p && p.buttons[0] && p.buttons[0].pressed) down = true; }); } catch (_) {}
+      if (!down) armed = true; else if (armed) { armed = false; retry.click(); }
+    }, 120);
+    [1500, 4000, 9000].forEach(function (ms) {
+      setTimeout(function () { if (S.panel === my && !leaving && !document.hidden && probe('webgl2') && mayReload()) location.reload(); }, ms);
+    });
+  }
+})();
+</script><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#ed3d2b"><title>Golden Hour · California Adventures</title><meta name="description" content="California adventures inspired by Huell Howser. Ride Angels Flight go live beneath the jacarandas, and find your balance at Confusion Hill."><link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23ed3d2b'/%3E%3Cpath d='M5 24 14 6h5l8 18h-6l-2-5h-7l-2 5' fill='%23f8ebc8'/%3E%3C/svg%3E"><style>@font-face{font-family:Souvenir;src:var(--embedded-33)}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#172f42;color:#172f42;font-family:Georgia,serif}button,a{-webkit-tap-highlight-color:transparent}button{font:inherit;cursor:pointer;border:2px solid #172f42;background:#f5e6bd;color:#172f42;border-radius:3px;box-shadow:3px 3px 0 #172f42;padding:12px 22px;font-family:Souvenir,Impact,sans-serif;font-size:21px;letter-spacing:.5px}button:hover,button:focus-visible,button.selected{outline:3px solid #ed3d2b;outline-offset:4px;transform:translateY(-2px)}button:active,.held{transform:translate(2px,2px)!important;box-shadow:none!important}button.primary{background:#ed3d2b;color:#fff0cd}button.small{font-size:17px;padding:8px 14px}button[disabled]{opacity:.55;cursor:wait}[hidden]{display:none!important}#game{position:relative;width:100%;height:100dvh;overflow:hidden;isolation:isolate;touch-action:none}#world{position:absolute;inset:0}canvas{display:block}.print-grain{position:absolute;inset:0;pointer-events:none;opacity:.10;z-index:4;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.75'/%3E%3C/svg%3E");mix-blend-mode:multiply}#screen{position:absolute;inset:0;z-index:10;pointer-events:none;overflow:auto;touch-action:pan-y}.overlay{min-height:100%;display:flex;align-items:center;justify-content:center;padding:28px;background:#142b3b66;pointer-events:auto}.panel{width:min(570px,100%);background:#f5e6bd;padding:34px;box-shadow:8px 8px 0 #172f42;border:3px solid #172f42;position:relative}.eyebrow,small,.hint,.controls-list,footer{font-family:Souvenir,Impact,sans-serif;letter-spacing:1px}h1,h2,h3,p{margin:0}h1,h2{font-family:Souvenir,Impact,sans-serif;font-weight:700;line-height:.9;letter-spacing:-1px}h1{font-size:86px}h2{font-size:52px;margin:14px 0}h3{font-family:Souvenir,sans-serif;font-size:25px}p{line-height:1.5;font-size:17px;margin:16px 0}.eyebrow{font-size:14px;letter-spacing:2px}a{color:#173347}.actions{display:flex;flex-wrap:wrap;gap:15px;margin-top:24px}.home{justify-content:flex-start;padding:4.5vw;background:linear-gradient(90deg,#162e3e40,transparent 80%)}.home .panel{width:440px;transform:rotate(-1deg);padding:30px}.home .eyebrow{border-bottom:2px solid;padding-bottom:10px;margin-bottom:22px}.home h1{color:#ed3d2b}.subtitle{font-style:italic;font-size:25px;margin-top:8px}.home p{margin:18px 0;font-size:17px}.ticket{display:flex;justify-content:space-between;margin:20px -30px 0;padding:14px 30px;border-top:2px dashed #172f4277;border-bottom:2px dashed #172f4277;font-family:Souvenir,sans-serif;font-size:18px}.home .actions{margin-top:20px}.home footer{font-size:11px;line-height:1.4;margin-top:20px;letter-spacing:.5px}.controls-list{display:grid;grid-template-columns:75px 1fr;gap:10px;font-size:17px;margin:24px 0;letter-spacing:0}.controls-list dt{color:#b53126}.controls-list dd{margin:0}.device{font-size:13px;border-top:1px solid #17334788;padding-top:12px;overflow-wrap:anywhere;line-height:1.4}.setting{display:flex;justify-content:space-between;align-items:center;margin-top:16px}.story{border-top:1px dashed #173347;padding:14px 0 0;margin-top:18px}.story p{font-size:15px;margin:8px 0}.result-stats{display:flex;gap:28px;border-block:2px dashed #17334777;padding:18px 0;margin:22px 0}.result-stats strong{display:block;font:38px Souvenir,sans-serif}.result-stats small{font-size:12px}.loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;flex-direction:column;font:80px Souvenir,sans-serif;background:#f5e6bd;color:#ed3d2b}.loading small{font-size:20px;color:#173347;margin-top:18px}#hud{position:absolute;top:0;left:0;right:0;padding:12px max(20px,env(safe-area-inset-right)) 12px max(20px,env(safe-area-inset-left));height:82px;display:flex;align-items:center;gap:25px;background:#f5e6bdf2;border-bottom:3px solid #172f42;z-index:5}#hud small{display:block;font-size:10px;letter-spacing:2px}#hud strong{font:31px Souvenir,sans-serif}#hud .hud-stats{margin-left:auto;display:flex;gap:24px;font:27px Souvenir,sans-serif}#cards{color:#b43824;font-size:25px}#pause{padding:5px 15px;font-size:23px;box-shadow:2px 2px}#progress{height:4px;position:absolute;bottom:-4px;left:0;right:0}#progress i{display:block;height:100%;width:0;background:#ed3d2b}#toast{position:absolute;left:50%;transform:translateX(-50%) translateY(-12px);top:100px;z-index:7;background:#172f42;color:#f8eccb;padding:12px 22px;text-align:center;font:19px Souvenir,sans-serif;letter-spacing:.5px;max-width:90%;width:max-content;border:2px solid #f8eccb;opacity:0;transition:.18s;pointer-events:none}#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}#touch{position:absolute;bottom:0;left:0;right:0;z-index:6;display:flex;justify-content:space-between;align-items:flex-end;padding:18px max(22px,env(safe-area-inset-right)) max(18px,env(safe-area-inset-bottom)) max(22px,env(safe-area-inset-left));pointer-events:none;background:linear-gradient(transparent,#f5e6bd65)}#touch>div{display:flex;gap:14px;pointer-events:auto}#touch button{width:72px;height:65px;padding:0;user-select:none;-webkit-user-select:none;touch-action:none;font-size:30px;opacity:.95;box-shadow:4px 4px 0 #172f42}#touch .action-controls{align-items:flex-end;gap:18px}#touch .jump{background:#ed3d2b;color:#fff0cd;width:85px;height:80px;border-radius:50%;font-size:23px}#touch .dash{background:#9fb64f;width:70px;height:65px;border-radius:50%;font-size:20px}#touch small{display:block;font-size:8px;letter-spacing:0;margin-top:3px}#dash-status{position:absolute;right:25px;bottom:25px;z-index:5;font:15px Souvenir,sans-serif;color:#173347;background:#f5e6bdcc;padding:8px 12px;border:1px solid}.touch-device #dash-status{bottom:120px;right:28px;font-size:12px}.touch-device #orientation{position:absolute;bottom:112px;left:22px;z-index:5;font:12px Souvenir,sans-serif;max-width:150px}.controls-foot{font:14px Souvenir,sans-serif;margin-top:18px;opacity:.8}.medal{display:inline-block;border:3px double #b43824;color:#b43824;padding:8px 13px;font:18px Souvenir,sans-serif;transform:rotate(-4deg);margin-top:15px}.album-count{font-size:15px} @media(max-width:600px){.overlay{padding:18px;align-items:center}.panel{padding:24px;box-shadow:5px 5px}.home{align-items:center;background:#17334722}.home .panel{width:min(360px,100%);padding:24px}.home h1{font-size:68px}.home p{font-size:16px;margin:14px 0}.home .eyebrow{font-size:12px;margin-bottom:18px}.home .ticket{margin-inline:-24px;padding-inline:24px;font-size:16px}.home .subtitle{font-size:23px}.home footer{font-size:10px;margin-top:18px}h2{font-size:43px}#hud{height:74px;gap:14px;padding-inline:14px}#hud strong{font-size:25px}#hud .hud-stats{gap:13px;font-size:22px}#cards{font-size:20px}#hud small{font-size:8px;letter-spacing:1px}#pause{font-size:20px;padding:5px 12px}#toast{top:87px;font-size:17px}#touch{padding:20px 16px 26px}#touch>div{gap:10px}#touch button{width:57px;height:62px}#touch .action-controls{gap:12px}#touch .jump{width:78px;height:78px}#touch .dash{width:62px;height:62px}.actions{gap:13px}button{font-size:20px}.result-stats{gap:22px}}@media(max-height:560px){.home{padding:20px 6vw}.home .panel{width:470px;padding:18px 25px}.home .eyebrow{margin-bottom:12px;padding-bottom:6px}.home h1{font-size:54px}.home .subtitle{font-size:21px}.home p{font-size:14px;margin:10px 0}.home .ticket{margin-top:10px;padding-block:8px}.home .actions{margin-top:14px}.home footer{margin-top:10px}.panel{padding:22px}.overlay{align-items:flex-start;padding:18px}.home.overlay{align-items:center}.home .actions button{padding:8px 16px}#hud{height:65px;padding-block:8px}#hud strong{font-size:25px}#toast{top:75px}#touch{padding-bottom:max(12px,env(safe-area-inset-bottom))}#touch button{height:52px;width:63px}#touch .jump{height:65px;width:65px}#touch .dash{height:55px;width:55px}.touch-device #dash-status{bottom:91px}.touch-device #orientation{display:none!important}h2{font-size:40px}.result-stats{margin:12px 0;padding:10px 0}}
 @media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}.print-grain{opacity:.06}}
 
 /* Generous independent thumb targets; mobile clicks never select text. */

@@ -587,7 +587,8 @@
       "poster": "posters/opening-day.webp",
       "backdrop": "posters/opening-day-wide.webp",
       "tint": "#2d2d2d",
-      "accent": "#bf6969"
+      "accent": "#bf6969",
+      "updated": "2026-12-27"
     },
     {
       "slug": "sugarfin",
@@ -841,7 +842,7 @@
       "backdrop": "posters/pocket-bowl-wide.webp",
       "tint": "#122f26",
       "accent": "#86d574",
-      "updated": "2026-11-28"
+      "updated": "2026-12-27"
     },
     {
       "slug": "king-of-the-preppies-classic",

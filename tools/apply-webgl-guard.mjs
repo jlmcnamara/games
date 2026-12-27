@@ -10,7 +10,7 @@ const REQUIRED = ['corked-screw', 'cozy-hut', 'crash-cymbal-kid', 'crayon-surf-s
   'roof-run-classic', 'shaughnessy-glow', 'skyguard-vanguard', 'skyguard-vanguard-godot', 'space-hoops', 'tagesgaehn',
   'trading-places', 'tunnel-to-china', 'whistler', 'yvr-arrivals'];
 /* These still play without WebGL (2D canvas or flat art), so the guard stays quiet unless the game itself crashes. */
-const OPTIONAL = ['golden-hour-california', 'mcginley-three-way', 'pocket-bowl', 'roof-run', 'the-saturday-call', 'the-saturday-call/after-hours',
+const OPTIONAL = ['golden-hour-california', 'mcginley-three-way', 'pocket-bowl', 'roof-run', 'the-black-cord', 'the-saturday-call', 'the-saturday-call/after-hours',
   'the-saturday-call/source', 'unfold-and-play'];
 
 const check = process.argv.includes('--check');

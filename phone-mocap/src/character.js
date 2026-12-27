@@ -1,8 +1,15 @@
 import * as THREE from '../vendor/three/build/three.module.js';
 import { BONES, BONE_ORDER, LIMB_VISUAL } from './rig.js';
 
+// Android lite mode draws Pip with a cheaper material. The GLB always gets the standard one.
+const lite = !!(window.__arcadeGL && window.__arcadeGL.lite);
+const exportMaterials = new Map();
+
 function mat(color, roughness = 0.52) {
-  return new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.03 });
+  const standard = new THREE.MeshStandardMaterial({ color, roughness, metalness: 0.03 });
+  const drawn = lite ? new THREE.MeshLambertMaterial({ color }) : standard;
+  exportMaterials.set(drawn, standard);
+  return drawn;
 }
 
 const apricot = mat(0xff8b5a);
@@ -155,6 +162,15 @@ export function createCharacter() {
     root,
     nodes,
     star,
+    // What the GLB is built from. It is the same on every device.
+    exportRoot() {
+      if (!lite) return root;
+      const copy = root.clone(true);
+      copy.traverse((node) => {
+        if (node.isMesh) node.material = exportMaterials.get(node.material);
+      });
+      return copy;
+    },
     setPose(local, hipsPosition) {
       for (const name of BONE_ORDER) {
         if (local[name]) nodes[name].quaternion.copy(local[name]);

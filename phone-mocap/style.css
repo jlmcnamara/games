@@ -40,8 +40,9 @@ a { color: inherit; }
 }
 .mark {
   display: inline-flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.4em;
+  min-height: 48px;
   text-decoration: none;
 }
 .mark b { font-family: var(--display); font-weight: 800; font-size: 22px; letter-spacing: -0.03em; }
@@ -56,17 +57,21 @@ a { color: inherit; }
   line-height: 1;
 }
 .titles p { margin: 4px 0 0; color: var(--muted); font-size: 14px; }
-.pill, .btn, button.seg {
+button, .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: 0;
   cursor: pointer;
   border-radius: 999px;
   background: var(--chip);
   box-shadow: inset 0 0 0 1px var(--line);
   min-height: 48px;
+  min-width: 48px;
   padding: 0 16px;
   font-weight: 600;
 }
-.pill:focus-visible, .btn:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+.btn:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
   outline: 3px solid var(--accent);
   outline-offset: 3px;
 }
@@ -130,13 +135,18 @@ a { color: inherit; }
   align-content: start;
 }
 .modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.modes button { padding: 0 6px; }
+.pill { flex: none; white-space: nowrap; }
 .modes button[aria-selected="true"] { background: var(--accent); color: var(--ink); }
 .help, .note { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.4; }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .row > button, .row > .btn, .stack > button, .stack > .btn { flex: 1 1 auto; }
 .stack { display: grid; gap: 8px; }
+.stack.pair { grid-template-columns: 1fr 1fr; }
+.stack .wide { grid-column: 1 / -1; }
+#cameraTools, #videoTools { display: grid; gap: 12px; }
 button.primary { background: #fff; color: var(--ink); }
-button.record { background: var(--danger); color: #2a0d14; font-size: 18px; min-height: 56px; }
+button.record { background: var(--danger); color: #2a0d14; font-size: 18px; }
 button.good { background: var(--teal); color: #06211e; }
 button:disabled { opacity: 0.45; cursor: default; }
 .seg-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -194,6 +204,27 @@ pre {
 @media (max-width: 560px) {
   .mark span { display: none; }
   .titles p { display: none; }
+}
+
+/* A phone on its side: Pip next to the controls, and only the controls scroll. */
+@media (orientation: landscape) and (max-height: 560px) and (min-width: 560px) {
+  body { display: flex; flex-direction: column; height: 100dvh; min-height: 0; }
+  .top { padding-top: calc(env(safe-area-inset-top, 0px) + 4px); padding-bottom: 4px; }
+  .titles p { display: none; }
+  .layout {
+    flex: 1;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 46%);
+    grid-template-rows: minmax(0, 1fr);
+    height: auto;
+    min-height: 0;
+  }
+  .stage { min-height: 0; height: 100%; }
+  .panel {
+    overflow: auto;
+    padding: 6px max(16px, env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + 14px) 16px;
+  }
+  button, .btn { font-size: 16px; }
+  button.record { font-size: 17px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

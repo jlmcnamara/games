@@ -1,7 +1,9 @@
 // Camera, video files, and MediaPipe Pose Landmarker. All of it runs in the browser.
 
+import { lazyModule } from './lazy.js';
 import { mediapipeToStage } from './solver.js';
 
+const VISION_URL = new URL('../vendor/tasks-vision/vision_bundle.mjs', import.meta.url);
 const WASM_URL = new URL('../vendor/tasks-vision/wasm', import.meta.url);
 const MODEL_URL = new URL('../vendor/models/pose_landmarker_lite.task', import.meta.url);
 
@@ -55,11 +57,9 @@ export function cameraErrorMessage(error) {
   return 'The camera could not start. Upload a short video, or play the demo move.';
 }
 
-function softwareRenderer() {
+// Reads the name from the 3D view's own context, so no spare context is opened on a phone.
+function softwareRenderer(gl) {
   try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl') || canvas.getContext('experimental-webgl');
-    if (!gl) return false;
     const info = gl.getExtension('WEBGL_debug_renderer_info');
     const renderer = info ? gl.getParameter(info.UNMASKED_RENDERER_WEBGL) : '';
     return /swiftshader|llvmpipe|softpipe|software/i.test(renderer || '');
@@ -68,9 +68,30 @@ function softwareRenderer() {
   }
 }
 
-export async function loadPoseLandmarker() {
-  const visionModule = await import('../vendor/tasks-vision/vision_bundle.mjs');
-  const { FilesetResolver, PoseLandmarker } = visionModule;
+// A canvas for pose detection that can hand its graphics memory back. Phones allow only a few
+// open contexts, and a pile of failed tries could push out the one that draws Pip.
+function poseCanvas() {
+  const canvas = document.createElement('canvas');
+  const open = canvas.getContext;
+  let context = null;
+  canvas.getContext = function (...args) {
+    context = open.apply(canvas, args);
+    return context;
+  };
+  const release = () => {
+    const extension = context && context.getExtension('WEBGL_lose_context');
+    if (extension) extension.loseContext();
+  };
+  return { canvas, release };
+}
+
+// Downloads the wasm engine and the pose model, about 8 MB, so call it only when a camera or a video needs it.
+// onLost runs if the browser later takes back the graphics context that pose detection uses.
+export async function loadPoseLandmarker({ gl, onLost } = {}) {
+  const { FilesetResolver, PoseLandmarker } = await lazyModule(
+    () => import('../vendor/tasks-vision/vision_bundle.mjs'),
+    VISION_URL
+  );
   const fileset = await FilesetResolver.forVisionTasks(WASM_URL.href);
   const base = {
     runningMode: 'VIDEO',
@@ -79,48 +100,76 @@ export async function loadPoseLandmarker() {
     minPosePresenceConfidence: 0.5,
     minTrackingConfidence: 0.5
   };
-  const delegates = softwareRenderer() ? ['CPU'] : ['GPU', 'CPU'];
+  const delegates = softwareRenderer(gl) ? ['CPU'] : ['GPU', 'CPU'];
   let lastError = null;
   for (const delegate of delegates) {
+    const { canvas, release } = poseCanvas();
     try {
       const landmarker = await PoseLandmarker.createFromOptions(fileset, {
         ...base,
+        canvas,
         baseOptions: { modelAssetPath: MODEL_URL.href, delegate }
       });
+      if (onLost) canvas.addEventListener('webglcontextlost', () => onLost(landmarker), { once: true });
       return { landmarker, delegate };
     } catch (error) {
+      release();
       lastError = error;
     }
   }
   throw lastError || new Error('Pose detection could not start.');
 }
 
-export async function openCamera(video, facingMode) {
+function cameraError(name, message) {
+  const error = new Error(message);
+  error.name = name;
+  return error;
+}
+
+// Opens the camera and shows it in the video element. Never asks for the microphone.
+// isCurrent() turns false when the person left, hid the page, or started a newer request.
+// A stream that arrives after that is stopped here and never attached.
+export async function openCamera(video, facingMode, isCurrent) {
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-    const error = new Error('No camera API');
-    error.name = 'NotFoundError';
-    throw error;
+    throw cameraError('NotFoundError', 'No camera API');
   }
   const attempts = [
     { audio: false, video: { facingMode, width: { ideal: 640 }, height: { ideal: 480 } } },
     { audio: false, video: { facingMode } },
     { audio: false, video: true }
   ];
+  let stream = null;
   let lastError = null;
   for (const constraints of attempts) {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia(constraints);
-      video.srcObject = stream;
-      video.muted = true;
-      video.playsInline = true;
-      await video.play();
-      return stream;
+      stream = await navigator.mediaDevices.getUserMedia(constraints);
+      break;
     } catch (error) {
       lastError = error;
-      if (error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')) throw error;
+      if (!isCurrent() || error && (error.name === 'NotAllowedError' || error.name === 'SecurityError')) throw error;
     }
   }
-  throw lastError || new Error('Camera failed');
+  if (!stream) throw lastError || new Error('Camera failed');
+  if (!isCurrent()) {
+    stopStream(stream);
+    throw cameraError('AbortError', 'The camera is no longer needed');
+  }
+  try {
+    video.srcObject = stream;
+    video.muted = true;
+    video.playsInline = true;
+    await video.play();
+  } catch (error) {
+    stopStream(stream);
+    if (video.srcObject === stream) video.srcObject = null;
+    throw cameraError('AbortError', 'The camera picture did not play');
+  }
+  if (!isCurrent()) {
+    stopStream(stream);
+    if (video.srcObject === stream) video.srcObject = null;
+    throw cameraError('AbortError', 'The camera is no longer needed');
+  }
+  return stream;
 }
 
 export function stopStream(stream) {
@@ -138,11 +187,14 @@ export function seekVideo(video, time) {
     const cleanup = () => {
       video.removeEventListener('seeked', onSeeked);
       video.removeEventListener('error', onError);
+      video.removeEventListener('emptied', onError);
     };
     const onSeeked = () => { cleanup(); resolve(); };
     const onError = () => { cleanup(); reject(new Error('Could not read a frame from that video.')); };
     video.addEventListener('seeked', onSeeked);
     video.addEventListener('error', onError);
+    // Another clip or the camera took over the video element, so this seek will never finish.
+    video.addEventListener('emptied', onError);
     try {
       const maxTime = Number.isFinite(video.duration) ? Math.max(0, video.duration - 0.04) : target;
       video.currentTime = Math.min(target, maxTime);
@@ -157,9 +209,9 @@ function yieldFrame() {
   return new Promise((resolve) => setTimeout(resolve, 0));
 }
 
-export async function captureVideoClip(video, landmarker, { fps = 15, maxSeconds = 20, mirror = false, onProgress } = {}) {
+export async function captureVideoClip(video, landmarker, { fps = 15, maxSeconds = 20, mirror = false, onProgress, isCurrent = () => true } = {}) {
   if (!Number.isFinite(video.duration) || video.duration <= 0) {
-    throw new Error('This clip has no fixed length. Press Record while it plays, then Stop.');
+    throw new Error('This clip has no fixed length. Press Play and record, then Stop recording.');
   }
   await landmarker.setOptions({ runningMode: 'IMAGE' });
   const duration = Math.min(video.duration, maxSeconds);
@@ -168,7 +220,7 @@ export async function captureVideoClip(video, landmarker, { fps = 15, maxSeconds
   const frames = [];
   let misses = 0;
   try {
-    for (let i = 0; i < total; i++) {
+    for (let i = 0; i < total && isCurrent(); i++) {
       const t = Math.min(duration - 0.04, i / fps);
       await seekVideo(video, Math.max(0, t));
       const result = landmarker.detect(video);

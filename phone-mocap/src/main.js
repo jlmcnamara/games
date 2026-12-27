@@ -585,9 +585,19 @@ async function onFile(input) {
   await poseStillFrame();
 }
 
+// A freshly loaded clip can sit at 0 s before its first frame is decoded, and the pose
+// check would then see an empty picture. A tiny seek and back decodes that frame.
+async function decodeFirstFrame(video) {
+  if (video.currentTime > 0.0005) return;
+  await seekVideo(video, 0.001);
+  await seekVideo(video, 0);
+}
+
 async function poseStillFrame() {
   if (!landmarker || !clipReady || !preview.videoWidth || busy || state.recording) return;
   try {
+    await decodeFirstFrame(preview);
+    if (!clipReady || busy || state.recording) return;
     await landmarker.setOptions({ runningMode: 'IMAGE' });
     let result;
     try {

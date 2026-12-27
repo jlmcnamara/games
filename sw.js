@@ -1,11 +1,11 @@
-/* McNamara Arcade: network-first offline worker (v5).
+/* McNamara Arcade: network-first offline worker (v6).
    Nothing here lists games by hand. The game list comes from games.json,
    so adding or changing a game never means editing this file.
    A game counts as saved only when every file it needs is in the cache,
    including extra scripts, styles, and engine files beside index.html.
    An unfinished update keeps the previous cache and serves from it, so a
    working offline arcade does not lose games if the update is interrupted. */
-const CACHE_NAME = 'mcnamara-arcade-v5';
+const CACHE_NAME = 'mcnamara-arcade-v6';
 
 /* First-visit background warming skips huge engine files so a phone does not
    pull tens of megabytes until someone taps Save for offline or opens the game. */
@@ -20,18 +20,12 @@ const CORE_ASSETS = [
   './icon-512.png'
 ];
 
-/* Launcher shell plus the games this release changed. Refresh these after an update. */
+/* Launcher shell. Refresh these after an update before the old cache goes. */
 const UPDATE_ASSETS = [
   './',
   './index.html',
   './games.json',
-  './manifest.json',
-  './mcginley-three-way/',
-  './mcginley-three-way/index.html',
-  './palm-springs/',
-  './palm-springs/index.html',
-  './tunnel-to-china/',
-  './tunnel-to-china/index.html'
+  './manifest.json'
 ];
 
 let migrationTask = null;
@@ -161,6 +155,26 @@ function ensureMigration(force) {
     migrationTask = null;
   });
   return migrationTask;
+}
+
+/* Pages this device already saved get this release in the background, one at a
+   time. A failed download keeps the saved copy, so offline games still open. */
+async function refreshSavedPages() {
+  const cache = await caches.open(CACHE_NAME);
+  for (const request of await cache.keys()) {
+    const path = new URL(request.url).pathname;
+    if (!/(\/|\.html?|\.m?js)$/i.test(path)) continue;
+    try {
+      const response = await fetch(request.url, { cache: 'no-cache' });
+      if (response && response.ok) await putSafe(cache, request.url, response);
+    } catch (_) {}
+  }
+}
+
+/* GitHub Pages lets browsers reuse a file for ten minutes without asking. Pages,
+   data and engine code always check with the server; unchanged files cost a 304. */
+function mustRevalidate(request, url) {
+  return request.mode === 'navigate' || /(\/|\.(html?|json|m?js|css|wasm|pck))$/i.test(url.pathname);
 }
 
 async function cacheAssetSafely(cache, relativePath, options) {
@@ -374,10 +388,12 @@ self.addEventListener('install', (event) => {
 
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
+    const updating = (await oldCacheNames()).length > 0;
     try {
       await ensureMigration(true);
     } catch (_) {}
     await self.clients.claim();
+    if (updating) refreshSavedPages().catch(() => {});
     // Warm small game files in the background. Huge engine files wait for Save or a visit.
     warmGameCache(3, null, { maxBytes: BACKGROUND_MAX_BYTES }).catch(() => {});
   })());
@@ -409,7 +425,7 @@ self.addEventListener('fetch', (event) => {
     const cache = await caches.open(CACHE_NAME);
     if ((await oldCacheNames()).length) event.waitUntil(ensureMigration());
     try {
-      const networkResponse = await fetch(request);
+      const networkResponse = await (mustRevalidate(request, requestUrl) ? fetch(request, { cache: 'no-cache' }) : fetch(request));
       if (networkResponse && networkResponse.ok && networkResponse.type !== 'opaque') {
         cache.put(request, networkResponse.clone()).catch(() => {});
       }

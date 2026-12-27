@@ -1166,6 +1166,7 @@
       "play": "1 player vs computer",
       "controls": [
         "gamepad",
+        "touch",
         "keyboard",
         "mouse"
       ],
@@ -1248,6 +1249,28 @@
       "backdrop": "posters/yvr-arrivals-wide.webp",
       "tint": "#1f3a4a",
       "accent": "#f2b544"
+    },
+    {
+      "slug": "shaughnessy-glow",
+      "title": "Shaughnessy Glow",
+      "shelf": "kids",
+      "kind": "3D Christmas night walk",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "touch",
+        "keyboard",
+        "mouse"
+      ],
+      "tagline": "Walk a lantern-lit Shaughnessy crescent on Christmas night, find 10 hidden wonders with your flashlight, and reach the turkey dinner before the bell.",
+      "updated": "2026-12-26",
+      "poster": "posters/shaughnessy-glow.webp",
+      "backdrop": "posters/shaughnessy-glow-wide.webp",
+      "tint": "#0b1530",
+      "accent": "#f2c879"
     }
   ]
 }

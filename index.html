@@ -833,10 +833,14 @@ a { color: inherit; }
     const btn = $('offlineBtn'), text = $('offlineText');
     if (!LIVE || !('serviceWorker' in navigator)) return;
     let reg = null;
-    navigator.serviceWorker.register('./sw.js', { scope: './' }).then((r) => {
+    const checkForUpdate = () => { if (reg && navigator.onLine) reg.update().catch(() => {}); };
+    navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).then((r) => {
       reg = r;
       btn.hidden = false;
+      checkForUpdate();
     }).catch(() => {});
+    window.addEventListener('pageshow', (e) => { if (e.persisted) checkForUpdate(); });
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForUpdate(); });
     btn.addEventListener('click', () => {
       const target = navigator.serviceWorker.controller || (reg && (reg.active || reg.waiting));
       if (!target) { toast('Getting offline mode ready. Try again in a moment.'); return; }

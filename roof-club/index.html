@@ -337,13 +337,13 @@ html, body { height: 100%; margin: 0; background: var(--night); color: var(--pap
 /* title lockup and menus */
 .scrim { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11, 14, 22, 0) 30%, rgba(11, 14, 22, 0.62) 78%, rgba(11, 14, 22, 0.86) 100%); }
 .title { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 calc(22px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(22px + env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 14px; max-width: 520px; }
-.eyebrow { font-size: 11.5px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
+.eyebrow { font-size: max(11.5px,min(18px,.94vw)); letter-spacing: 0.16em; text-transform: uppercase; color: var(--gold); font-weight: 600; }
 h1 { margin: 0; font: 900 clamp(60px, 19vw, 112px)/0.84 var(--display); letter-spacing: 0.005em; text-transform: uppercase; text-wrap: balance; text-shadow: 0 6px 30px rgba(0, 0, 0, 0.35); }
 h1 em { font-style: normal; color: var(--gold); }
-.lede { margin: 0; font-size: 15.5px; color: var(--dim); max-width: 34ch; }
+.lede { margin: 0; font-size: max(15.5px,min(18px,.94vw)); color: var(--dim); max-width: 34ch; }
 .menu { display: flex; flex-direction: column; gap: 8px; margin-top: 4px; }
 .btn { min-height: 52px; border-radius: 15px; padding: 0 18px; display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; text-align: left; font: 700 21px/1 var(--display) !important; letter-spacing: 0.05em; text-transform: uppercase; background: var(--glass); border: 1px solid var(--line); transition: transform 0.08s, background 0.15s; }
-.btn small { font: 600 13px/1.2 var(--body); letter-spacing: 0.02em; text-transform: none; color: var(--gold); text-align: right; }
+.btn small { font: 600 max(13px,min(16px,.84vw))/1.2 var(--body); letter-spacing: 0.02em; text-transform: none; color: var(--gold); text-align: right; }
 .btn.primary { background: var(--gold); color: var(--ink) !important; border-color: #ffe2ad; min-height: 60px; font-size: 26px !important; }
 .btn.primary small { color: rgba(16, 19, 26, 0.75); }
 .btn.focus, .btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
@@ -354,16 +354,16 @@ h1 em { font-style: normal; color: var(--gold); }
 .card h2.win { color: var(--gold); }
 .card p { margin: 0; color: var(--dim); }
 .card ol { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 7px; }
-.rows { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 2px 0; font-size: 14px; }
-.rows dt { font: 700 15px/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.rows { display: grid; grid-template-columns: auto 1fr; gap: 7px 14px; margin: 2px 0; font-size: max(14px,min(15px,.79vw)); }
+.rows dt { font: 700 max(15px,min(16px,.84vw))/1.3 var(--display); letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
 .rows dt.me { color: var(--gold); } .rows dd { margin: 0; }
 .final { display: flex; align-items: baseline; gap: 14px; font: 900 76px/0.9 var(--display); font-variant-numeric: tabular-nums; }
-.final span { font: 600 14px/1 var(--body); color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
+.final span { font: 600 max(14px,min(18px,.94vw))/1 var(--body); color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .stats div { border: 1px solid var(--line); border-radius: 14px; padding: 9px 12px; }
 .stats b { display: block; font: 800 28px/1 var(--display); font-variant-numeric: tabular-nums; }
-.stats span { font-size: 12px; color: var(--dim); }
-.note { font-size: 12.5px; color: var(--dim); }
+.stats span { font-size: max(12px,min(15px,.79vw)); color: var(--dim); }
+.note { font-size: max(12.5px,min(15px,.79vw)); color: var(--dim); }
 .fail { position: absolute; inset: 0; display: grid; place-items: center; padding: 28px; text-align: center; background: var(--night); pointer-events: auto; }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 @media (min-width: 760px) and (min-height: 520px) { .title { padding-left: 48px; padding-bottom: 44px; max-width: 560px; } .score .num { font-size: 40px; } }
@@ -409,7 +409,7 @@ h1 em { font-style: normal; color: var(--gold); }
 .club-point {
   border-left: 3px solid var(--gold);
   padding-left: 10px;
-  font-size: 14px;
+  font-size: max(14px,min(18px,.94vw));
 }
 .club-point p { margin-top: 4px; }
 .club-replay {
@@ -438,7 +438,7 @@ h1 em { font-style: normal; color: var(--gold); }
 .roof-ticker b,.roof-ticker span{display:block}.roof-ticker b{font:800 clamp(16px,3.3vw,24px)/1.12 var(--display);text-transform:uppercase}
 .roof-ticker span{font-size:14px;margin-top:3px;color:#c7eadc}
 .roof-circuit .hud{justify-content:flex-end}
-[data-roof-share]:not([hidden]){font-size:14px;margin:8px 0;color:#f9d294}[data-roof-share] input{width:100%;font-size:16px}
+[data-roof-share]:not([hidden]){font-size:max(14px,min(18px,.94vw));margin:8px 0;color:#f9d294}[data-roof-share] input{width:100%;font-size:16px}
 .roof-circuit .hud .score,.roof-circuit:has(.modal:not([hidden])) .roof-ticker{display:none}
 /* Play HUD. --u follows screen height so text holds up across a living room; phones keep fixed sizes. */
 #ui { --u: 15px; }

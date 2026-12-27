@@ -142,7 +142,7 @@
     },
     {
       "slug": "roof-club",
-      "updated": "2026-12-20",
+      "updated": "2026-12-27",
       "title": "Brewery Roof Club",
       "shelf": "sports",
       "kind": "3D pickleball",
@@ -329,6 +329,7 @@
         "keyboard"
       ],
       "tagline": "A day at El Pescador: dig in wet sand, haul buckets and channel the waves before sunset.",
+      "updated": "2026-12-27",
       "poster": "posters/tunnel-to-china.webp",
       "backdrop": "posters/tunnel-to-china-wide.webp",
       "tint": "#2d1f13",
@@ -476,6 +477,7 @@
         "touch"
       ],
       "tagline": "New York, 1990. Build the groove across six rooms and take the block.",
+      "updated": "2026-12-27",
       "poster": "posters/side-door-1990.webp",
       "backdrop": "posters/side-door-1990-wide.webp",
       "tint": "#2d2115",
@@ -603,6 +605,7 @@
         "touch"
       ],
       "tagline": "Fish, cook, mutate. Reel in weird candy fish, sear them, sample their DNA and dip them in sugar.",
+      "updated": "2026-12-27",
       "poster": "posters/sugarfin.webp",
       "backdrop": "posters/sugarfin-wide.webp",
       "tint": "#1d2d2a",
@@ -624,6 +627,7 @@
         "touch"
       ],
       "tagline": "Conquer eight rides at Wonder Vale while you juggle queues, snacks, patience and phone battery.",
+      "updated": "2026-12-27",
       "poster": "posters/one-more-ride.webp",
       "backdrop": "posters/one-more-ride-wide.webp",
       "tint": "#232d28",
@@ -1102,7 +1106,7 @@
       "backdrop": "posters/mcginley-three-way-wide.webp",
       "tint": "#1d2540",
       "accent": "#f9cb75",
-      "updated": "2026-11-28"
+      "updated": "2026-12-27"
     },
     {
       "slug": "huell-and-the-rock",

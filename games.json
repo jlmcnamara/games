@@ -1296,6 +1296,28 @@
       "accent": "#f2c879"
     },
     {
+      "slug": "the-black-cord",
+      "title": "The Black Cord",
+      "shelf": "party",
+      "kind": "Arcade fighting",
+      "players": [
+        1,
+        2
+      ],
+      "play": "Solo against the computer or 2 players together",
+      "controls": [
+        "gamepad",
+        "keyboard",
+        "touch"
+      ],
+      "tagline": "Fight for honour in a flooded Granville Street pit with parries, charged strikes and nine close moves.",
+      "updated": "2026-12-27",
+      "poster": "posters/the-black-cord.webp",
+      "backdrop": "posters/the-black-cord-wide.webp",
+      "tint": "#231e1a",
+      "accent": "#e8b779"
+    },
+    {
       "slug": "phone-mocap",
       "title": "Pip Motion Capture",
       "shelf": "kids",
@@ -1312,12 +1334,13 @@
         "remote"
       ],
       "tagline": "Act out a move on your phone and watch Pip copy it, then save the animation for an arcade game.",
-      "updated": "2026-12-17",
+      "updated": "2026-12-27",
       "status": "concept",
       "poster": "posters/phone-mocap.webp",
       "backdrop": "posters/phone-mocap-wide.webp",
       "tint": "#1b1638",
-      "accent": "#ffd34d"
+      "accent": "#ffd34d",
+      "hidden": true
     }
   ]
 }

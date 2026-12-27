@@ -1,11 +1,11 @@
-/* McNamara Arcade: network-first offline worker (v6).
+/* McNamara Arcade: network-first offline worker (v7).
    Nothing here lists games by hand. The game list comes from games.json,
    so adding or changing a game never means editing this file.
    A game counts as saved only when every file it needs is in the cache,
    including extra scripts, styles, and engine files beside index.html.
    An unfinished update keeps the previous cache and serves from it, so a
    working offline arcade does not lose games if the update is interrupted. */
-const CACHE_NAME = 'mcnamara-arcade-v6';
+const CACHE_NAME = 'mcnamara-arcade-v7';
 
 /* First-visit background warming skips huge engine files so a phone does not
    pull tens of megabytes until someone taps Save for offline or opens the game. */

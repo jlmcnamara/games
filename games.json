@@ -26,6 +26,29 @@
   ],
   "games": [
     {
+      "slug": "stair-zoom",
+      "title": "Stair Zoom",
+      "shelf": "kids",
+      "kind": "2D rolling platformer",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "gamepad",
+        "remote",
+        "touch",
+        "keyboard"
+      ],
+      "tagline": "Hug your teddy, roll down the stairs and slide along the banister to catch shiny stars!",
+      "updated": "2026-12-27",
+      "poster": "posters/stair-zoom.webp",
+      "backdrop": "posters/stair-zoom-wide.webp",
+      "tint": "#51273b",
+      "accent": "#ffce47"
+    },
+    {
       "slug": "space-hoops",
       "title": "Space Hoops Arcade",
       "shelf": "sports",

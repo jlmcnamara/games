@@ -136,7 +136,7 @@ export class Sound {
       }
     }
   }
-  fx(event,heavy){
+  fx(event,heavy,name){
     if(!this.effects||!this.ctx||this.ctx.state!=='running')return;
     const reel=event.startsWith('reel');
     if(reel){if(!this.quiet)return;if(!this.scene)this.openScene()}
@@ -149,7 +149,26 @@ export class Sound {
         this.voice(t+i*.029,f*.6,f,.075+Math.random()*.09,v*(.09+Math.random()*.12));
       }
     };
+    // Fried coating breaking: a handful of very short, bright cracks.
+    const crunch=(v,at=0)=>{
+      for(let i=0;i<9;i++)this.voice(t+at+i*.013+Math.random()*.012,2600+Math.random()*3800,900+Math.random()*900,.022+Math.random()*.03,v*(.34+Math.random()*.4),'noise',bus,.001);
+    };
+    // A cold slab of beef: a flat wet slap over a deep body.
+    const slab=v=>{
+      sound(1900,240,.09,v,'noise',bus,.001);sound(760,96,.3,v*.7,'noise',bus,.002);sound(128,34,.5,v*.85);
+      this.voice(t+.05,540,130,.16,v*.35,'noise',bus,.004);
+    };
+    if(name==='beef'){
+      if(event==='swing'){sound(210,1250,.2,.4,'noise',bus,.12);sound(96,52,.3,.2,'triangle',bus,.06);return}
+      if(event==='hit'||event==='block'){slab(event==='hit'?.95:.5);this.drum(t,event==='hit'?1.15:.5,bus);if(event==='hit')mud(.6);return}
+    }else if(name==='star'){
+      if(event==='swing'){sound(2300,5200,.11,.2,'noise',bus,.02);sound(1870,2490,.16,.045,'triangle',bus,.004);return}
+      if(event==='hit'||event==='block'){crunch(event==='hit'?.62:.4);sound(260,70,.12,.3,'triangle');return}
+    }
     switch(event){
+      case 'pop':mud(.72);sound(98,294,.62,.22,'triangle',bus,.2);
+        for(const [i,f] of [587,880,1175].entries())this.voice(t+.2+i*.075,f*1.004,f,.7,.075,'sine',bus,.005);break;
+      case 'armed':this.drum(t,.7,bus);sound(1175,1168,.75,.13);sound(1762,1755,.5,.07);sound(4200,900,.12,.16,'noise');break;
       case 'step':case 'leap':mud(.21);break;
       case 'land':case 'fall':mud(.84);this.drum(t,.5,bus);break;
       case 'technique':sound(1110,156,.27,.18,'noise');break;
@@ -173,6 +192,7 @@ export class Sound {
       case 'reel-cut':
         sound(58,40,.5,.5);this.voice(t+.17,52,37,.55,.34,'sine',bus);sound(2100,320,.34,.07,'noise',bus,.12);break;
       case 'reel-contact':
+        if(name==='star'){crunch(.7);crunch(.55,.13);crunch(.5,.27)}else if(name==='beef')slab(.8);
         this.drum(t,1.05,bus);sound(92,27,1.5,.6);sound(1500,70,1.05,.4,'noise');
         for(let i=0;i<9;i++){const f=70+Math.random()*230;this.voice(t+.07+i*.068,f*.6,f,.16,.13,'sine',bus)}break;
       case 'round':sound(290,287,1.47,.16);sound(436,431,1.27,.088);break;

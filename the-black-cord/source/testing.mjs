@@ -3,6 +3,7 @@ import {fileURLToPath} from 'node:url';
 import {gameUrl} from './locate.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
+import {closeOrder} from './techniques.js';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright');
 process.chdir(fileURLToPath(new URL('.',import.meta.url)));
 export const url=gameUrl;
@@ -81,16 +82,18 @@ export async function session(dir,...jobs){
     const live=async()=>{
       const on=()=>page.evaluate(()=>document.body.classList.contains('reel'));
       if(!await on())return false;
-      await key('Space');for(let i=0;i<30&&await on();i++)await step(1);
+      await key('Enter');for(let i=0;i<30&&await on();i++)await step(1);
       assert(!await on(),'Replay did not end');return true;
     };
+    // Which close move Grab will pick next. The press itself always comes from real input.
+    const next=(by,name)=>page.evaluate(([by,n])=>{game.duel.closeAt[by]=n;for(const f of game.duel.f){f.weapon='';f.drop=999}game.duel.items=[]},[by,closeOrder.indexOf(name)]);
     const pad=async(i,...pressed)=>{
       await page.evaluate(([i,keys])=>controllers[i]={index:i,axes:[0,0],buttons:Array.from({length:16},(_,j)=>({pressed:keys.includes(j)}))},[i,pressed]);
       await step(2)
     };
     const button=async (i,...b)=>{await pad(i,...b);await pad(i)};
     await go();
-    await fn({page,go,step,skim,mouse,click,down,up,key,shot,hp,screen,size,pad,button,live});
+    await fn({page,go,step,skim,mouse,click,down,up,key,shot,hp,screen,size,pad,button,live,next});
   };
   try{
     await Promise.all(jobs.map(run));

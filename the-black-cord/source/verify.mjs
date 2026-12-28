@@ -1,7 +1,7 @@
 import {session} from './testing.mjs';
 import assert from 'node:assert/strict';
 const sizes=[['desktop',1280,720],['tv',1920,1080],['phone',412,915]];
-const one=([name,w,h])=>async({page,go,step,click,mouse,down,up,key,shot,hp,screen,size,pad,button,live})=>{
+const one=([name,w,h])=>async({page,go,step,click,mouse,down,up,key,shot,hp,screen,size,pad,button,live,next})=>{
   const label=id=>page.locator('[data-id="'+id+'"]').textContent();
   const move=(id,i=0)=>mouse('[data-player="'+i+'"][data-move="'+id+'"]',true);
   {
@@ -14,9 +14,9 @@ const one=([name,w,h])=>async({page,go,step,click,mouse,down,up,key,shot,hp,scre
     await button(0,14);assert.match(await label('fighter'),/Takeda/);await button(0,13);await button(0,0);
     assert.equal(await screen(),'intro');await button(1,0);await step(108);assert.equal(await screen(),'play');
     await pad(0,15);await pad(1,14);await step(42);await pad(0);await pad(1);
-    await pad(1,5,15);assert.equal(await page.locator('#moves1 .picked').textContent(),'Wet willy');await pad(1);
+    await next(1,'wet');await pad(1,1);await pad(1);
     await step(50);await shot(name+'-pad');await step(49);assert((await hp())[0]<100);assert(await live());await step(50);
-    await pad(0,5,13,14);assert.equal(await page.locator('#moves0 .picked').textContent(),'Dead arm');await pad(0);await step(56);await live();
+    await next(0,'dead');await pad(0,1);await pad(0);assert.equal(await page.evaluate(()=>game.duel.f[0].move?.name),'dead');await step(56);await live();
     assert((await hp())[1]<100);console.log(name,'2 pads',await hp());
     await button(1,9);assert.equal(await screen(),'pause');await shot(name+'-pause');
     await click('music');await click('effects');assert.equal(await label('music'),'MUSIC OFF');assert.equal(await label('effects'),'VOICE & EFFECTS OFF');
@@ -24,14 +24,14 @@ const one=([name,w,h])=>async({page,go,step,click,mouse,down,up,key,shot,hp,scre
     await button(0,9);assert.equal(await screen(),'play');
     await key('Escape');await button(0,13);await button(1,0);assert.deepEqual(await hp(),[100,100]);await step(117);
     await down('d');await down('ArrowLeft');await step(42);await up('d');await up('ArrowLeft');
-    await down('p');await down('ArrowLeft');await up('ArrowLeft');await up('p');await step(63);
-    assert((await hp())[0]<100);assert(await live());await step(53);await key('g');await step(19);
+    await next(1,'burn');await key('k');await step(63);
+    assert((await hp())[0]<100);assert(await live());await step(53);await key('f');await step(19);
     assert((await hp())[1]<100);await shot(name+'-keyboard');
     console.log(name,'shared keyboard',await hp());await key('Escape');await click('title');
     await click('solo',true);await click('level',true);assert.match(await label('level'),/Hard/);
     await click('fighter',true);await click('start',true);await click('skip',true);await step(140);
     assert.equal(await page.locator('#pads section').count(),1);
-    await move('dodge');await step(20);await move('heavy');await step(24);
+    await move('jump');await step(20);await move('strike');await step(24);
     await shot(name+'-solo');await step(200);await live();
     const life=await hp();assert(life.some(x=>x<100));console.log(name,'touch vs AI',life);
     await click('pause',true);await click('help',true);await click('back',true);await click('resume',true);

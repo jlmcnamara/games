@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Duel,WALL} from './combat.js';
-import {Rival} from './ai.js';
-import {techniques,grid} from './techniques.js';
+import {Duel,WALL,pickup,stepIn} from './combat.js';
+import {Rival,levels} from './ai.js';
+import {techniques,grid,closeOrder,weapons,named} from './techniques.js';
 import {Director,Reel,replayRules,replayFade} from './replay.js';
 import {clipFrame} from './clips.js';
 import {Barks,barkRules} from './voices.js';
@@ -156,4 +156,75 @@ test('combat lines keep their distance and their limit',()=>{
   b.now=barkRules.gap-.1;assert.equal(b.pick('hit',f(1),heavy),'');
   b.now=barkRules.gap;assert.equal(b.pick('hit',f(0),heavy),'','same man');assert.equal(b.pick('throw',f(1),heavy),'takeda-hit');b.said(1);
   b.now=40;b.said(0);b.now=80;assert.equal(b.pick('charged',f(1)),'','round limit');b.round();assert.equal(b.pick('charged',f(1)),'takeda-attack');
+});
+// Weapons, the two attack buttons and the difficulty levels.
+const armed=(kind,gap=300,o={})=>{const p=play(o.player||0,gap);for(const f of p.d.f)f.drop=999;p.d.items=[];if(kind)Object.assign(p.a,{weapon:kind,uses:weapons[kind].uses});return p};
+test('weapons come up on their own, are taken by touch and find a man who stands still',()=>{
+  const {d,events,run,a,b}=play(0,410);run(225);assert.equal(events.filter(e=>e.name==='pop').length,2,'one each in Local Versus');
+  assert.deepEqual(d.items.map(i=>[i.kind,i.side]),[['beef',0],['beef',1]]);assert(Math.abs(d.items[0].x-d.items[1].x)>250,'never side by side');
+  assert(d.items.every(i=>Math.abs(i.x)<WALL));assert.equal(a.weapon,'');
+  run(240);assert.equal(a.weapon,'beef');assert.equal(b.weapon,'beef');assert.equal(d.items.length,0);assert.equal(events.filter(e=>e.name==='armed').length,2);
+  // Walking into it is faster than waiting.
+  const p=play(0,410);while(!p.d.items.length)p.run();const item=p.d.items[0];let n=0;
+  while(!p.a.weapon){p.run(1,item.x>p.a.x?{right:1}:{left:1});n++}
+  assert(n/120<pickup.drift,'took '+n/120);
+  // Nothing more while he holds it. The other kind follows once it is spent.
+  p.b.x=540;p.run(1200);assert.equal(p.events.filter(e=>e.name==='pop'&&!e.who).length>0,true);assert.equal(p.a.weapon,'beef');
+  p.a.weapon='';p.a.drop=.1;for(let i=0;i<400&&!p.a.weapon;i++)p.run();assert.equal(p.a.weapon,'star');
+});
+test('wagyu: Strike clobbers from long range, launches, is spent after two and can be guarded',()=>{
+  for(const player of [0,1]){
+    const p=armed('beef',310,{player});p.run(1,{strike:1});assert.equal(p.a.move.name,'beef');p.run(52);
+    assert(p.b.hp<=82&&p.b.hp>=78);assert(p.b.y>0&&p.b.toss>0);assert.equal(p.a.uses,1);
+    p.run(200);p.a.x=-150;p.b.x=150;p.b.stun=0;p.run(1,{strike:1});p.run(50);
+    assert.equal(p.a.weapon,'');assert(p.events.some(e=>e.name==='spent'));p.run(60);p.run(1,{strike:1});assert.equal(p.a.move.name,'jab','bare hands again');
+  }
+  const miss=armed('beef',700);miss.run(1,{strike:1});miss.run(90);assert.equal(miss.b.hp,100);assert.equal(miss.a.uses,2,'A swing at the air costs nothing');
+  const g=armed('beef',250);g.run(40,{},{block:1});g.run(1,{strike:1},{block:1});g.run(45,{},{block:1});assert(g.b.hp>=98);assert.equal(g.a.uses,1);
+});
+test('karaage: six stars, any distance, held Strike keeps throwing, a late guard stops them and a timely one returns them',()=>{
+  const p=armed('star',900);p.run(1,{strike:1});p.run(30);assert.equal(p.d.stars.length,1);assert.equal(p.a.uses,5);p.run(120);
+  assert(p.b.hp<100&&p.b.hp>=90);assert.equal(p.d.stars.length,0);
+  const h=armed('star',500);h.run(400,{strike:1});assert.equal(h.a.weapon,'');assert(h.b.hp<82&&h.b.hp>60);assert.equal(h.events.filter(e=>e.name==='swing'&&e.move==='star').length,6);
+  const g=armed('star',500);g.run(60,{},{block:1});g.run(1,{strike:1},{block:1});g.run(90,{},{block:1});assert.equal(g.b.hp,100);
+  const r=armed('star',420);r.run(1,{strike:1});while(!(r.d.stars[0]?.x>60))r.run();r.run(60,{},{block:1});
+  assert(r.events.some(e=>e.name==='parry'));assert(r.a.hp<100,'sent back');assert.equal(r.b.hp,100);
+  const gone=armed('star',300);gone.b.y=280;gone.b.vy=700;gone.run(1,{strike:1});gone.run(260);assert.equal(gone.d.stars.length,0,'A miss leaves the pit');
+});
+test('two attack buttons: Strike chains and steps in, Grab brings all nine moves, a hold charges',()=>{
+  const c=armed('',160);for(let i=0;i<130;i++)c.run(1,i%14?{}:{strike:1});
+  const swings=c.events.filter(e=>e.name==='swing').map(e=>e.move);assert.deepEqual(swings.slice(0,3),['jab','cross','kick']);
+  const far=armed('',240+stepIn-34);far.run(1,{strike:1});far.run(40);assert(far.b.hp<100,'Strike steps in');
+  const grab=armed('',290);grab.run(1,{close:1});grab.run(30);assert(grab.d.sequence,'Grab steps in');
+  const seen=[];const g=armed('',150);
+  for(let i=0;i<9;i++){for(const f of g.d.f)Object.assign(f,{x:f.side?75:-75,y:0,vy:0,vx:0,stun:0,toss:0,lockout:0,numb:0,move:null,buffer:null,hp:100});g.run(1,{close:1});g.run(28);seen.push(g.d.sequence?.m.name);while(g.d.sequence)g.run()}
+  assert.deepEqual(seen,closeOrder);assert.deepEqual([...closeOrder].sort(),[...grid].sort());
+  const w=armed('',150);w.d.closeAt[0]=closeOrder.indexOf('belly');w.run(30,{},{block:1});w.run(1,{close:1},{block:1});w.run(30,{},{block:1});assert(techniques[w.d.sequence?.m.name]?.grab,'Grab beats a guard');
+  const early=armed('',150);early.b.stun=.3;early.run(1,{close:1});early.run(60);assert(early.d.sequence,'An early press waits for its moment');
+  const h=armed('',250);h.run(220,{strike:1});assert(h.events.some(e=>e.name==='charged'));assert(h.events.some(e=>e.name==='swing'&&e.move==='skill'),'lets go by itself');
+  const low=armed('',200);low.run(40,{block:1},{});low.run(60,{block:1},{down:1,heavy:1});assert(low.a.hp>=97,'One guard covers every height');
+});
+test('weapon replays: the first clobber, a third star in a row, and every finish',()=>{
+  const go=(kind,o={})=>{const p=film(0,o.gap||300);for(const f of p.d.f)f.drop=999;p.d.items=[];Object.assign(p.d.f[0],{weapon:kind,uses:weapons[kind].uses});if(o.hp)p.d.f[1].hp=o.hp;return p};
+  const b=go('beef');b.run(1,{strike:1});b.run(30);assert.equal(b.reels.length,0,'the live blow is seen first');b.run(60);assert.equal(b.reels.length,1);
+  const [r]=b.reels;assert.equal(r.name,'beef');assert.equal(r.line,'takeda-hit');assert.equal(r.take.e.x-r.take.f.x,weapons.beef.spread*2);b.run(300);assert.equal(b.reels.length,1);
+  const s=go('star');s.run(1,{strike:1});s.run(90);assert.equal(s.reels.length,0,'one star');s.run(200,{strike:1});assert.deepEqual(s.reels.map(r=>r.name),['star']);
+  const f=go('star',{hp:4});f.run(1,{strike:1});f.run(90);assert(f.reels[0].finish&&f.reels[0].name==='star');assert.equal(f.d.phase,'over');
+  for(const k of Object.keys(weapons))for(const finish of [false,true])for(const spoken of [0,1.5,2.4]){
+    const r=new Reel({m:{name:k},f:{id:0,side:0,x:-100,dir:1},e:{id:1,side:1,x:100}},finish,spoken),cues=[];
+    assert(r.length>=2&&r.length<=(spoken?4.01:finish?3.2:2.7),k+r.length);if(spoken)assert(r.slack>0);let last=-1;
+    while(!r.done){cues.push(...r.advance(1/60));if(r.shot.t){assert(r.q.t>=last-1e-9);last=r.q.t;assert(last<named[k].duration)}}
+    assert.equal(cues.filter(c=>c==='contact').length,1,k);
+  }
+});
+test('difficulty: solo favours the player by default, Local Versus is even',()=>{
+  const {rules}=levels[1];assert.equal(levels[1].name,'Normal');assert(rules.dealt[0]>rules.dealt[1]&&rules.dealt[1]<1);assert(rules.first[0]<4&&rules.first[1]>10);assert.deepEqual(rules.assist,[true,false]);
+  for(let i=1;i<3;i++){const [a,b]=[levels[i-1],levels[i]];assert(a.think>b.think&&a.see<b.see&&a.follow<b.follow&&a.rest>b.rest&&a.close<b.close&&a.rules.dealt[1]<b.rules.dealt[1],b.name)}
+  const v=new Duel(0,()=>{}).rules;for(const k of ['dealt','assist','first','every'])assert.equal(v[k][0],v[k][1],k);
+  // The solo opponent on Easy never gets a weapon, and cannot take the player's.
+  const d=new Duel(0,()=>{},levels[0].rules);for(let i=0;i<900;i++)d.step(dt,[{held:{},tap:{}},{held:{left:1},tap:{}}]);assert.equal(d.f[1].weapon,'');assert.equal(d.f[0].weapon,'beef');
+});
+test('casual play: Normal is won more often than not and still lost sometimes, and the levels stay in order',async()=>{
+  const {run}=await import('./casual.mjs');const rows=await run('.',true,120),won=k=>rows[k]['matches won %'];
+  assert(won('Easy')>=95,'Easy '+won('Easy'));assert(won('Normal')>=65&&won('Normal')<=95,'Normal '+won('Normal'));assert(won('Hard')<won('Normal')-25,'Hard '+won('Hard'));
 });

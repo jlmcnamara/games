@@ -15,13 +15,15 @@ node build.mjs
 node --test --test-isolation=none combat.test.mjs
 ```
 
-The browser tests need Playwright (`PLAYWRIGHT_PATH`) and Chrome. Run one at a time: `replays.mjs moves`, `replays.mjs flow`, `clipcheck.mjs`, `inputs.mjs`, `verify.mjs`, `match.mjs`, `touch.mjs`, `shots.mjs`, `voicecheck.mjs`. A rebuild has no network requests and does not change posters.
+`casual.mjs` plays hundreds of matches without a browser and prints how often a beginner wins. See [CONTROLS.md](CONTROLS.md).
+
+The browser tests need Playwright (`PLAYWRIGHT_PATH`) and Chrome. Run one at a time: `weapons.mjs`, `replays.mjs moves`, `replays.mjs flow`, `clipcheck.mjs`, `inputs.mjs`, `verify.mjs`, `match.mjs`, `touch.mjs`, `shots.mjs`, `voicecheck.mjs`. A rebuild has no network requests and does not change posters.
 
 ## Generated replay clips (Runpod or any other source)
 
 Generated animation lives in `clips/`, apart from the hand-placed art. Each clip is a folder of frames plus one line in `clips/clips.json`. Every build picks them up, so they carry over to all later versions of the game. Nothing else has to change.
 
-1. Make a folder named `<attacker>-<move>`, for example `clips/kuroda-wedgie/`. Attackers are `kuroda` and `takeda`. Moves are `hair`, `noogie`, `flick`, `burn`, `wedgie`, `wet`, `dead`, `horse` and `belly`.
+1. Make a folder named `<attacker>-<move>`, for example `clips/kuroda-wedgie/`. Attackers are `kuroda` and `takeda`. Moves are `hair`, `noogie`, `flick`, `burn`, `wedgie`, `wet`, `dead`, `horse` and `belly`, and the two weapons `beef` and `star`.
 2. Put up to 24 PNG or WebP frames in it, in name order (`01.webp`, `02.webp`). Draw both men together, attacker on the left facing right, on a transparent background. Keep the size, camera and ground line the same in every frame. The game mirrors the clip when the attacker stands on the right.
 3. Add the clip to `clips/clips.json`:
 
@@ -62,10 +64,20 @@ Clips are for replays. To change the live fight as well, see "Replace a close mo
 
 ## Replays
 
-- Rules: `replayRules` in `replay.js`. The first close move to land in a round is replayed, then at most one more, at least 20 seconds later on the round clock and never the same move twice. A close move that ends the round is always replayed.
-- Length: 2.5 to 4 seconds. The defender speaks his recorded line for the move, and the shots stretch evenly when the line needs more time. A generated clip stretches with them, because its frames follow the move's own clock.
+- Rules: `replayRules` in `replay.js`. The wagyu counts as a close move. Karaage counts from the third star in a row, or when it ends the round. The first close move to land in a round is replayed, then at most one more, at least 20 seconds later on the round clock and never the same move twice. A close move that ends the round is always replayed.
+- Length: 2.5 to 4 seconds. The defender speaks his recorded line for the move (after a weapon, his line for a heavy blow), and the shots stretch evenly when the line needs more time. A generated clip stretches with them, because its frames follow the move's own clock.
 - Shots: the `reels` table in `replay.js`. Each shot has a length, a slice of the move's own time, a camera path, a frame size and a tilt.
 - Look: `reelview.js` (camera, splash, letterbox, portraits) and `doves.js` (the birds, drawn in code). Splash and contact points are in `plans`.
+
+## The weapons
+
+`arsenal.js` draws the wagyu, the karaage, its bowl and the small pictures for the buttons, once, in code. There are no image files for them.
+
+- `steakArt` is a raw tomahawk rib eye on a 920 by 540 canvas. The bone is the grip. `starArt(seed)` is one piece of karaage with four blunt points. `trayArt` is the bowl it arrives in.
+- `fists` holds the front hand of every pose, for both men, in stage units. Update it when a pose changes.
+- `turnAt` is the roundhouse as an angle over time. `wield` draws the man, his arm and the steak for one angle, in the live fight and in the replay.
+- `weaponPair` is the replay animation for both weapons. A generated clip in `clips/` replaces it like any other move. Beef meets at .34 seconds of a .80 second move, karaage at .50 of .84.
+- To use finished art instead, return an image of the same proportions from `steakArt` or `starArt`, with the grip in the same place.
 
 ## Replace a pose
 

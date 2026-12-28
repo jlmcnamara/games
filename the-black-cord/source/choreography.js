@@ -1,5 +1,5 @@
 import {Renderer,ellipse,TAU} from './render.js';
-import {techniques} from './techniques.js';
+import {techniques,weapons} from './techniques.js';
 import {clamp,floorAt} from './combat.js';
 
 const easeAt=(t,a,b)=>{const p=clamp((t-a)/(b-a),0,1);return p*p*(3-2*p)};
@@ -97,6 +97,7 @@ Object.assign(Renderer.prototype,{
     c.setLineDash([2,3]);line(c,[[x-13,y+3],[hx+1,hy],[x+14,y+4]],'#a0845c',1);c.setLineDash([]);
   },
   pair(q){
+    if(weapons[q.m.name])return this.weaponPair(q);
     const {c}=this,{m,f,e,t}=q,k=m.name,def=techniques[k];
     const frames=this.art.clips[f.id][k];
     if(frames){

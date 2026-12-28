@@ -1,4 +1,4 @@
-import {techniques} from './techniques.js';
+import {named} from './techniques.js';
 
 // Optional generated animations for replays, packed by clip-build.mjs from the clips folder.
 // The page keeps them encoded. At most one is decoded at a time, and only around its own replay.
@@ -27,7 +27,7 @@ export class ClipStore{
 // Frames before the contact frame fill the time up to contact, the rest fill the release,
 // so the camera, splash and sound stay in step with any number of frames.
 export function clipFrame(clip,move,t){
-  const {contact,duration}=techniques[move],hit=clip.contact-1;
+  const {contact,duration}=named[move],hit=clip.contact-1;
   const n=t<contact?hit*t/contact:hit+(clip.count-hit)*(t-contact)/(duration-contact);
   return Math.max(0,Math.min(clip.count-1,Math.floor(n+1e-6)));
 }

@@ -24,9 +24,14 @@ Rules are in `voices.js` (`barkRules`), `replay.js` (`voiceLead`, `voiceGap`) an
 
 - **Intro.** Each shot lasts as long as its own recording plus a short breath. Change a recording and the timing follows.
 - **Replay.** The defender of the move that landed speaks .25 seconds in. If the line needs more time than the pictures, all shots stretch evenly. The voice is never sped up. With the current takes a replay runs 2.5 to 4 seconds. Keep new replay lines under 3.5 seconds of speech.
+- **Weapon replays.** There are no separate recordings for the wagyu and the karaage. The defender says his existing `<man>-hit` line. The live bark stays silent when the replay is about to say the same words.
 - **Combat.** `attack` when a charged strike is ready, `hit` after a heavy blow or throw. At least 9 seconds apart, 18 for the same man, 3 a round. A line breaks off with a short fade if a close move seizes someone or the round ends.
 - **Victory.** Once, for the winner of the match. It carries over to the result.
 - One voice at a time. Every line has an English subtitle, also when the voice is switched off.
+
+## Weapon sounds
+
+Made in code in `Sound.fx` (`audio.js`), like the other effects, and under VOICE & EFFECTS: a weapon coming up (`pop`), taken in hand (`armed`), the heavy whoosh and wet slap of the beef (`slab`), and the short whistle and crunch of the karaage (`crunch`). Nothing was generated or bought for them.
 
 ## Sound routing
 

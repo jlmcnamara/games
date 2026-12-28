@@ -1,6 +1,7 @@
-import {grid,techniques} from './techniques.js';
-import {keys} from './input.js';
+import {named,techniques,weapons,weaponOrder} from './techniques.js';
+import {caps,keys} from './input.js';
 import {roster} from './combat.js';
+import {levels} from './ai.js';
 
 const paths={
   back:'M21 12H3m7-7-7 7 7 7',
@@ -15,28 +16,28 @@ const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[n
 const btn=(id,label,cls='choice')=>'<button data-id="'+id+'" class="'+cls+'">'+label+'</button>';
 const link='<a href="../" data-id="arcade">'+icon('back')+' Arcade</a>';
 const crest='<div class="crest"><i></i><svg viewBox="0 0 72 26" aria-hidden="true"><path d="M2 13h16l11-9 14 18 11-9h16M2 13h16l11 9L43 4l11 9h16M25 13 36 3l11 10-11 10Z"/></svg><i></i></div>';
+// The three things a man can do besides walking and jumping.
+const acts=[['strike','Strike'],['close','Grab'],['block','Guard']];
 function pad(i){
-  const parts=items=>items.map(([key,name])=>'<button aria-label="'+key+'" data-player="'+i+'" data-move="'+key+'">'+(name||icon(key))+'</button>').join('');
-  return '<section><div class="dpad">'+parts([['jump'],['left'],['right'],['down']])+'</div><small>P'+(i+1)+'</small><div class="actions">'+
-    parts([['dodge','Dodge'],['grab','Throw'],['special','Charge'],['moves','Moves'],['light','Light'],['heavy','Heavy'],['block','Block']])+'</div>'+
-    '<div hidden class="moves" id="moves'+i+'">'+grid.map(k=>'<button data-player="'+i+'" data-move="pick" data-pick="'+k+'">'+techniques[k].label+'</button>').join('')+
-    '<button data-move="pick" data-player="'+i+'" data-pick="cancel">Cancel</button></div></section>';
+  const part=(key,name)=>'<button aria-label="'+(name||key)+'" data-player="'+i+'" data-move="'+key+'">'+(name?'<img alt="" hidden><span>'+name+'</span>':icon(key))+'</button>';
+  return '<section><div class="dpad">'+part('jump')+part('left')+part('right')+'</div><small>P'+(i+1)+'</small><div class="actions">'+
+    acts.map(a=>part(...a)).join('')+'</div></section>';
 }
-const tips='<p>Light, Light, Heavy chains. Block on impact to parry.<br>Hold Charge until it glows, then release.</p>';
-function moveGuide(){
-  return '<div class="guide"><h3>Close moves</h3><p>Hold Moves, aim, then release.<br>On touch, tap Moves and pick a name.</p><div>'+
-    grid.map(k=>'<span>'+techniques[k].label+'<small>'+techniques[k].effect+'</small></span>').join('')+'</div></div>';
-}
-function manual(){
+// The same three on a keyboard or gamepad, as a quiet reminder in the corner.
+const hint=i=>'<div class="hint side'+i+'">'+acts.map(([key,name],n)=>'<span data-act="'+key+'"><kbd>'+caps.key[i][n]+'</kbd><em>'+name+'</em></span>').join('')+'</div>';
+function manual(icons){
+  const cell=(item,i)=>'<td'+(i===1||i===2?' class="key"':'')+'>'+item+'</td>';
   return '<div class="manual"><h2>Controls</h2><div class="columns"><div><table><thead><tr><th>Action</th><th>P1</th><th>P2</th><th>Pad</th></tr></thead><tbody>'+
-    [...keys,['Pause','Esc','Esc','Start'],['Skip replay','Space','Enter','A']].map(row=>'<tr>'+row.slice(0,4).map((item,i)=>'<td'+(i===1||i===2?' class="key"':'')+'>'+item+'</td>').join('')+'</tr>').join('')+
-    '</tbody></table>'+tips+'</div>'+moveGuide()+'</div>'+btn('back','Back')+'</div>';
+    [...keys,['Pause','Esc','Esc','Start'],['Skip replay','Enter','Enter','Start']].map(row=>'<tr>'+row.map(cell).join('')+'</tr>').join('')+
+    '</tbody></table><p>In Solo Duel both sets of keys are yours.<br>Tap Strike for a combo. Hold it for a charged blow.<br>Grab picks the close move. It beats Guard.</p></div>'+
+    '<div class="guide"><h3>Weapons</h3><p>They rise from the mud on their own.<br>Touch one and Strike uses it.</p><div>'+
+    weaponOrder.map(k=>'<span><img alt="" src="'+icons[k]+'"><b>'+weapons[k].title+'</b><small>'+weapons[k].tip+'</small></span>').join('')+'</div></div></div>'+btn('back','Back')+'</div>';
 }
 function meter(f,solo){
   const tag=f.side===1&&solo?'CPU':'P'+(f.side+1);
   return '<section class="meter side'+f.side+'"><div class="name"><b>'+tag+'</b>'+f.style.name+
     '<div class="marks"><i></i><i></i></div></div><div class="life"><i></i><b></b></div>'+
-    '<div class="guard"><i></i></div><div class="call"></div></section>';
+    '<div class="guard"><i></i></div><div class="arm" hidden><img alt=""><span></span><u></u></div><div class="call"></div></section>';
 }
 export class UI {
   constructor(game){
@@ -82,9 +83,9 @@ export class UI {
         '</div><h2>Choose Fighter</h2>'+crest+'<div class="setting">Player 1</div>'+
         btn('fighter',this.setting(roster[g.player].full),'selector')+
         '<div class="style">'+roster[g.player].rank+' · '+roster[g.player].style+' · '+roster[g.player].skill+'</div>'+
-        (g.solo?'<div class="setting">Difficulty</div>'+btn('level',this.setting(['Easy','Normal','Hard'][g.level]),'selector'):
+        (g.solo?'<div class="setting">Difficulty</div>'+btn('level',this.setting(levels[g.level].name),'selector'):
           '<div class="setting">Player 2</div><div class="opponent">'+roster[1-g.player].full+'</div>')+
-        btn('start','Start Duel')+btn('back','Back','plain')+'</div>';
+        '<div class="setting tip">Weapons rise on their own. Touch one, then Strike.</div>'+btn('start','Start Duel')+btn('back','Back','plain')+'</div>';
       defaultId='start';
     }else if(screen==='intro'){
       html='<div id="caption"></div>'+btn('skip','Skip '+icon('skip'),'plain skip');
@@ -94,28 +95,29 @@ export class UI {
       this.pads.innerHTML=pad(0)+(g.solo?'':pad(1));
       html='<div class="hud">'+meter(g.duel.f[0],g.solo)+'<div class="clock"></div>'+meter(g.duel.f[1],g.solo)+'</div>'+
         btn('pause',icon('pause'),'pause')+'<div class="banner"></div><div class="skill"></div>'+
-        '<div class="credit"></div>'+btn('skipreel','','plain cut');
+        hint(0)+(g.solo?'':hint(1))+'<div class="credit"></div>'+btn('skipreel','','plain cut');
     }else if(screen==='pause'){
       html=this.top()+'<div class="stack"><h2>Paused</h2>'+crest+btn('resume','Resume')+
         btn('restart','Restart Duel')+btn('help','Controls')+btn('title','Main Menu')+'</div>';
       defaultId='resume';
     }else if(screen==='help'){
-      html=manual();defaultId='back';
+      html=manual(g.render.icons);defaultId='back';
     }else if(screen==='result'){
       const d=g.duel;
       html='<div class="stack"><div class="eyebrow">'+d.score.join('  /  ')+'</div><h2>'+d.f[d.winner].style.name+' Wins</h2>'+
         crest+btn('rematch','Rematch')+btn('setup','Change Fighter')+btn('title','Main Menu')+'</div>';
       defaultId='rematch';
     }
-    this.root.innerHTML=html;
+    this.root.innerHTML=html;this.shown=performance.now();
     this.buttons=[...this.root.querySelectorAll('[data-id]')];
     this.select(this.buttons.find(el=>el.dataset.id===(focus||defaultId)));
     g.render.resize();this.fit();
     if(screen==='play'){
       this.meters=[...this.root.querySelectorAll('.meter')].map(el=>({
         bar:el.querySelector('.life b'),trail:el.querySelector('.life i'),guard:el.querySelector('.guard i'),
-        marks:el.querySelectorAll('.marks i'),call:el.querySelector('.call'),until:0
+        marks:el.querySelectorAll('.marks i'),call:el.querySelector('.call'),until:0,arm:el.querySelector('.arm'),holding:null
       }));
+      this.hints=[...this.root.querySelectorAll('.hint')];this.capsFor=[];
       this.clock=this.root.querySelector('.clock');this.banner=this.root.querySelector('.banner');this.skill=this.root.querySelector('.skill');
       this.skillUntil=0;this.root.querySelector('.pause').ariaLabel='Pause';
       if(g.replay)this.reel(g.replay);
@@ -128,9 +130,9 @@ export class UI {
     document.body.classList.toggle('reel',!!reel);
     const credit=this.root.querySelector('.credit');
     if(!reel||!credit)return;
-    credit.innerHTML='<small>Replay</small><span>'+roster[reel.take.f.id].name+'</span><b>'+techniques[reel.name].label+'</b>';
+    credit.innerHTML='<small>Replay</small><span>'+roster[reel.take.f.id].name+'</span><b>'+named[reel.name].label+'</b>';
     const device=this.game.input.device;
-    this.root.querySelector('.cut').innerHTML='Skip '+(device==='key'?'<kbd>Space</kbd>':device==='pad'?'<kbd>A</kbd>':'')+icon('skip');
+    this.root.querySelector('.cut').innerHTML='Skip '+(device==='key'?'<kbd>Enter</kbd>':device==='pad'?'<kbd>Start</kbd>':'')+icon('skip');
   }
   setting(value){
     return '<span data-step="-1">'+icon('left')+'</span>'+value+'<span data-step="1">'+icon('right')+'</span>';
@@ -156,6 +158,8 @@ export class UI {
       else if(s==='result')this.choose('title');
       return;
     }
+    // Somebody still hammering Strike at the knockout should get to read who won.
+    if(s==='result'&&performance.now()-this.shown<900)return;
     const id=this.focused?.dataset.id;
     if(key==='ok'||key==='pause'){this.choose(id);return}
     const step=key==='left'||key==='up'?-1:1;
@@ -200,6 +204,17 @@ export class UI {
       const meter=this.meters[f.side];
       meter.call.textContent=techniques[move.name].label;meter.until=now+techniques[move.name].duration+.4;
     }
+    if(type==='armed'){
+      const {title,use}=weapons[move.name],meter=this.meters[f.side];
+      meter.call.textContent='Strike to '+use.toLowerCase();meter.until=now+1.7;
+      if(!this.game.solo||!f.side){this.skillUntil=now+.9;this.skill.textContent=title}
+    }
+    // The picture belongs to the blow, not to the title.
+    if(type==='swing')this.skillUntil=Math.min(this.skillUntil,now+(move.name==='skill'?1:0));
+    if(type==='hit'&&weapons[move?.name]){
+      const by=this.game.duel.f[1-f.side],meter=this.meters[by.side];
+      meter.call.textContent=weapons[move.name].label+(by.combo>1?' x'+by.combo:'');meter.until=now+.8;
+    }
     const text={wait:'Recovering',numb:'Dead arm',parry:'Parry',break:'Guard break',wall:'Wall hit',charged:'Ready',throw:'Throw'}[type];
     if(text){
       const meter=this.meters[type==='throw'?1-f.side:f.side];meter.call.textContent=text;meter.until=now+.74;
@@ -216,16 +231,38 @@ export class UI {
       m.guard.style.transform='scaleX('+(f.charge?Math.min(1,f.charge/f.style.charge):f.guard/100)+')';
       m.guard.classList.toggle('charging',!!f.charge);
       m.marks.forEach((mark,i)=>mark.classList.toggle('won',d.score[f.side]>i));
+      this.hold(f,m);
       if(t>m.until){
         const status=f.dazed?'Stunned':f.numb?'Light disabled':f.limp?'Slowed':'';
         write(m.call,status||(f.combo>=2?f.combo+' hits':''));
       }
     }
+    // The reminder follows whatever each player last pressed.
+    this.hints.forEach((el,i)=>{
+      const device=this.game.input.used[i];
+      if(this.capsFor[i]===device)return;
+      this.capsFor[i]=device;el.querySelectorAll('kbd').forEach((k,n)=>k.textContent=caps[device][i][n]);
+    });
     let label='';
     if(d.phase==='ready')label='Round '+d.round;
     if(d.phase==='fight'&&d.elapsed<.41)label='Fight';
     if(d.phase==='over'&&d.elapsed>.32)label=d.winner<0?'Draw':!d.timer?'Time':'K.O.';
     write(this.banner,label);
     if(t>this.skillUntil||label)write(this.skill,'');
+  }
+  // Shows the weapon in hand beside the health bar and on the Strike button itself.
+  hold(f,m){
+    const now=f.weapon+f.uses;
+    if(m.holding===now)return;
+    m.holding=now;
+    const w=weapons[f.weapon],src=w?this.game.render.icons[f.weapon]:'';
+    m.arm.hidden=!w;
+    if(w){m.arm.children[0].src=src;m.arm.children[1].textContent=w.item;m.arm.children[2].textContent='x'+f.uses}
+    const button=this.pads.querySelector('[data-player="'+f.side+'"][data-move="strike"]'),hint=this.hints[f.side]?.querySelector('[data-act="strike"]');
+    if(button){
+      button.classList.toggle('armed',!!w);button.firstChild.hidden=!w;if(w)button.firstChild.src=src;
+      button.lastChild.textContent=w?w.use+' x'+f.uses:'Strike';
+    }
+    if(hint){hint.classList.toggle('armed',!!w);hint.lastChild.textContent=w?w.use:'Strike'}
   }
 }

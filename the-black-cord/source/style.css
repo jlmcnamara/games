@@ -96,19 +96,8 @@ th{letter-spacing:.08em;text-transform:uppercase}
 #pads small{color:var(--gold);font:normal 14px Interface,sans-serif}
 #pads:not(.two) small{display:none}
 #pads button{width:100%;height:100%;border:1px solid #ab9b803e;border-radius:6px;background:#212529;color:#fcf0dc;font:normal clamp(12px,min(4vh,2.3vw),20px) Interface,sans-serif;letter-spacing:.03em}
-#pads button[data-move="special"]{color:#fed098;border-color:#c5815877}
 #pads button.pressed{background:#b12b1d;color:white;border-color:#ff9d7c}
-.dpad,.actions{height:92%;width:min(28%,12rem);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4px}
-.dpad{grid-template-rows:repeat(4,1fr)}
-.dpad button{grid-area:2/1/4/2}
-.dpad [data-move="jump"]{grid-area:1/2/3/3}
-.dpad [data-move="down"]{grid-area:3/2/5/3}
-.dpad [data-move="right"]{grid-area:2/3/4/4}
-.actions{width:min(45%,20rem)}
-.two section{gap:.7vw!important}
-.two .dpad{width:35%}
-.two .actions{width:56%}
-#pads.two button{font-size:clamp(10px,1.75vw,19px)}
+#pads.two small{position:absolute;left:0;top:3%;font-size:min(3vh,3vw)}
 @media(max-aspect-ratio:94/100){
   :root{--unit:min(1vh,1.78vw)}
   .logo{top:44%;font-size:min(15.4vw,8.15vh)}
@@ -131,9 +120,6 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .pause{top:7.8vh;right:50%;transform:translateX(50%)!important}
   .touch #pads{height:min(30vh,49vw);padding:0 3vw max(2.5vh,env(safe-area-inset-bottom));flex-direction:column;gap:0}
   .touch #pads.two{height:min(43vh,91vw)}
-  .dpad,.two .dpad{width:36%}
-  .actions,.two .actions{width:56%}
-  #pads button,#pads.two button{font-size:clamp(10px,3.24vw,20px)}
   #pads.two section+section{border-top:1px solid #67503c}
   #caption{padding:5vh 6vw 3vh}
 }
@@ -150,8 +136,6 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .hud{font-size:3.09vh}
   .pause{min-width:0}
   .skip{bottom:0}
-  .two .dpad{width:34%}
-  #pads.two button{font-size:min(1.64vw,3.9vh)}
 }
 @media(max-aspect-ratio:94/100) and (max-height:690px){
   #page{font-size:2.64vh}
@@ -162,26 +146,9 @@ th{letter-spacing:.08em;text-transform:uppercase}
 .manual{width:min(90%,53em);font-size:min(2.65vh,1.75vw)}
 .columns{display:grid;grid-template-columns:1fr 1fr;gap:2.1em;align-items:center;width:100%}
 .guide h3{font:normal 1.48em Display,serif;margin:.36em 0 .58em;text-transform:uppercase}
-.guide>div,.moves{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.guide>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .guide span{background:#23201ce0;border:1px solid #795e43;padding:.68em 0}
 .guide small{display:block;color:var(--gold);font-size:.84em}
-body:not(.touch) #pads{display:block;height:0;padding:0}
-body:not(.touch) #pads section>:not(.moves){display:none}
-body:not(.touch) .moves{position:fixed;top:20%;left:4%;width:35vw;height:21vh}
-body:not(.touch) #moves1{left:auto;right:4%}
-#pads .moves button,#pads.two .moves button{background:#171b1fee;border-radius:2px;border-color:#ad8e62aa;white-space:normal;font-size:min(2.42vh,1.58vw);line-height:1}
-#pads .moves button.picked,#pads [data-move="moves"]{background:#932b1e;color:white;border-color:#ff9f76}
-#pads .moves button:last-child{display:none}
-.touch #pads section{position:relative}
-.touch #pads .moves{position:absolute;inset:0 0 0 15%;background:#0b0e10;grid-template-rows:repeat(3,1fr)}
-.touch #pads .moves button:last-child{position:absolute;display:flex;width:17.6%;left:-17.6%;height:100%;color:#efc38e}
-.touch #pads .moves button{font-size:min(4vh,2.1vw)}
-.touch #pads.two .moves button{font-size:min(3.5vh,1.65vw)}
-.actions{grid-template-columns:repeat(4,1fr);width:min(60%,30rem)}
-.actions button[data-move="block"]{grid-column:3/5}
-.two .actions{width:61%}
-#pads.two small{position:absolute;left:0;top:3%;font-size:min(3vh,3vw)}
-#pads.two button{font-size:min(3.3vh,1.34vw)}
 @media(max-aspect-ratio:94/100){
   .manual{font-size:min(3.82vw,2.14vh)}
   .columns{grid-template-columns:1fr;gap:0}
@@ -189,10 +156,6 @@ body:not(.touch) #moves1{left:auto;right:4%}
   .guide span{padding:.42em 0}
   .guide{margin-bottom:1em}
   .manual p{margin:.4em 0 .68em}
-  .actions,.two .actions{width:61%}
-  #pads button,#pads.two button{font-size:min(3vw,2.4vh)}
-  .touch #pads .moves button,.touch #pads.two .moves button{font-size:min(3.36vw,2.24vh)}
-  body:not(.touch) .moves{width:45vw}
   .call{font-size:1.13em}
 }
 /* Replays: letterbox, one credit line and one control. The touch pads stay in place but unseen,
@@ -220,3 +183,51 @@ body:not(.touch) #moves1{left:auto;right:4%}
   #line{font-size:clamp(16px,4.5vw,30px)}
   .reel #line{top:81.4vh;top:81.4dvh}
 }
+
+/* Touch pads: walk and jump on the left, three large buttons on the right. Strike is the biggest and
+   turns into the weapon while one is in hand. */
+.touch #pads section{position:relative}
+.dpad,.actions{height:94%;display:grid;gap:6px}
+.dpad{width:min(36%,17rem);grid-template:"j j" 1fr "l r" 1.25fr/1fr 1fr}
+.dpad [data-move="jump"]{grid-area:j}.dpad [data-move="left"]{grid-area:l}.dpad [data-move="right"]{grid-area:r}
+.actions{width:min(54%,25rem);grid-template:"g s" 1fr "b s" 1fr/1fr 1.45fr}
+.actions [data-move="strike"]{grid-area:s}.actions [data-move="close"]{grid-area:g}.actions [data-move="block"]{grid-area:b}
+#pads button svg{width:1.7em;height:1.7em}
+#pads .actions button{flex-direction:column;gap:.1em;font-size:clamp(15px,min(5vh,2.5vw),25px)}
+#pads.two .actions button{font-size:clamp(13px,min(4.4vh,2vw),22px)}
+#pads .actions [data-move="strike"]{background:#7d251b;color:#fff;border-color:#ff9f76}
+#pads .actions .armed{background:linear-gradient(#c98a34,#8d4a17);border-color:#ffe2a0;box-shadow:0 0 16px #ffb54a80}
+#pads .actions button.pressed{background:#d23a26;border-color:#ffe0c4}
+#pads img{width:min(74%,8rem);height:58%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0009)}
+#pads span{pointer-events:none}
+@media(max-aspect-ratio:94/100){
+  .dpad{width:41%}.actions{width:56%}
+  #pads .actions button,#pads.two .actions button{font-size:clamp(14px,4.3vw,25px)}
+}
+/* The weapon in hand, under the health bar. */
+.arm{display:flex;align-items:center;gap:.4em;margin-top:.3em;height:1.9em;color:#ffe3ae;text-shadow:0 1px 4px #000;letter-spacing:.05em;text-transform:uppercase}
+.arm img{height:1.9em;filter:drop-shadow(0 1px 3px #000)}
+.arm u{text-decoration:none;font:normal 1.15em Display,serif;color:#fff}
+.side1 .arm{flex-direction:row-reverse}
+.side1 .arm img{transform:scaleX(-1)}
+.arm+.call{margin-top:.25em}
+/* Three keys to remember, for keyboard and gamepad. */
+.hint{position:absolute;bottom:max(1.9vh,env(safe-area-inset-bottom));left:max(3vw,env(safe-area-inset-left));display:flex;gap:1.1em;font-size:clamp(13px,2.3vh,25px);letter-spacing:.07em;text-transform:uppercase;color:#eadbc1;text-shadow:0 1px 4px #000;pointer-events:none}
+.hint.side1{left:auto;right:max(3vw,env(safe-area-inset-right))}
+.hint span{display:flex;align-items:center;gap:.42em}
+.hint em{font-style:normal}
+.hint kbd{font:normal 1em Interface,sans-serif;color:var(--gold);border:1px solid #cab393a0;border-radius:4px;padding:.1em .5em .14em;background:#0b0e10b0;min-width:1.7em;text-align:center}
+.hint .armed{color:#ffd071}.hint .armed kbd{background:#8d4a17;color:#fff;border-color:#ffe2a0}
+.touch .hint,.reel[data-view="play"] .hint{display:none}
+.setting.tip{color:#efdbc6;letter-spacing:.06em;margin-top:.5em;text-transform:none;font-size:.86em}
+.guide span{display:flex;flex-direction:column;align-items:center;gap:.25em;padding:.7em .5em}
+.guide img{height:5.4em}
+.guide b{font-weight:400;color:var(--ivory);line-height:1.15}
+.guide small{line-height:1.2}
+@media(max-aspect-ratio:94/100){
+  .hint{font-size:clamp(11px,3vw,20px);gap:.7em}
+  .hint:has(~.hint),.hint~.hint{font-size:clamp(8px,2.3vw,17px);gap:.6em}
+  .guide img{height:3.9em}
+  .arm{font-size:.98em}
+}
+@media(max-height:570px) and (min-aspect-ratio:94/100){.guide img{height:4.2em}}

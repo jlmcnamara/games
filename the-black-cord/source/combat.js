@@ -1,4 +1,4 @@
-import {techniques,grid} from './techniques.js';
+import {techniques,grid,closeOrder,weapons,weaponOrder} from './techniques.js';
 // All distances use the same stage units as the art (a standing man is 300).
 export const WALL = 548;
 export const floorAt = x => Math.max(0, Math.abs(x)-355)*.19;
@@ -18,20 +18,31 @@ const moves = {
   grab:  [.106,.05,.42,169,16,490,.52],
   skill: [.127,.19,.42,283,24,660,.53]
 };
-function soldier(id,side){
+// Per side. The defaults are the fair rules of Local Versus. Solo play passes its own, see ai.js.
+//  dealt   damage multiplier            assist  guard covers every height, with a wider parry
+//  first   seconds until a side's first weapon of the round      every  and between later ones
+//  steal   a weapon may be taken by the other man
+export const versusRules={dealt:[1,1],assist:[true,true],first:[1.8,1.8],every:[4,4],steal:true};
+// How far Strike and Grab step in by themselves when the other man is just out of reach.
+export const stepIn=130;
+// Distance at which a weapon jumps into the hand. After `drift` seconds it slides to its man.
+export const pickup={radius:92,ready:.42,drift:1};
+function soldier(id,side,drop){
   return {id,style:roster[id],side,x:side?205:-205,dir:side?-1:1,y:0,vy:0,vx:0,
     hp:100,trail:100,guard:100,guarding:false,duck:false,parry:0,parryCD:0,
     dodge:0,evade:0,dodgeCD:0,charge:0,ready:false,stun:0,blockStun:0,
     move:null,buffer:null,chain:0,chainLife:0,combo:0,comboTime:0,
-    numb:0,limp:0,ruffle:0,dazed:0,lockout:0,walk:0,foot:0,hurt:0,fallen:false,toss:0,grapple:0,wet:0,win:false};
+    numb:0,limp:0,ruffle:0,weapon:'',uses:0,drop,held:0,auto:false,dazed:0,lockout:0,walk:0,foot:0,hurt:0,fallen:false,toss:0,grapple:0,wet:0,win:false};
 }
 export class Duel {
-  constructor(player,emit){
-    this.player=player;this.emit=emit;
+  constructor(player,emit,rules={}){
+    this.player=player;this.emit=emit;this.rules={...versusRules,...rules};
+    this.closeAt=[0,0];this.given=[0,0];
     this.score=[0,0];this.round=0;this.startRound();
   }
   startRound(){
-    this.f=[soldier(this.player,0),soldier(1-this.player,1)];
+    this.f=[soldier(this.player,0,this.rules.first[0]),soldier(1-this.player,1,this.rules.first[1])];
+    this.items=[];this.stars=[];
     this.round++;this.phase='ready';this.elapsed=0;this.timer=60;this.freeze=0;
     this.sequence=null;this.winner=-1;this.emit('round');
   }
@@ -42,6 +53,7 @@ export class Duel {
       return;
     }
     if(this.phase==='over'){
+      this.fly(dt);
       if(this.elapsed>.32)for(const f of this.f){
         if(f.win&&this.elapsed>.52)f.move=null;
         this.moveBody(f,dt*.75);
@@ -71,11 +83,15 @@ export class Duel {
       return;
     }
     this.f.forEach((f,i)=>{
-      for(const key of ['light','heavy','jump','dodge','grab','special',...grid])
+      for(const key of ['light','heavy','jump','dodge','grab','special','weapon',...grid])
         if(inputs[i].tap[key])f.buffer={key,life:.17};
+      // The two attack buttons are remembered for longer, so an early press still counts.
+      for(const key of ['strike','close'])if(inputs[i].tap[key])f.buffer={key,life:.36};
+      f.held=inputs[i].held.strike?f.held+dt:0;
     });
     if(this.freeze>0){this.freeze-=dt;return}
     this.timer=Math.max(0,this.timer-dt);
+    this.supply(dt);
     const [a,b]=this.f;
     for(const f of this.f){
       const enemy=this.f[1-f.side];
@@ -102,12 +118,56 @@ export class Duel {
         this.strike(f,this.f[1-f.side],m);
       }
     }else for(const [f,m] of hits)this.strike(f,this.f[1-f.side],m);
-    if(!this.sequence)this.checkFinish();
+    if(!this.sequence){this.fly(dt);this.checkFinish()}
+  }
+  // One weapon at a time for each man. It comes up beside him, and slides to him if he does not fetch it.
+  supply(dt){
+    for(const f of this.f){
+      if(f.weapon||this.items.some(i=>i.side===f.side)||(f.drop-=dt)>0)continue;
+      const gap=Math.abs(this.f[1-f.side].x-f.x),kind=weaponOrder[this.given[f.side]++%weaponOrder.length];
+      // In front of him if there is room, otherwise at his back. Two weapons never come up side by side.
+      let away=f.dir*(gap>(this.items.length||this.rules.steal?520:320)?140:-150);
+      if(Math.abs(f.x+away)>WALL-30)away=-away;
+      const item={kind,side:f.side,x:f.x+away,y:0,vx:0,dir:1,t:0};
+      this.items.push(item);this.emit('pop',item);
+    }
+    for(const item of this.items){
+      item.t+=dt;
+      const owner=this.f[item.side],d=owner.x-item.x;
+      if(item.t>pickup.drift)item.x+=Math.sign(d)*Math.min(Math.abs(d),(170+240*(item.t-pickup.drift))*dt);
+      if(item.t<pickup.ready)continue;
+      const man=[owner,this.f[1-item.side]].find((f,i)=>Math.abs(f.x-item.x)<pickup.radius&&(!i||this.rules.steal&&item.t>pickup.drift));
+      if(!man)continue;
+      item.taken=true;man.weapon=item.kind;man.uses=weapons[item.kind].uses;man.charge=0;man.ready=false;
+      this.emit('armed',man,{name:item.kind});
+    }
+    this.items=this.items.filter(i=>!i.taken);
+  }
+  spend(f){
+    if(--f.uses>0)return;
+    f.weapon='';f.uses=0;f.drop=this.rules.every[f.side];this.emit('spent',f);
+  }
+  // Karaage in flight. It dips toward its target, and a guard raised in time sends it back.
+  fly(dt){
+    for(const s of this.stars){
+      s.t+=dt;s.x+=s.vx*dt;
+      const e=this.f[1-s.side],f=this.f[s.side],feet=e.y+floorAt(e.x);
+      if(Math.abs(s.x)>WALL+420){s.gone=true;continue}
+      if(this.phase!=='fight'||this.sequence)continue;
+      s.y+=(feet+(e.duck?150:205)-s.y)*(1-Math.exp(-4*dt));
+      if(e.evade||e.toss||Math.abs(s.x-e.x)>58||s.y<feet||s.y>feet+(e.duck?215:300))continue;
+      if(e.guarding&&e.parry){
+        s.side=e.side;s.vx*=-1.1;s.t=0;e.parry=0;this.freeze=.05;this.emit('parry',e,s.m);continue;
+      }
+      s.gone=true;this.strike(f,e,{...s.m,dir:Math.sign(s.vx)});
+      if(this.freeze)break;
+    }
+    this.stars=this.stars.filter(s=>!s.gone);
   }
   checkFinish(){
     const [a,b]=this.f;
     if(!a.hp||!b.hp||this.timer===0){
-      this.phase='over';this.elapsed=0;
+      this.phase='over';this.elapsed=0;this.items=[];
       this.winner=a.hp===b.hp?-1:a.hp>b.hp?0:1;
       if(this.winner>=0)this.score[this.winner]++;
       for(const f of this.f){
@@ -148,7 +208,7 @@ export class Duel {
     if(f.stun||f.dodge)return;
     if(f.blockStun){f.vx*=Math.exp(-6*dt);return}
     if(!f.guarding)f.guard=Math.min(100,f.guard+dt*18);
-    let key=f.buffer?.key;
+    let key=this.plan(f,f.buffer?.key);
     if(key==='light'&&f.numb||techniques[key]&&f.lockout){
       this.emit(key==='light'?'numb':'wait',f);f.buffer=null;key=null;
     }
@@ -158,9 +218,13 @@ export class Duel {
       if(m.t>=m.start&&!m.swung){
         m.swung=true;this.emit('swing',f,m);
         if(m.name==='skill')f.vx=720*f.dir;
-      }
+        else if(m.lunge)f.vx=90*f.dir;
+        if(m.name==='star'){
+          this.stars.push({side:f.side,x:f.x+f.dir*82,y:f.y+floorAt(f.x)+232,vx:f.dir*1120,t:0,m});this.spend(f);
+        }
+      }else if(m.lunge&&!m.swung)f.vx=m.lunge*f.dir;
       const cancel=m.hit&&['jab','cross','low'].includes(m.name)&&m.t>=m.start+m.active*.8&&
-        (key==='heavy'||(key==='light'&&m.name==='jab'));
+        (key==='heavy'||key==='weapon'||(key==='light'&&m.name==='jab'));
       if(m.t<m.end&&!cancel)return;
       f.move=null;
     }
@@ -171,9 +235,11 @@ export class Duel {
       f.vx*=Math.exp(-14*dt);
       f.charge+=dt;
       if(!f.ready&&f.charge>=f.style.charge){f.ready=true;this.emit('charged',f)}
-      if(held.special&&f.charge<1.5)return;
+      // Strike lets go by itself once it is charged and the other man is near enough.
+      const near=f.auto&&f.ready&&f.charge>f.style.charge+.1&&Math.abs(this.f[1-f.side].x-f.x)<340;
+      if((f.auto?held.strike:held.special)&&f.charge<1.5&&!near)return;
       this.attack(f,f.ready?'skill':'jab');
-      f.charge=0;f.ready=false;return;
+      f.charge=0;f.ready=f.auto=false;return;
     }
     if(grounded&&techniques[key]){
       f.duck=false;this.attack(f,key);return;
@@ -188,44 +254,78 @@ export class Duel {
     if(grounded&&key==='special'){
       f.buffer=null;f.guarding=f.duck=false;f.charge=dt;this.emit('focus',f);return;
     }
+    if(key==='weapon'){
+      if(f.weapon&&(grounded||f.weapon==='star'))this.attack(f,f.weapon);
+      return;
+    }
+    // Keep Strike down with empty hands to charge, or with karaage to go on throwing.
+    if(held.strike&&!f.buffer&&grounded&&f.held>.26){
+      if(f.weapon==='star'){this.attack(f,'star');return}
+      if(!f.weapon){f.guarding=f.duck=false;f.charge=dt;f.auto=true;this.emit('focus',f);return}
+    }
     if(key==='light'||key==='heavy'||(grounded&&key==='grab')){
       this.attack(f,key==='grab'?'grab':!grounded?'air':key==='light'?
         (f.duck?'low':f.chain===1?'cross':'jab'):(f.duck?'sweep':'kick'));
       return;
     }
     const guard=!!(held.block&&grounded);
-    if(guard&&!f.guarding&&!f.parryCD){f.parry=.117;f.parryCD=.43}
+    if(guard&&!f.guarding&&!f.parryCD){f.parry=this.rules.assist[f.side]?.2:.117;f.parryCD=.43}
     f.guarding=guard;
     const slope=floorAt(f.x)>0;
     const speed=f.style.speed*(f.limp?.48:1)*(slope?.82:1)*(f.duck?.21:guard?.19:h===f.dir?1:.77);
     const friction=grounded?(slope?26:h?15:7):3.2;
     f.vx+=(speed*h-f.vx)*(1-Math.exp(-dt*friction));
   }
+  // Turns the two attack buttons into a move that suits the moment. Every other key passes through.
+  // `undefined` leaves the press waiting for a better one.
+  plan(f,key){
+    if(key==='strike'){
+      if(f.weapon&&(!f.y||f.weapon==='star'))return 'weapon';
+      return !f.y&&(f.chain>1||f.numb)?'heavy':f.numb?undefined:'light';
+    }
+    if(key!=='close')return key;
+    const e=this.f[1-f.side],gap=Math.abs(e.x-f.x);
+    if(f.y||e.stun>.1||e.toss||e.y)return undefined;
+    if(f.lockout)return e.guarding&&gap<=moves.grab[3]?'grab':f.numb?'heavy':'light';
+    if(e.move&&!e.move.swung&&!e.guarding&&gap<techniques.flick.reach)return 'flick';
+    const from=this.closeAt[f.side],fits=k=>!e.guarding||techniques[k].grab;
+    for(let i=0;i<closeOrder.length;i++)if(fits(closeOrder[(from+i)%closeOrder.length]))return closeOrder[(from+i)%closeOrder.length];
+  }
   attack(f,name){
-    const kind=techniques[name];
+    const kind=techniques[name],arm=weapons[name],asked=f.buffer?.key;
     const [start,active,recovery,reach,damage,force,stun]=kind?
-      [kind.start,.062,.30,kind.reach,kind.damage,kind.force,kind.stun]:moves[name],s=f.style.tempo;
-    f.move={name,t:0,start:start*s,active,end:(start+active+recovery)*s,reach,damage,force,stun};
+      [kind.start,.062,.30,kind.reach,kind.damage,kind.force,kind.stun]:arm?
+      [arm.start,arm.active,arm.recovery,arm.reach,arm.damage,arm.force,arm.stun]:moves[name],s=f.style.tempo;
+    let first=start*s,lunge=0;
+    if((asked==='strike'||asked==='close')&&!f.y&&name!=='star'){
+      const short=Math.min(stepIn,Math.abs(this.f[1-f.side].x-f.x)-reach+26);
+      if(short>0){first=Math.max(first,short/780);lunge=short/first}
+      if(kind&&asked==='close')this.closeAt[f.side]=(closeOrder.indexOf(name)+1)%closeOrder.length;
+    }
+    f.move={name,t:0,start:first,active,end:first+(active+recovery)*s,reach,damage,force,stun,lunge};
     f.guarding=false;f.buffer=null;
     if(!f.y)f.vx=f.dir*(name==='cross'?190:name==='grab'?102:name==='skill'?0:83);
     if(name==='skill')this.emit('special',f);
   }
   connects(f,e){
     const m=f.move;
-    if(!m||m.spent||m.t<m.start||m.t>m.start+m.active||e.evade||e.toss)return false;
+    if(!m||m.spent||m.name==='star'||m.t<m.start||m.t>m.start+m.active||e.evade||e.toss)return false;
     const dx=(e.x-f.x)*f.dir,dy=e.y+floorAt(e.x)-f.y-floorAt(f.x);
     if(dx<0||dx>m.reach)return false;
     if(techniques[m.name])return e.y===0&&!e.stun&&!(e.duck&&m.name==='flick');
     if(m.name==='grab')return e.y===0&&!e.stun;
+    if(m.name==='beef')return Math.abs(dy)<200;
     if((m.name==='jab'||m.name==='cross')&&e.duck&&!e.guarding)return false;
     if(m.name==='sweep'||m.name==='low')return dy<52;
     return dy<166&&dy> (e.duck?-83:-144);
   }
   strike(f,e,m,releasing=false){
-    const kind=techniques[m.name];
+    const kind=techniques[m.name],beef=m.name==='beef',star=m.name==='star',dir=m.dir||f.dir;
     m.spent=true;
+    if(beef)this.spend(f);
     const grab=m.name==='grab', heavy=m.damage>=11;
-    const blocked=!releasing&&e.guarding&&!kind?.grab&&!grab&&(m.name!=='sweep'||e.duck)&&(m.name!=='air'||!e.duck);
+    const blocked=!releasing&&e.guarding&&!kind?.grab&&!grab&&
+      (this.rules.assist[e.side]||(m.name!=='sweep'||e.duck)&&(m.name!=='air'||!e.duck));
     if(blocked&&e.parry){
       f.move=null;f.stun=.43;f.vx=-f.dir*290;f.hurt=.15;
       e.parry=0;e.guard=Math.min(100,e.guard+23);
@@ -234,7 +334,7 @@ export class Duel {
     if(blocked){
       e.guard=Math.max(0,e.guard-m.damage*2.1);
       if(e.guard>0){
-        e.blockStun=.128;e.vx=f.dir*m.force*.6;
+        e.blockStun=.128;e.vx=dir*m.force*.6;
         e.hp=Math.max(1,e.hp-(heavy?2:0));
         this.freeze=.04;this.emit('block',e,m);return;
       }
@@ -258,14 +358,15 @@ export class Duel {
     }
     f.chain=m.name==='jab'?1:m.name==='cross'?2:0;f.chainLife=.435;
     f.combo++;f.comboTime=m.stun+.18;
-    const damage=Math.round(m.damage*f.style.power*Math.max(.63,1-.09*(f.combo-1)));
+    const damage=Math.max(1,Math.round(m.damage*f.style.power*this.rules.dealt[f.side]*Math.max(.63,1-.09*(f.combo-1))));
     e.hp=Math.max(0,e.hp-damage);e.wet=Math.min(1,e.wet+damage*.015);
     e.combo=e.comboTime=e.charge=e.chain=e.dodge=e.parry=e.blockStun=0;
     e.move=e.buffer=null;e.duck=e.guarding=e.ready=false;
-    e.vx=f.dir*m.force;e.hurt=.15;e.stun=blocked?.57:m.stun;
+    e.vx=dir*m.force;e.hurt=.15;e.stun=blocked?.57:m.stun;
     if(grab){e.toss=.48;e.vy=386;f.grapple=.26}
+    else if(beef){e.toss=.48;e.vy=402}
     else if(m.name==='skill'||m.name==='sweep'){e.vy=226}
-    if(Math.abs(e.x)>WALL-40)f.vx=-f.dir*170;
-    this.freeze=kind?.032:heavy?.083:.05;this.emit(kind?'release':grab?'throw':'hit',e,m);
+    if(Math.abs(e.x)>WALL-40&&!star)f.vx=-f.dir*170;
+    this.freeze=kind?.032:beef?.15:star?.03:heavy?.083:.05;this.emit(kind?'release':grab?'throw':'hit',e,m);
   }
 }

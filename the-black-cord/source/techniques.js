@@ -1,4 +1,4 @@
-// Row-major order is shared by the help screen, both touch pads and the AI.
+// The nine close moves. The Grab button picks one of them, see `closeOrder`. The AI picks freely.
 // A successful technique owns both actors until release. A miss has normal recovery.
 export const techniques={
   hair:   {label:'Hair pull',      effect:'Pull down',     start:.16, reach:186, damage:12,force:205,stun:.43, duration:.70, contact:.41,grab:true},
@@ -12,4 +12,20 @@ export const techniques={
   belly:  {label:'Pink belly',     effect:'Push back',     start:.12, reach:215, damage:9, force:851,stun:.37, duration:.44, contact:.22}
 };
 export const grid=Object.keys(techniques);
-export const gridChoice=(x,y)=>grid[4+x+3*y];
+// Grab works through this list, so every close move turns up without anyone choosing from a menu.
+export const closeOrder=['wedgie','wet','noogie','belly','hair','dead','burn','horse','flick'];
+
+// Weapons rise out of the mud on their own and are picked up by touch. Strike then uses them.
+//  uses             blows or throws before it is spent
+//  start to stun    as in `moves` in combat.js. A star has its own flight, so it has no reach.
+//  contact,duration the replay's clock, as for the close moves
+//  spread           half the distance between the men in a replay
+export const weapons={
+  beef:{label:'Wagyu Clobber',title:'Wagyu Beef Roundhouse',tip:'Two heavy swings with a long reach.',item:'Wagyu Beef',use:'Clobber',uses:2,
+    start:.20,active:.15,recovery:.26,reach:322,damage:20,force:1080,stun:.62,contact:.34,duration:.80,spread:131},
+  star:{label:'Karaage Star',title:'Karaage Throwing Stars',tip:'Six to throw from any distance.',item:'Karaage Stars',use:'Throw',uses:6,
+    start:.09,active:.05,recovery:.12,reach:0,damage:6,force:130,stun:.30,contact:.50,duration:.84,spread:165}
+};
+export const weaponOrder=Object.keys(weapons);
+// Everything that can earn a replay, by name.
+export const named={...techniques,...weapons};

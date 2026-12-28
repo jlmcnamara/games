@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import {mkdirSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {gameUrl} from './locate.mjs';
-import {grid,techniques} from './techniques.js';
+import {closeOrder,grid,techniques} from './techniques.js';
 import {roster} from './combat.js';
 import {recordingList} from './recording-build.mjs';
 const {chromium}=createRequire(import.meta.url)(process.env.PLAYWRIGHT_PATH||'playwright');
@@ -18,8 +18,6 @@ const names=Object.fromEntries(list.map(r=>[sign(readFileSync('recordings/'+r.fi
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const errors=[],browser=await chromium.launch({channel:'chrome',args:['--autoplay-policy=user-gesture-required']});
 const wide=[1280,720],tall=[412,915],flat=[915,412];
-const dirs=[['w','a'],['w'],['w','d'],['a'],[],['d'],['s','a'],['s'],['s','d']];
-const arrows={w:'ArrowUp',a:'ArrowLeft',s:'ArrowDown',d:'ArrowRight'};
 
 async function open(shape=wide,touch=false){
   const page=await browser.newPage({hasTouch:true,viewport:{width:shape[0],height:shape[1]}});
@@ -81,14 +79,13 @@ async function open(shape=wide,touch=false){
   };
   // Stand the men in reach on a fresh round clock. The move itself comes from real input.
   const ready=(o={})=>page.evaluate(o=>{
-    const d=game.duel;d.f.forEach((f,i)=>{Object.assign(f,{x:i?77:-77,y:0,vx:0,vy:0,stun:0,lockout:0,move:null,buffer:null,toss:0,hp:o.hp?.[i]??100})});
+    const d=game.duel;d.f.forEach((f,i)=>{Object.assign(f,{x:i?77:-77,y:0,vx:0,vy:0,stun:0,lockout:0,move:null,buffer:null,toss:0,weapon:'',drop:999,hp:o.hp?.[i]??100})});d.items=[];d.stars=[];
     if(o.score)d.score=o.score;d.timer=55;
   },o);
   const perform=async(k,by=0)=>{
-    if(touch){await page.tap('[data-player="'+by+'"][data-move="moves"]');await page.tap('#moves'+by+' [data-pick="'+k+'"]');return}
-    const d=dirs[grid.indexOf(k)].map(x=>by?arrows[x]:x),key=by?'p':'e';
-    await page.keyboard.down(key);for(const x of d)await page.keyboard.down(x);await wait(40);
-    await page.keyboard.up(key);for(const x of d)await page.keyboard.up(x);
+    // Grab picks the close move. The test only says whose turn it is.
+    await page.evaluate(([by,n])=>{game.duel.closeAt[by]=n},[by,closeOrder.indexOf(k)]);
+    if(touch)await page.tap('[data-player="'+by+'"][data-move="close"]');else await page.keyboard.press(by?'k':'g');
   };
   const reel=()=>until(()=>game.replay);
   const over=()=>until(()=>!game.replay);
@@ -168,10 +165,10 @@ const jobs={
         const silent=page.evaluate(()=>new Promise(r=>{
           const go=()=>{for(const e of ['keydown','pointerdown'])removeEventListener(e,go,true);clearInterval(poll);game.duel.step=()=>{};r(hushed())};
           for(const e of ['keydown','pointerdown'])addEventListener(e,go,true);
-          const poll=setInterval(()=>{if(controllers[0]?.buttons[0].pressed)go()},4);
+          const poll=setInterval(()=>{if(controllers[0]?.buttons[9].pressed)go()},4);
         }));
         await wait(20);
-        if(how==='key')await page.keyboard.press(i%2?'Enter':'Space');else if(how==='pad')await t.pad(0);else await page.tap('.cut');
+        if(how==='key')await page.keyboard.press(i%2?'Enter':'NumpadEnter');else if(how==='pad')await t.pad(9);else await page.tap('.cut');
         const ms=await silent;assert(ms<=130,label+' took '+ms+' ms to fall silent');worst.skip=Math.max(worst.skip,ms);
         if(how==='pad')await t.pad();
         assert(await page.locator('#line').isHidden());assert((await log()).every(x=>x.over||x.cut));
@@ -210,7 +207,7 @@ const jobs={
       if(ids.includes('replay'))assert(Math.abs(s.score-music)<.01&&Math.abs(s.hit-effects)<.01,'Cue gates '+JSON.stringify(s));
       if(!music&&!effects)assert(s.loud<1e-5,'Sound with both controls off');
       assert.deepEqual(s.saved.map(v=>v!=='off'),[music,effects]);
-      await page.keyboard.press('Space');await t.over();
+      await page.keyboard.press('Enter');await t.over();
     }
     // Saved for next time, and nothing is heard from the first line on.
     await page.reload();await page.waitForSelector('[data-id=solo]');
@@ -222,7 +219,7 @@ const jobs={
   async stale(){ // A slow decoder must never start a sound after its moment has gone.
     const t=await open(),{page,log}=t;await t.click('music');await t.begin(false);
     const slow=async()=>{await page.evaluate(()=>{game.start()});await t.until(()=>game.duel.phase==='fight');await t.ready();await page.evaluate(()=>{game.voices.ready.clear();lag=1500});await t.clear();await t.perform('dead');await t.reel()};
-    await slow();await wait(200);await page.keyboard.press('Space');await t.over();await wait(1900);assert.deepEqual(await log(),[],'After a skip');
+    await slow();await wait(200);await page.keyboard.press('Enter');await t.over();await wait(1900);assert.deepEqual(await log(),[],'After a skip');
     await slow();await page.keyboard.press('Escape');await wait(1900);assert.deepEqual(await log(),[],'During a pause');
     await t.click('title');await wait(500);assert.deepEqual(await log(),[],'After leaving');
     await t.begin(false);await slow();await wait(200);await page.keyboard.press('Escape');await t.click('restart');await wait(1900);
@@ -248,11 +245,11 @@ const jobs={
   },
   async fight(){ // Combat lines, the victory line, and what stays in memory.
     const t=await open(tall,true),{page,log}=t;await t.click('music');await t.begin(false);
-    const place=()=>page.evaluate(()=>game.duel.f.forEach((f,i)=>{Object.assign(f,{x:i?220:-220,vx:0,stun:0,move:null,hp:100})}));
-    const charge=async who=>{await place();await page.keyboard.down(who?'o':'y');await wait(1000);await page.keyboard.up(who?'o':'y');await wait(500)};
-    await t.clear();await place();await page.keyboard.down('y');await t.until(()=>log.length);
+    const place=()=>page.evaluate(()=>game.duel.f.forEach((f,i)=>{Object.assign(f,{x:i?220:-220,vx:0,stun:0,move:null,hp:100,weapon:'',drop:999})}));
+    const charge=async who=>{await place();await page.keyboard.down(who?'j':'f');await wait(1350);await page.keyboard.up(who?'j':'f');await wait(500)};
+    await t.clear();await place();await page.keyboard.down('f');await t.until(()=>log.length);
     const id=(await log())[0].id;assert.equal(id,roster[await page.evaluate(()=>game.duel.f[0].id)].name.toLowerCase()+'-attack');
-    await t.subtitle(id,'combat');await t.shot('combat-portrait');await page.keyboard.up('y');await wait(700);
+    await t.subtitle(id,'combat');await t.shot('combat-portrait');await page.keyboard.up('f');await wait(700);
     await charge(1);await charge(0);assert.equal((await log()).length,1,'Cooldown');
     await page.evaluate(()=>{for(let i=0;i<2;i++)game.duel.f[i].hp=100});
     // The match point: the replay's line, then the winner's, which carries into the result.

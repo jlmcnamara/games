@@ -1,0 +1,170 @@
+[
+  {
+    "id": "title-music",
+    "kind": "music",
+    "gain": 0.7943,
+    "loopStart": 0,
+    "loopEnd": 32.00575
+  },
+  {
+    "id": "level-music-1",
+    "kind": "music",
+    "gain": 0.5559,
+    "loopStart": 0,
+    "loopEnd": 45.0005
+  },
+  {
+    "id": "level-music-2",
+    "kind": "music",
+    "gain": 0.6095,
+    "loopStart": 0,
+    "loopEnd": 47.1384375
+  },
+  {
+    "id": "sfx-jump",
+    "kind": "sfx",
+    "gain": 0.7943
+  },
+  {
+    "id": "sfx-star",
+    "kind": "sfx",
+    "gain": 0.4169
+  },
+  {
+    "id": "sfx-roll",
+    "kind": "sfx",
+    "gain": 0.7762
+  },
+  {
+    "id": "sfx-spring",
+    "kind": "sfx",
+    "gain": 0.3981
+  },
+  {
+    "id": "sfx-rail",
+    "kind": "sfx",
+    "gain": 3.02
+  },
+  {
+    "id": "sfx-bump",
+    "kind": "sfx",
+    "gain": 2.4831
+  },
+  {
+    "id": "sfx-checkpoint",
+    "kind": "sfx",
+    "gain": 1.8836
+  },
+  {
+    "id": "sfx-clear",
+    "kind": "sfx",
+    "gain": 0.7943
+  },
+  {
+    "id": "sfx-loop",
+    "kind": "sfx",
+    "gain": 0.389
+  },
+  {
+    "id": "voice-go-1",
+    "kind": "voice",
+    "gain": 2.1135,
+    "text": "Let's roll!"
+  },
+  {
+    "id": "voice-go-2",
+    "kind": "voice",
+    "gain": 2.9854,
+    "text": "Here we go!"
+  },
+  {
+    "id": "voice-go-3",
+    "kind": "voice",
+    "gain": 3.1261,
+    "text": "Zoom zoom!"
+  },
+  {
+    "id": "voice-star-1",
+    "kind": "voice",
+    "gain": 1.7579,
+    "text": "Yay!"
+  },
+  {
+    "id": "voice-star-2",
+    "kind": "voice",
+    "gain": 1.7783,
+    "text": "Got it!"
+  },
+  {
+    "id": "voice-star-3",
+    "kind": "voice",
+    "gain": 1.6406,
+    "text": "Shiny!"
+  },
+  {
+    "id": "voice-loop-2",
+    "kind": "voice",
+    "gain": 1.7579,
+    "text": "Round and round!"
+  },
+  {
+    "id": "voice-bump-1",
+    "kind": "voice",
+    "gain": 1.5488,
+    "text": "Oops!"
+  },
+  {
+    "id": "voice-bump-2",
+    "kind": "voice",
+    "gain": 1.2162,
+    "text": "Whoa!"
+  },
+  {
+    "id": "voice-clear-2",
+    "kind": "voice",
+    "gain": 3.5481,
+    "text": "Stair champion!"
+  },
+  {
+    "id": "voice-title-1",
+    "kind": "voice",
+    "gain": 2.4266,
+    "text": "Stair Zoom!"
+  },
+  {
+    "id": "voice-rail-2",
+    "kind": "voice",
+    "gain": 1.7378,
+    "text": "Come on down!"
+  },
+  {
+    "id": "voice-rail-3",
+    "kind": "voice",
+    "gain": 3.1261,
+    "text": "Zoom!"
+  },
+  {
+    "id": "voice-loop-1",
+    "kind": "voice",
+    "gain": 1.1482,
+    "text": "Around we go!"
+  },
+  {
+    "id": "voice-clear-1",
+    "kind": "voice",
+    "gain": 3.0549,
+    "text": "Yes, we did it!"
+  },
+  {
+    "id": "voice-clear-4",
+    "kind": "voice",
+    "gain": 2.5119,
+    "text": "Amazing!"
+  },
+  {
+    "id": "voice-go-4",
+    "kind": "voice",
+    "gain": 3.3884,
+    "text": "Let's zoom!"
+  }
+]

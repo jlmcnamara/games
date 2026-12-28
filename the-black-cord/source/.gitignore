@@ -1,0 +1,11 @@
+# Test output
+shots/
+touch/
+verify/
+match/
+inputs/
+replays/
+voices/
+after/
+*.webm
+.mirror.json

@@ -19,7 +19,7 @@ const fonts=['Display','Interface','Japan'].map((family,i)=>{
   return '@font-face{font-family:'+family+';src:url(data:font/woff2;base64,'+data('fonts/'+file+'.woff2')+') format("woff2");font-display:swap}';
 }).join('\n');
 // The source uses named ES exports, no aliases or third-party runtime.
-const modules=['techniques','combat','ai','render','choreography','arsenal','replay','clips','doves','reelview','input','audio','voices','cinematics','ui','main'];
+const modules=['techniques','combat','ai','render','choreography','arsenal','replay','clips','doves','reelview','picker','input','audio','voices','cinematics','ui','main'];
 const code=modules.map(id=>'// '+id+'.js\n'+read(id+'.js').replace(/^import .*;$/gm,'').replace(/^export /gm,'')).join('\n');
 new Function(code);
 if(/<\/script/i.test(code))throw Error('Unsafe inline script');

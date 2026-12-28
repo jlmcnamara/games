@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Duel,WALL,pickup,stepIn} from './combat.js';
+import {Duel,WALL,choiceTime,pickup,stepIn} from './combat.js';
 import {Rival,levels} from './ai.js';
-import {techniques,grid,closeOrder,weapons,named} from './techniques.js';
+import {techniques,grid,closeOrder,choices,extras,weapons,named} from './techniques.js';
 import {Director,Reel,replayRules,replayFade} from './replay.js';
 import {clipFrame} from './clips.js';
 import {Barks,barkRules} from './voices.js';
@@ -223,6 +223,68 @@ test('difficulty: solo favours the player by default, Local Versus is even',()=>
   const v=new Duel(0,()=>{}).rules;for(const k of ['dealt','assist','first','every'])assert.equal(v[k][0],v[k][1],k);
   // The solo opponent on Easy never gets a weapon, and cannot take the player's.
   const d=new Duel(0,()=>{},levels[0].rules);for(let i=0;i<900;i++)d.step(dt,[{held:{},tap:{}},{held:{left:1},tap:{}}]);assert.equal(d.f[1].weapon,'');assert.equal(d.f[0].weapon,'beef');
+});
+// Every move of the first version, by choice. `began` is the first thing he does after the pick.
+const names=k=>extras[k]?.move||k;
+const began=(p,side=0)=>{const e=p.events.find(e=>e.who===side&&['technique','swing','dodge'].includes(e.name));return e&&(e.name==='dodge'?'dodge':e.move)};
+test('the Moves panel does exactly the move that was picked, from any distance, and leaves the weapon in his hand',()=>{
+  assert.deepEqual(Object.keys(choices),[...grid,'light','heavy','sweep','grab','dodge','special']);
+  for(const key of Object.keys(choices))for(const id of [0,1])for(const side of [0,1])for(const weapon of ['','beef','star'])for(const gap of [150,420,900]){
+    const p=armed('',gap,{player:id}),f=p.d.f[side],e=p.d.f[1-side],label=[key,id,side,weapon,gap].join(' ');
+    if(weapon)Object.assign(f,{weapon,uses:weapons[weapon].uses});
+    const pick={pick:key};p.run(1,side?{}:pick,side?pick:{});for(let i=0;i<360&&(f.choice||f.move||p.d.sequence);i++)p.run();
+    assert.equal(began(p,side),names(key),label);
+    if(key!=='dodge')assert(e.hp<100,label+' missed');
+    assert.equal(f.weapon,weapon,label);if(weapon)assert.equal(f.uses,weapons[weapon].uses,label);
+  }
+});
+test('a picked move waits for its moment, tries again, and any other press calls it off',()=>{
+  const wait=(o,frames)=>{const p=armed('',150);Object.assign(p.b,o);p.run(1,{pick:'wedgie'});p.run(frames);return p};
+  for(const [o,n] of [[{stun:.6,vx:0},100],[{y:120,vy:300},110]])assert.equal(began(wait(o,n)),'wedgie',JSON.stringify(o));
+  const again=armed('',150);again.a.lockout=.85;again.run(1,{pick:'noogie'});again.run(60);assert.equal(began(again),undefined);again.run(80);assert.equal(began(again),'noogie','after his last close move');
+  // A jab knocks him out of it. He gets up and does it anyway.
+  const hit=armed('',235);hit.run(1,{pick:'hair'},{light:1});for(let i=0;i<300&&!hit.d.sequence;i++)hit.run();assert(hit.a.hp<100);assert.equal(began(hit),'hair');
+  // Four of the nine cannot pass a guard. He waits for it to drop, and at the very end does it all the same.
+  const g=armed('',150);g.run(20,{},{block:1});g.run(1,{pick:'belly'},{block:1});g.run(120,{},{block:1});assert.equal(began(g),undefined);g.run(30);assert.equal(began(g),'belly');
+  const held=armed('',150);held.run(20,{},{block:1});held.run(1,{pick:'dead'},{block:1});held.run(Math.ceil(choiceTime/dt),{},{block:1});assert(held.events.some(e=>e.name==='block'&&e.move==='dead'));
+  for(const press of ['strike','close','block','jump','dodge','left']){const c=armed('',900);c.run(1,{pick:'wet'});c.run(10);assert(c.a.choice);c.run(1,{[press]:1});assert.equal(c.a.choice,null,press);c.run(200);assert.notEqual(began(c),'wet',press)}
+  const far=armed('',900);far.run(1,{pick:'special'});far.run(100);const change=armed('',150);change.run(1,{pick:'special'});change.run(30);assert(change.a.charge);change.run(2,{block:1});assert.equal(change.a.charge,0);
+  const up=armed('star',200);up.run(1,{jump:1});up.run(20);up.run(1,{pick:'heavy'});up.run(20);assert.equal(began(up),'air','in the air a kick is the flying kick');assert.equal(up.a.uses,6);
+  const next=armed('beef',250);next.run(1,{strike:1});next.run(4);next.run(1,{pick:'burn'});for(let i=0;i<400&&!next.d.sequence;i++)next.run();assert.equal(next.d.sequence?.m.name,'burn','picked in the middle of a clobber');assert.equal(next.a.uses,1);
+  // Made before the bell or during the other man's move, a choice is kept.
+  const early=play();early.d.phase='ready';early.d.elapsed=1.2;early.run(1,{pick:'horse'});early.run(120);assert.equal(began(early),'horse');
+});
+test('crouch, low punch, sweep, both dodges, throw, held charge and flying kick work with every weapon in hand',()=>{
+  for(const weapon of ['','beef','star']){
+    const go=(gap=170)=>armed(weapon,gap),uses=weapon?weapons[weapon].uses:0;
+    const low=go();low.run(5,{down:1});assert(low.a.duck);low.run(1,{down:1,strike:1});low.run(30,{down:1});assert.equal(began(low),'low');assert(low.b.hp<100);assert.equal(low.a.uses,uses);
+    const same=go();same.run(1,{down:1,strike:1});same.run(30,{down:1});assert.equal(began(same),'low','both at once');
+    const sweep=go();sweep.run(5,{down:1});sweep.run(1,{down:1,close:1});sweep.run(40,{down:1});assert.equal(began(sweep),'sweep');assert(sweep.b.hp<100);assert.equal(sweep.a.uses,uses);
+    const under=go(200);under.run(20,{down:1},{});under.run(40,{down:1},{light:1});assert.equal(under.a.hp,100,'a jab passes over him');
+    for(const [side,sign] of [['left',-1],['right',1]]){const d=go(400);d.run(10,{block:1});d.run(1,{block:1,[side]:1});d.run(3,{block:1});assert.equal(began(d),'dodge');assert.equal(Math.sign(d.a.vx),sign)}
+    const walk=go(500);walk.run(10,{right:1});walk.run(30,{right:1,block:1});assert.equal(began(walk),undefined,'raising a guard on the move is no dodge');
+    const grab=go();grab.run(1,{grab:1});grab.run(30);assert.equal(began(grab),'grab');assert(grab.b.toss>0||grab.b.hp<100);
+    const charge=go(230);charge.run(99,{special:1});assert(charge.a.ready);charge.run(30);assert.equal(began(charge),'skill');assert(charge.b.hp<80);assert.equal(charge.a.uses,uses);
+    const air=go(200);air.run(1,{jump:1});air.run(22);air.run(1,{[weapon==='star'?'close':'strike']:1});air.run(20);assert.equal(began(air),'air');assert.equal(air.a.uses,uses);
+  }
+  // A weapon that arrives does not break a charge he asked for.
+  const p=armed('',400);p.d.items=[{kind:'beef',side:0,x:p.a.x,y:0,vx:0,dir:1,t:.3}];p.run(80,{special:1});assert.equal(p.a.weapon,'beef');assert(p.a.charge>.5);
+});
+test('against the computer a picked move usually lands',()=>{
+  const random=Math.random;let seed=77;Math.random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/2**32);
+  try{for(const key of Object.keys(choices)){
+    let landed=0;const tries=60;
+    for(let i=0;i<tries;i++){
+      let ok=false,on=false;const want=names(key);
+      const d=new Duel(i%2,(name,f,m)=>{if(on&&(name==='technique'&&!f.side||['hit','throw'].includes(name)&&f.side)&&m.name===want||on&&name==='dodge'&&!f.side&&want==='dodge')ok=true},levels[1].rules),ai=new Rival(1);
+      for(let s=0;s<170+i*9;s++)d.step(dt,[{held:{},tap:{}},ai.think(d,dt)]);
+      while(d.sequence)d.step(dt,[{held:{},tap:{}},{held:{},tap:{}}]);
+      d.phase='fight';d.f[0].hp=d.f[1].hp=100;d.f[0].weapon=['','beef','star'][i%3];d.f[0].uses=2;on=true;
+      for(let s=0;s<480&&!ok&&d.phase==='fight';s++)d.step(dt,[{held:{},tap:s?{}:{pick:key}},ai.think(d,dt)]);
+      landed+=ok;
+    }
+    assert(landed/tries>=(key==='special'?.55:.85),key+' '+landed+'/'+tries);
+  }}finally{Math.random=random}
 });
 test('casual play: Normal is won more often than not and still lost sometimes, and the levels stay in order',async()=>{
   const {run}=await import('./casual.mjs');const rows=await run('.',true,120),won=k=>rows[k]['matches won %'];

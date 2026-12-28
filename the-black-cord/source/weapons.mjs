@@ -68,10 +68,10 @@ jobs.push(async t=>{ // Settings saved by an older version: only the two sound s
   const rules=await page.evaluate(()=>game.duel.rules);
   assert(rules.dealt[0]>1&&rules.dealt[1]<1&&rules.first[0]<rules.first[1]&&rules.assist[0]);
   await page.evaluate(()=>{game.ai.think=()=>({held:{},tap:{}})});await skim(100);
-  // Both halves of the keyboard move the one man, and the old menu key does nothing.
+  // Both halves of the keyboard move the one man, and Moves stops the fight without doing anything by itself.
   for(const [k,move] of [['Space','jab'],['j','jab'],['f','jab']]){await skim(50);await page.evaluate(()=>{const [a,b]=game.duel.f;a.weapon='';a.x=-300;b.x=300});await key(k);assert.equal((await state(page)).f[0].move,move,k)}
-  await skim(50);await key('e');assert.equal((await state(page)).f[0].move,'');
-  assert.equal(await page.locator('.moves').count(),0);
+  for(const k of ['e','p']){await skim(50);await key(k);assert(await page.locator('#picker0').isVisible(),k);assert.equal((await state(page)).f[0].move,'');await key('Escape');assert(!await page.locator('#picker0').isVisible())}
+  assert.equal(await page.evaluate(()=>game.screen),'play');
   // Holding Strike charges it, and it lets go by itself. Hammering Strike never skips a replay.
   await page.evaluate(()=>{const d=game.duel;d.items=[];d.f[0].drop=99;d.f[0].weapon=''});
   await place(page,250);await t.down('f');await until(t,s=>s.f[0].charge>.3,80,1);await until(t,s=>s.f[0].move==='skill',120,1);await t.up('f');await skim(70);

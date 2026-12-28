@@ -375,7 +375,9 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .clock{font-size:1.91em}
   .pause{top:7.8vh;right:50%;transform:translateX(50%)!important}
   .touch #pads{height:min(30vh,49vw);padding:0 3vw max(2.5vh,env(safe-area-inset-bottom));flex-direction:column;gap:0}
-  .touch #pads.two{height:min(43vh,91vw)}
+  /* A short phone still needs room for three buttons on top of each other, twice. */
+  .touch #pads.two{height:max(min(43vh,91vw),min(52vh,332px))}
+  .touch #pads.two section{min-height:0}
   #pads.two section+section{border-top:1px solid #67503c}
   #caption{padding:5vh 6vw 3vh}
 }
@@ -401,12 +403,12 @@ th{letter-spacing:.08em;text-transform:uppercase}
 }
 .manual{width:min(90%,53em);font-size:min(2.65vh,1.75vw)}
 .columns{display:grid;grid-template-columns:1fr 1fr;gap:2.1em;align-items:center;width:100%}
-.guide h3{font:normal 1.48em Display,serif;margin:.36em 0 .58em;text-transform:uppercase}
+.guide h3{font:normal 1.48em Display,serif;margin:.3em 0 .36em;text-transform:uppercase}
 .guide>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .guide span{background:#23201ce0;border:1px solid #795e43;padding:.68em 0}
 .guide small{display:block;color:var(--gold);font-size:.84em}
 @media(max-aspect-ratio:94/100){
-  .manual{font-size:min(3.82vw,2.14vh)}
+  .manual{font-size:min(3.6vw,1.9vh)}
   .columns{grid-template-columns:1fr;gap:0}
   .guide h3{margin-top:0}
   .guide span{padding:.42em 0}
@@ -440,13 +442,14 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .reel #line{top:81.4vh;top:81.4dvh}
 }
 
-/* Touch pads: walk and jump on the left, three large buttons on the right. Strike is the biggest and
-   turns into the weapon while one is in hand. */
+/* Touch pads: walk, jump and crouch on the left, four large buttons on the right. Strike is the biggest and
+   turns into the weapon while one is in hand. Moves opens the pictures. */
 .touch #pads section{position:relative}
 .dpad,.actions{height:94%;display:grid;gap:6px}
-.dpad{width:min(36%,17rem);grid-template:"j j" 1fr "l r" 1.25fr/1fr 1fr}
-.dpad [data-move="jump"]{grid-area:j}.dpad [data-move="left"]{grid-area:l}.dpad [data-move="right"]{grid-area:r}
-.actions{width:min(54%,25rem);grid-template:"g s" 1fr "b s" 1fr/1fr 1.45fr}
+.dpad{width:min(36%,17rem);grid-template:"l j r" 1fr "l d r" 1fr/1fr 1fr 1fr}
+.dpad [data-move="jump"]{grid-area:j}.dpad [data-move="left"]{grid-area:l}.dpad [data-move="right"]{grid-area:r}.dpad [data-move="down"]{grid-area:d}
+.actions{width:min(58%,27rem);grid-template:"m g s" 1fr "m b s" 1fr/1fr 1fr 1.4fr}
+.actions [data-move="moves"]{grid-area:m}
 .actions [data-move="strike"]{grid-area:s}.actions [data-move="close"]{grid-area:g}.actions [data-move="block"]{grid-area:b}
 #pads button svg{width:1.7em;height:1.7em}
 #pads .actions button{flex-direction:column;gap:.1em;font-size:clamp(15px,min(5vh,2.5vw),25px)}
@@ -454,10 +457,12 @@ th{letter-spacing:.08em;text-transform:uppercase}
 #pads .actions [data-move="strike"]{background:#7d251b;color:#fff;border-color:#ff9f76}
 #pads .actions .armed{background:linear-gradient(#c98a34,#8d4a17);border-color:#ffe2a0;box-shadow:0 0 16px #ffb54a80}
 #pads .actions button.pressed{background:#d23a26;border-color:#ffe0c4}
-#pads img{width:min(74%,8rem);height:58%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0009)}
+#pads .actions [data-move="moves"]{background:#2c3a44;border-color:#8fb0c4}
+#pads .actions [data-move="moves"] svg{fill:currentColor;stroke:none;color:#ffd9a0}
+#pads .actions img{width:min(74%,8rem);height:58%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0009)}
 #pads span{pointer-events:none}
 @media(max-aspect-ratio:94/100){
-  .dpad{width:41%}.actions{width:56%}
+  .dpad{width:43%}.actions{width:54%;grid-template:"m s" 1fr "g s" 1fr "b s" 1fr/1fr 1.3fr}
   #pads .actions button,#pads.two .actions button{font-size:clamp(14px,4.3vw,25px)}
 }
 /* The weapon in hand, under the health bar. */
@@ -467,7 +472,7 @@ th{letter-spacing:.08em;text-transform:uppercase}
 .side1 .arm{flex-direction:row-reverse}
 .side1 .arm img{transform:scaleX(-1)}
 .arm+.call{margin-top:.25em}
-/* Three keys to remember, for keyboard and gamepad. */
+/* Four keys to remember, for keyboard and gamepad. */
 .hint{position:absolute;bottom:max(1.9vh,env(safe-area-inset-bottom));left:max(3vw,env(safe-area-inset-left));display:flex;gap:1.1em;font-size:clamp(13px,2.3vh,25px);letter-spacing:.07em;text-transform:uppercase;color:#eadbc1;text-shadow:0 1px 4px #000;pointer-events:none}
 .hint.side1{left:auto;right:max(3vw,env(safe-area-inset-right))}
 .hint span{display:flex;align-items:center;gap:.42em}
@@ -477,7 +482,7 @@ th{letter-spacing:.08em;text-transform:uppercase}
 .touch .hint,.reel[data-view="play"] .hint{display:none}
 .setting.tip{color:#efdbc6;letter-spacing:.06em;margin-top:.5em;text-transform:none;font-size:.86em}
 .guide span{display:flex;flex-direction:column;align-items:center;gap:.25em;padding:.7em .5em}
-.guide img{height:5.4em}
+.guide img{height:4.1em}
 .guide b{font-weight:400;color:var(--ivory);line-height:1.15}
 .guide small{line-height:1.2}
 @media(max-aspect-ratio:94/100){
@@ -486,7 +491,59 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .guide img{height:3.9em}
   .arm{font-size:.98em}
 }
-@media(max-height:570px) and (min-aspect-ratio:94/100){.guide img{height:4.2em}}
+@media(max-height:570px) and (min-aspect-ratio:94/100){.guide img{height:3.3em}}
+/* The Moves panel. Alone it fills the screen and the fight waits. With two players each has one on his own side:
+   in his half of the picture on a keyboard or gamepad, over his own buttons on a touch screen. */
+body:not(.touch) #pads{display:block;height:0;padding:0}
+body:not(.touch) #pads section>:not(.picker){display:none}
+/* Alone, the panel has the screen to itself, so nothing shows half cut off at its edges. */
+body:has(#pads:not(.two) .picker:not([hidden])) :is(.hud,.pause,.hint,.banner,.skill,#pads section>:not(.picker)){visibility:hidden}
+.picker{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:#05080bd9}
+.sheet{position:relative;display:grid;grid-template:"nine six" 1fr "keys keys" auto/3fr 2fr;gap:min(1.6vh,1.6vw);width:min(94vw,158vh);height:min(90vh,66vw)}
+.nine,.six{display:grid;gap:min(.9vh,.9vw);grid-template:repeat(3,1fr)/repeat(3,1fr);grid-area:nine;min-width:0;min-height:0}
+.six{grid-template-columns:repeat(2,1fr);grid-area:six}
+#pads .sheet button{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid #b9793f;border-radius:5px;background:#1a1311;padding:0;align-items:flex-end;white-space:normal;line-height:1;letter-spacing:.02em;font-size:clamp(12px,min(3.5vh,2.05vw),27px)}
+#pads .sheet button:active{transform:none}
+.manual>.choice{margin-top:.5em}
+#pads .six button{border-color:#6f8c9e;background:#11181d}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.sheet button span{position:relative;width:100%;padding:1.1em .15em .32em;background:linear-gradient(#0000,#050607e0 62%);pointer-events:none}
+#pads .sheet .picked{border-color:#ffe2a0;box-shadow:0 0 0 3px #ffc75a,0 0 22px #ff9c2f;z-index:1}
+#pads .sheet .picked span{background:linear-gradient(#0000,#a7281af5 58%);color:#fff}
+.sheet p{grid-area:keys;display:flex;justify-content:center;align-items:center;gap:.5em;font-size:clamp(13px,2.7vh,27px);letter-spacing:.07em;text-transform:uppercase;color:#eadbc1}
+.sheet kbd{font:normal 1em Interface,sans-serif;color:var(--gold);border:1px solid #cab393a0;border-radius:4px;padding:.1em .5em .14em;min-width:1.7em;text-align:center}
+.sheet kbd+kbd,.sheet p kbd:last-of-type{margin-left:1em}
+#pads .sheet .shut{display:none}
+.touch .sheet p{display:none}
+.touch #pads:not(.two) .sheet{grid-template:"nine six shut" 1fr/3fr 2fr min(12vh,54px);width:min(96vw,200vh);height:92vh}
+.touch #pads .sheet .shut{display:flex;align-items:center;grid-area:shut;background:#2a2f33;border-color:#ab9b8080;color:var(--gold)}
+.two .picker{inset:auto auto 7.4vh 1.4vw;width:47.4vw;height:38vh;background:#080b0eeb;border:1px solid #b9793f;border-radius:7px;padding:min(1vh,1vw)}
+.two .picker.side1{left:auto;right:1.4vw}
+.two .sheet{width:100%;height:100%;gap:min(.9vh,.9vw)}
+#pads.two .sheet button{font-size:clamp(10px,min(2.5vh,1.22vw),21px)}
+.two .sheet p{font-size:clamp(11px,2vh,20px)}
+.touch .two .picker{position:absolute;inset:auto 0 0;width:100%;height:max(100%,46vh);padding:5px}
+.touch .two .sheet{grid-template:"nine six shut" 1fr/3fr 2fr 34px;gap:5px}
+.touch .two .nine,.touch .two .six{gap:4px}
+@media(max-aspect-ratio:94/100){
+  .sheet{grid-template:"nine" 3fr "six" 2fr "keys" auto/1fr;width:min(94vw,58vh);height:min(88vh,150vw)}
+  .six{grid-template:repeat(2,1fr)/repeat(3,1fr)}
+  #pads .sheet button{font-size:clamp(12px,min(4.1vw,2.3vh),26px)}
+  .touch #pads:not(.two) .sheet{grid-template:"nine" 3fr "six" 2fr "shut" 48px/1fr;width:min(94vw,64vh);height:min(94vh,206vw)}
+  /* Ends above the heads of the two men, whose size follows the width of the screen. */
+  .two .picker{inset:15vh auto auto 1vw;height:max(32vh,min(40vh,60vh - 45vw));width:48vw}
+  body:not(.touch):has(.two .picker:not([hidden])) :is(.banner,.skill){top:80vh}
+  .two .sheet p{font-size:clamp(9px,2.6vw,18px);letter-spacing:.03em;white-space:nowrap;margin:0}
+  .two .picker.side1{right:1vw}
+  #pads.two .sheet button{font-size:clamp(9px,2.35vw,18px)}
+  .touch .two .picker{inset:0;height:100%}
+  .touch .two .sheet{grid-template:"nine six shut" 1fr/3fr 2fr 34px}
+  .touch .two .six{grid-template:repeat(3,1fr)/repeat(2,1fr)}
+  .touch #pads.two .sheet button{font-size:clamp(10px,2.75vw,20px)}
+  .hint{flex-wrap:wrap;max-width:47vw}
+  .hint.side1{justify-content:flex-end}
+  .hint:not(:has(~.hint)):not(.hint~.hint){max-width:none}
+}
 </style>
 </head>
 <body>
@@ -497,7 +554,8 @@ th{letter-spacing:.08em;text-transform:uppercase}
 <div id="soundNotice" hidden>TAP OR PRESS ANY BUTTON FOR SOUND</div>
 <script type="module">
 // techniques.js
-// The nine close moves. The Grab button picks one of them, see `closeOrder`. The AI picks freely.
+// The nine close moves. The Moves panel performs any of them by name, in this order, three to a row.
+// The Grab button picks one by itself, see `closeOrder`. The AI picks freely.
 // A successful technique owns both actors until release. A miss has normal recovery.
 const techniques={
   hair:   {label:'Hair pull',      effect:'Pull down',     start:.16, reach:186, damage:12,force:205,stun:.43, duration:.70, contact:.41,grab:true},
@@ -511,6 +569,16 @@ const techniques={
   belly:  {label:'Pink belly',     effect:'Push back',     start:.12, reach:215, damage:9, force:851,stun:.37, duration:.44, contact:.22}
 };
 const grid=Object.keys(techniques);
+// The other six moves in the panel. `move` is the name in combat.js.
+const extras={
+  light:  {label:'Punch', move:'jab'},
+  heavy:  {label:'Kick',  move:'kick'},
+  sweep:  {label:'Sweep', move:'sweep'},
+  grab:   {label:'Throw', move:'grab'},
+  dodge:  {label:'Dodge', move:'dodge'},
+  special:{label:'Charge',move:'skill'}
+};
+const choices={...techniques,...extras};
 // Grab works through this list, so every close move turns up without anyone choosing from a menu.
 const closeOrder=['wedgie','wet','noogie','belly','hair','dead','burn','horse','flick'];
 
@@ -557,6 +625,8 @@ const moves = {
 const versusRules={dealt:[1,1],assist:[true,true],first:[1.8,1.8],every:[4,4],steal:true};
 // How far Strike and Grab step in by themselves when the other man is just out of reach.
 const stepIn=130;
+// A move picked from the Moves panel is remembered this long. Until then he runs in, waits for an opening and tries again.
+const choiceTime=3;
 // Distance at which a weapon jumps into the hand. After `drift` seconds it slides to its man.
 const pickup={radius:92,ready:.42,drift:1};
 function soldier(id,side,drop){
@@ -564,7 +634,7 @@ function soldier(id,side,drop){
     hp:100,trail:100,guard:100,guarding:false,duck:false,parry:0,parryCD:0,
     dodge:0,evade:0,dodgeCD:0,charge:0,ready:false,stun:0,blockStun:0,
     move:null,buffer:null,chain:0,chainLife:0,combo:0,comboTime:0,
-    numb:0,limp:0,ruffle:0,weapon:'',uses:0,drop,held:0,auto:false,dazed:0,lockout:0,walk:0,foot:0,hurt:0,fallen:false,toss:0,grapple:0,wet:0,win:false};
+    numb:0,limp:0,ruffle:0,weapon:'',uses:0,drop,held:0,charger:'',choice:null,dazed:0,lockout:0,walk:0,foot:0,hurt:0,fallen:false,toss:0,grapple:0,wet:0,win:false};
 }
 class Duel {
   constructor(player,emit,rules={}){
@@ -580,6 +650,7 @@ class Duel {
   }
   step(dt,inputs){
     this.elapsed+=dt;
+    if(this.phase==='ready'||this.phase==='fight')for(const f of this.f)this.choose(f,inputs[f.side].tap);
     if(this.phase==='ready'){
       if(this.elapsed>1.38){this.phase='fight';this.elapsed=0;this.emit('fight')}
       return;
@@ -617,6 +688,8 @@ class Duel {
     this.f.forEach((f,i)=>{
       for(const key of ['light','heavy','jump','dodge','grab','special','weapon',...grid])
         if(inputs[i].tap[key])f.buffer={key,life:.17};
+      // A tap to the side behind a raised guard dodges that way.
+      if(f.guarding&&(inputs[i].tap.left||inputs[i].tap.right))f.buffer={key:'dodge',life:.17};
       // The two attack buttons are remembered for longer, so an early press still counts.
       for(const key of ['strike','close'])if(inputs[i].tap[key])f.buffer={key,life:.36};
       f.held=inputs[i].held.strike?f.held+dt:0;
@@ -652,6 +725,11 @@ class Duel {
     }else for(const [f,m] of hits)this.strike(f,this.f[1-f.side],m);
     if(!this.sequence){this.fly(dt);this.checkFinish()}
   }
+  // A move picked from the panel replaces the last one. Any other press, or a step back, calls it off.
+  choose(f,tap){
+    if(tap.pick)f.choice={key:tap.pick,life:choiceTime};
+    else if(f.choice&&(['strike','close','block','jump','dodge','grab','special'].some(k=>tap[k])||tap[f.dir>0?'left':'right']))f.choice=null;
+  }
   // One weapon at a time for each man. It comes up beside him, and slides to him if he does not fetch it.
   supply(dt){
     for(const f of this.f){
@@ -670,7 +748,7 @@ class Duel {
       if(item.t<pickup.ready)continue;
       const man=[owner,this.f[1-item.side]].find((f,i)=>Math.abs(f.x-item.x)<pickup.radius&&(!i||this.rules.steal&&item.t>pickup.drift));
       if(!man)continue;
-      item.taken=true;man.weapon=item.kind;man.uses=weapons[item.kind].uses;man.charge=0;man.ready=false;
+      item.taken=true;man.weapon=item.kind;man.uses=weapons[item.kind].uses;if(man.charger==='strike'){man.charge=0;man.ready=false}
       this.emit('armed',man,{name:item.kind});
     }
     this.items=this.items.filter(i=>!i.taken);
@@ -737,10 +815,11 @@ class Duel {
     if(!f.comboTime)f.combo=0;
     if(!f.chainLife)f.chain=0;
     if(f.buffer&&(f.buffer.life-=dt)<0)f.buffer=null;
+    if(f.choice&&!f.charge&&(f.choice.life-=dt)<0)f.choice=null;
     if(f.stun||f.dodge)return;
     if(f.blockStun){f.vx*=Math.exp(-6*dt);return}
     if(!f.guarding)f.guard=Math.min(100,f.guard+dt*18);
-    let key=this.plan(f,f.buffer?.key);
+    let key=this.plan(f,f.buffer?.key,held);
     if(key==='light'&&f.numb||techniques[key]&&f.lockout){
       this.emit(key==='light'?'numb':'wait',f);f.buffer=null;key=null;
     }
@@ -763,28 +842,33 @@ class Duel {
     const grounded=f.y===0;
     const h=Number(!!held.right)-Number(!!held.left);
     f.duck=!!(grounded&&held.down);
+    // Another press calls a picked charge off.
+    if(f.charge&&f.charger==='pick'&&!f.choice){f.charge=0;f.ready=false}
     if(f.charge){
-      f.vx*=Math.exp(-14*dt);
+      // Picked from the panel, he keeps after the other man while it builds, and lets go when it can land.
+      const picked=f.charger==='pick',e=this.f[1-f.side],gap=Math.abs(e.x-f.x);
+      f.vx+=((picked&&gap>245?f.dir*f.style.speed*1.15:0)-f.vx)*(1-Math.exp(-14*dt));
       f.charge+=dt;
       if(!f.ready&&f.charge>=f.style.charge){f.ready=true;this.emit('charged',f)}
       // Strike lets go by itself once it is charged and the other man is near enough.
-      const near=f.auto&&f.ready&&f.charge>f.style.charge+.1&&Math.abs(this.f[1-f.side].x-f.x)<340;
-      if((f.auto?held.strike:held.special)&&f.charge<1.5&&!near)return;
-      this.attack(f,f.ready?'skill':'jab');
-      f.charge=0;f.ready=f.auto=false;return;
+      const near=f.charger!=='special'&&f.ready&&f.charge>f.style.charge+(picked?0:.1)&&gap<(picked?315:340)&&
+        !(picked&&(e.guarding||e.y||e.toss||e.evade));
+      if((picked||held[f.charger])&&f.charge<(picked?2.4:1.5)&&!near)return;
+      this.attack(f,f.ready?'skill':'jab');if(picked)f.move.choice=f.choice;
+      f.charge=0;f.ready=false;return;
     }
+    if(f.choice&&!f.buffer&&this.follow(f,dt))return;
     if(grounded&&techniques[key]){
       f.duck=false;this.attack(f,key);return;
     }
     if(key==='dodge'&&grounded&&!f.dodgeCD){
-      f.vx=(h||-f.dir)*545;f.evade=.21;f.dodge=.294;f.dodgeCD=.67;
-      f.buffer=null;f.guarding=false;this.emit('dodge',f);return;
+      this.dodge(f,h);return;
     }
     if(key==='jump'&&grounded){
       f.vy=674;f.vx=h*(f.limp?133:276);f.buffer=null;f.duck=f.guarding=false;this.emit('leap',f);return;
     }
     if(grounded&&key==='special'){
-      f.buffer=null;f.guarding=f.duck=false;f.charge=dt;this.emit('focus',f);return;
+      this.focus(f,'special',dt);return;
     }
     if(key==='weapon'){
       if(f.weapon&&(grounded||f.weapon==='star'))this.attack(f,f.weapon);
@@ -793,7 +877,7 @@ class Duel {
     // Keep Strike down with empty hands to charge, or with karaage to go on throwing.
     if(held.strike&&!f.buffer&&grounded&&f.held>.26){
       if(f.weapon==='star'){this.attack(f,'star');return}
-      if(!f.weapon){f.guarding=f.duck=false;f.charge=dt;f.auto=true;this.emit('focus',f);return}
+      if(!f.weapon){this.focus(f,'strike',dt);return}
     }
     if(key==='light'||key==='heavy'||(grounded&&key==='grab')){
       this.attack(f,key==='grab'?'grab':!grounded?'air':key==='light'?
@@ -808,15 +892,56 @@ class Duel {
     const friction=grounded?(slope?26:h?15:7):3.2;
     f.vx+=(speed*h-f.vx)*(1-Math.exp(-dt*friction));
   }
+  dodge(f,h=0){
+    f.vx=(h||-f.dir)*545;f.evade=.21;f.dodge=.294;f.dodgeCD=.67;
+    f.buffer=null;f.guarding=false;this.emit('dodge',f);
+  }
+  // `charger` is what keeps the charge going: a held button, or a pick from the panel.
+  focus(f,charger,dt){
+    f.buffer=null;f.guarding=f.duck=f.ready=false;f.charge=dt;f.charger=charger;this.emit('focus',f);
+  }
+  // Carries out the picked move, never another one. He runs in and waits for an opening. If the blow is stopped or
+  // misses, he tries again until it has landed or `choiceTime` is up. True while this decides what he does.
+  follow(f,dt){
+    const {key,life}=f.choice,e=this.f[1-f.side],kind=techniques[key],name=kind?key:extras[key].move,gap=Math.abs(e.x-f.x);
+    const run=()=>{f.guarding=f.duck=false;f.vx+=(f.dir*f.style.speed*(f.limp?1.2:2.1)-f.vx)*(1-Math.exp(-dt*15));return true};
+    if(f.y){
+      if(name!=='jab'&&name!=='kick')return false;
+      f.choice=null;this.attack(f,'air');return true;
+    }
+    if(name==='dodge'){
+      if(f.dodgeCD)return false;
+      f.choice=null;this.dodge(f);return true;
+    }
+    if(name==='jab'&&f.numb){f.choice=null;this.emit('numb',f);return false}
+    if(name==='skill'){
+      if(gap>330)return run();
+      this.focus(f,'pick',dt);return true;
+    }
+    const seize=kind||name==='grab',reach=kind?kind.reach:moves[name][3];
+    if(gap>reach+stepIn*.75)return run();
+    // The last moment is always used, so the move he was asked for is seen even if a guard stops it.
+    const covered=e.guarding&&!kind?.grab&&name!=='grab'||e.duck&&(name==='flick'||name==='jab');
+    if(f.lockout&&kind||e.toss||e.evade||seize&&(e.y||e.stun>.03)||name==='sweep'&&e.y||covered&&life>.35){
+      f.guarding=f.duck=false;f.vx*=Math.exp(-14*dt);return true;
+    }
+    f.duck=name==='sweep';this.attack(f,name);f.move.choice=f.choice;return true;
+  }
+  // The pick this blow came from is done. One made in the meantime stays.
+  settle(f,m){if(m.choice&&m.choice===f.choice)f.choice=null}
   // Turns the two attack buttons into a move that suits the moment. Every other key passes through.
   // `undefined` leaves the press waiting for a better one.
-  plan(f,key){
+  plan(f,key,held){
+    // Crouching, the same two buttons are the low punch and the sweep, also with a weapon in hand.
+    if(held.down&&!f.y&&(key==='strike'||key==='close'))return key==='close'||f.numb?'heavy':'light';
     if(key==='strike'){
       if(f.weapon&&(!f.y||f.weapon==='star'))return 'weapon';
       return !f.y&&(f.chain>1||f.numb)?'heavy':f.numb?undefined:'light';
     }
     if(key!=='close')return key;
     const e=this.f[1-f.side],gap=Math.abs(e.x-f.x);
+    // Strike throws karaage in the air as well, so Grab keeps the flying kick.
+    if(f.y&&f.weapon==='star')return 'light';
     if(f.y||e.stun>.1||e.toss||e.y)return undefined;
     if(f.lockout)return e.guarding&&gap<=moves.grab[3]?'grab':f.numb?'heavy':'light';
     if(e.move&&!e.move.swung&&!e.guarding&&gap<techniques.flick.reach)return 'flick';
@@ -824,12 +949,12 @@ class Duel {
     for(let i=0;i<closeOrder.length;i++)if(fits(closeOrder[(from+i)%closeOrder.length]))return closeOrder[(from+i)%closeOrder.length];
   }
   attack(f,name){
-    const kind=techniques[name],arm=weapons[name],asked=f.buffer?.key;
+    const kind=techniques[name],arm=weapons[name],asked=f.buffer?.key||f.choice&&'pick';
     const [start,active,recovery,reach,damage,force,stun]=kind?
       [kind.start,.062,.30,kind.reach,kind.damage,kind.force,kind.stun]:arm?
       [arm.start,arm.active,arm.recovery,arm.reach,arm.damage,arm.force,arm.stun]:moves[name],s=f.style.tempo;
     let first=start*s,lunge=0;
-    if((asked==='strike'||asked==='close')&&!f.y&&name!=='star'){
+    if(['strike','close','pick'].includes(asked)&&!f.y&&name!=='star'&&name!=='skill'){
       const short=Math.min(stepIn,Math.abs(this.f[1-f.side].x-f.x)-reach+26);
       if(short>0){first=Math.max(first,short/780);lunge=short/first}
       if(kind&&asked==='close')this.closeAt[f.side]=(closeOrder.indexOf(name)+1)%closeOrder.length;
@@ -873,13 +998,13 @@ class Duel {
       e.guard=45;this.emit('break',e,m);
     }
     if(kind&&!releasing){
-      this.sequence={f,e,m,t:0,contact:false};
+      this.sequence={f,e,m,t:0,contact:false};this.settle(f,m);
       e.dir=-f.dir;f.vx=e.vx=0;e.move=e.buffer=null;
       e.blockStun=e.dodge=e.charge=e.parry=0;
       e.duck=e.guarding=e.ready=false;
       this.emit('technique',f,m);return;
     }
-    m.hit=true;
+    m.hit=true;if(!releasing)this.settle(f,m);
     if(kind){
       if(m.name==='wet')e.dazed=.69;
       if(m.name==='dead')e.numb=3.2;
@@ -2442,32 +2567,121 @@ function prepareReels(render,store){
   render.store=store;render.doves=new Doves();render.drops=dropArt();render.far=farArena(render.art.bg);
 }
 
+// picker.js
+
+
+
+
+// The Moves panel: one picture for each move, nine close moves and six others. Input opens, aims and closes it.
+const tile=(i,k)=>'<button data-player="'+i+'" data-pick="'+k+'" aria-label="'+choices[k].label+'"><span>'+choices[k].label+'</span></button>';
+const pickerPanel=i=>'<div hidden class="picker side'+i+'" id="picker'+i+'" data-player="'+i+'" data-pick=""><div class="sheet">'+
+  '<div class="nine">'+grid.map(k=>tile(i,k)).join('')+'</div><div class="six">'+Object.keys(extras).map(k=>tile(i,k)).join('')+'</div>'+
+  '<p><kbd></kbd> Do it<kbd></kbd> Close</p><button class="shut" data-player="'+i+'" data-pick="" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div></div>';
+
+// What each picture shows, in stage units from the midpoint of the two men: centre, then width.
+const crops={hair:[26,-240,262],noogie:[44,-246,256],flick:[56,-262,236],burn:[4,-226,262],wedgie:[26,-206,372],wet:[70,-256,256],
+  dead:[84,-222,290],horse:[44,-150,320],belly:[46,-200,280],
+  light:[40,-226,320],heavy:[28,-190,372],sweep:[34,-104,392],grab:[36,-205,490],dodge:[-10,-156,340],special:[0,-196,330]};
+Object.assign(Renderer.prototype,{
+  // Painted from the game's own art, once for each man, and kept.
+  picture(id,key){
+    const store=this.pictures??={},name=id+key;
+    if(store[name])return store[name];
+    const w=300,h=236,s=layer(w,h),own=[this.c,this.time],[x,y,wide]=crops[key],kind=techniques[key],k=w/wide;
+    s.imageSmoothingQuality='high';
+    const back=s.createRadialGradient(w/2,h*.46,10,w/2,h*.46,w*.62);
+    back.addColorStop(0,kind?'#6a3a26':'#3c5363');back.addColorStop(1,'#0c0f12');s.fillStyle=back;s.fillRect(0,0,w,h);
+    if(kind){s.globalAlpha=.94;s.drawImage(this.sun,w/2-104,h*.47-104,208,208);s.globalAlpha=1}
+    else{s.fillStyle='#8fb0c455';s.beginPath();s.arc(w/2,h*.47,88,0,TAU);s.fill()}
+    s.translate(w/2,h/2);s.scale(k,k);s.translate(-x,-y);
+    this.c=s;this.time=.4;
+    if(kind)this.pair({m:{name:key},f:{id,side:0,x:-96,dir:1},e:{id:1-id,side:1,x:96},t:kind.contact+.012,replay:true});
+    else{
+      const men=new Duel(id,()=>{}).f,blow=name=>({name,t:.12,start:.1,active:.1,end:.5,swung:true});
+      const [f,e]=[{...men[0],x:-86},{...men[1],x:104,stun:.3,hurt:.1}];
+      if(key==='light'){f.move=blow('jab');f.x=-92}
+      if(key==='heavy'){f.move=blow('kick');f.x=-104}
+      if(key==='sweep'){f.move=blow('sweep');f.duck=true;f.x=-104;Object.assign(e,{y:30,toss:.36,x:96})}
+      if(key==='grab')Object.assign(f,{grapple:.2,x:-112}),Object.assign(e,{y:158,toss:.24,x:-10});
+      if(key==='dodge')Object.assign(f,{dodge:.2,vx:-520,x:-34});
+      if(key==='special')Object.assign(f,{charge:1,ready:true,x:0});
+      if(key!=='dodge'&&key!=='special')this.drawMan(e);
+      this.drawMan(f);
+    }
+    [this.c,this.time]=own;
+    return store[name]=s.canvas;
+  }
+});
+class Panels {
+  constructor(game,caps){this.game=game;this.caps=caps;this.last=['wedgie','wedgie']}
+  root(i){return document.getElementById('picker'+i)}
+  // Only while there is somebody to do it to.
+  ready(){return ['ready','fight'].includes(this.game.duel?.phase)}
+  // One picture a frame while the fighters are chosen and introduced, so the duel opens without a stop.
+  warm(){
+    const {render}=this.game,done=render.pictures||{};
+    for(const id of [0,1])for(const k in choices)if(!done[id+k]){render.picture(id,k);return}
+  }
+  // Pictures show the man who is choosing. Whatever is not painted yet is painted here.
+  fill(){
+    for(const f of this.game.duel.f)for(const b of this.root(f.side)?.querySelectorAll('.sheet button:not(.shut)')||[])
+      b.prepend(this.game.render.picture(f.id,b.dataset.pick));
+  }
+  open(i){
+    const el=this.root(i),device=this.game.input.used[i];
+    el.hidden=false;
+    el.querySelectorAll('kbd').forEach((k,n)=>k.textContent=this.caps[device][i][n]);
+    this.mark(i,this.last[i]);this.game.sound.fx('nav');
+    return this.last[i];
+  }
+  mark(i,key){for(const b of this.root(i).querySelectorAll('.sheet button'))b.classList.toggle('picked',b.dataset.pick===key)}
+  // The nearest picture on that side, or round to the far end of the row or column.
+  aim(i,key,dx,dy){
+    const all=[...this.root(i).querySelectorAll('.sheet button:not(.shut)')].map(b=>{const r=b.getBoundingClientRect();return {key:b.dataset.pick,x:r.x+r.width/2,y:r.y+r.height/2,w:r.width,h:r.height}});
+    const from=all.find(t=>t.key===key),ahead=t=>(t.x-from.x)*dx+(t.y-from.y)*dy;
+    const line=all.filter(t=>t!==from&&(dx?Math.abs(t.y-from.y)<from.h/2:Math.abs(t.x-from.x)<from.w/2));
+    const next=line.filter(t=>ahead(t)>1).sort((a,b)=>ahead(a)-ahead(b))[0]||line.sort((a,b)=>ahead(a)-ahead(b))[0]||from;
+    this.mark(i,next.key);this.game.sound.fx('nav');
+    return next.key;
+  }
+  close(i,key){
+    const el=this.root(i);if(el)el.hidden=true;
+    if(key){this.last[i]=key;this.game.sound.fx('choose')}
+  }
+}
+
 // input.js
-// Three buttons and a way to walk. Rows: action, Player 1, Player 2, gamepad.
+// Four buttons and a way to walk. Rows: action, Player 1, Player 2, gamepad.
 const keys=[
-  ['Move','A  D','←  →','Stick or D-pad'],['Jump','W','↑','Up'],
-  ['Strike','F or Space','J','A or X'],['Grab','G','K','B or Y'],['Guard','H','L','LB or RB']
+  ['Move','A  D','←  →','Stick or D-pad'],['Jump','W','↑','Up'],['Crouch','S','↓','Down'],
+  ['Strike','F or Space','J','A or X'],['Grab','G','K','B or Y'],['Guard','H','L','LB or LT'],['Moves','E','P','RB']
 ];
+// Shortcuts from the first version. All of it is in the Moves panel too.
+const shortcuts=[['Dodge','R','U','Guard + side'],['Throw','T','I','In Moves'],['Charge','Y','O','RT']];
 // Codes for each player. In Solo Duel both halves of the keyboard move the same man.
 const map={
-  KeyA:[0,'left'],KeyD:[0,'right'],KeyW:[0,'jump'],KeyF:[0,'strike'],Space:[0,'strike'],KeyG:[0,'close'],KeyH:[0,'block'],
-  ArrowLeft:[1,'left'],ArrowRight:[1,'right'],ArrowUp:[1,'jump'],KeyJ:[1,'strike'],KeyK:[1,'close'],KeyL:[1,'block']
+  KeyA:[0,'left'],KeyD:[0,'right'],KeyW:[0,'jump'],KeyS:[0,'down'],KeyF:[0,'strike'],Space:[0,'strike'],KeyG:[0,'close'],KeyH:[0,'block'],
+  KeyE:[0,'moves'],KeyR:[0,'dodge'],KeyT:[0,'grab'],KeyY:[0,'special'],
+  ArrowLeft:[1,'left'],ArrowRight:[1,'right'],ArrowUp:[1,'jump'],ArrowDown:[1,'down'],KeyJ:[1,'strike'],KeyK:[1,'close'],KeyL:[1,'block'],
+  KeyP:[1,'moves'],KeyU:[1,'dodge'],KeyI:[1,'grab'],KeyO:[1,'special']
 };
 const menuMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
   KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',Enter:'ok',NumpadEnter:'ok',
   Space:'ok',Escape:'back',Backspace:'back',Tab:'down'};
-// Every face button attacks and every shoulder guards, so no press is wasted.
-const padMap=['strike','close','strike','close','block','block','block','block',null,null,null,null,'jump',null,'left','right'];
+const padMap=['strike','close','strike','close','block','moves','block','special',null,null,null,null,'jump','down','left','right'];
 const padMenu=['ok','back',null,null,null,null,null,null,'back','pause',null,null,'up','down','left','right'];
 // What the on-screen reminder shows for each device.
-const caps={key:[['F','G','H'],['J','K','L']],pad:[['A','B','LB'],['A','B','LB']]};
+const caps={key:[['F','G','H','E'],['J','K','L','P']],pad:[['A','B','LB','RB'],['A','B','LB','RB']]};
+const steps={left:[-1,0],right:[1,0],jump:[0,-1],down:[0,1]};
 
 class Input {
   // `mode` returns 'fight', 'replay' or 'menu'. During a replay the fight controls only record
   // what is still held, so a guard carries on afterwards but no press can reach the fight.
   // Skip has buttons of its own (Enter, Start), so hammering Strike never cuts a replay short.
-  constructor(action,wake,mode){
-    this.action=action;this.wake=wake;this.mode=mode;this.device='key';this.used=['key','key'];this.solo=true;
+  // `panel` draws the Moves panels (picker.js) and says whether one may open. `picks` holds who has one open:
+  // the move it points at, the press that opened it, and whether he has aimed since.
+  constructor(action,wake,mode,panel){
+    this.action=action;this.wake=wake;this.mode=mode;this.panel=panel;this.picks=[null,null];this.device='key';this.used=['key','key'];this.solo=true;
     this.sources=new Map();this.taps=[{},{}];this.prev=new Map();this.slots=[];
     const onKey=(e,press)=>{
       if(press&&!e.repeat){wake();this.device='key'}
@@ -2477,6 +2691,7 @@ class Input {
       e.preventDefault();
       if(!press){this.release(code);return}
       if(e.repeat)return;
+      if(nav==='back'&&this.picks.some(Boolean)){this.shut(0);this.shut(1);return}
       const mode=this.mode();
       if(mode==='replay'&&nav==='ok'&&!map[code])action('skip');
       else if(mode==='menu'||nav==='back'){
@@ -2498,13 +2713,19 @@ class Input {
     const zone=document.getElementById('pads');
     const touch=(e,start)=>{
       const id='finger'+e.pointerId;
-      if(!start&&!zone.hasPointerCapture(e.pointerId))return;
-      const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-move]');
+      // The panel covers his own buttons. A finger that was already down keeps what it holds.
+      if(!start&&(!zone.hasPointerCapture(e.pointerId)||this.picks[this.sources.get(id)?.player]))return;
+      const at=document.elementFromPoint(e.clientX,e.clientY),tile=at?.closest('[data-pick]');
+      // A touch on a picture does that move. Anywhere else in the panel closes it.
+      if(tile&&start){e.preventDefault();this.shut(+tile.dataset.player,tile.dataset.pick);return}
+      const el=tile?null:at?.closest('[data-move]');
       if(!el){this.release(id);return}
       if(start)zone.setPointerCapture(e.pointerId);
       e.preventDefault();this.press(id,+el.dataset.player,el.dataset.move,el);
     };
     zone.onpointerdown=e=>touch(e,true);
+    // A tap would be followed by a click on whatever is there once the panel has closed, such as Pause.
+    zone.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
     zone.onpointermove=e=>touch(e,false);
     for(const type of ['pointerup','pointercancel','lostpointercapture'])
       zone.addEventListener(type,e=>this.release('finger'+e.pointerId));
@@ -2514,27 +2735,52 @@ class Input {
     const current=this.sources.get(id);
     if(current?.key===key&&current.player===player)return;
     this.release(id);
-    this.sources.set(id,{key,player,el});
+    const source={key,player,el},pick=this.picks[player];
+    this.sources.set(id,source);
     el?.classList.add('pressed');
-    if(this.mode()!=='replay')this.taps[player][key]=true;
+    if(this.mode()==='replay')return;
+    if(pick){
+      // While the panel is open the same buttons aim, choose and close, and none of it reaches the man.
+      if(steps[key]){source.old=true;pick.aimed=true;pick.key=this.panel.aim(player,pick.key,...steps[key]);return}
+      this.shut(player,key==='strike'?pick.key:'');
+      if(['strike','close','moves'].includes(key)){source.old=true;return}
+    }else if(key==='moves'){
+      if(this.panel.ready())this.picks[player]={key:this.panel.open(player),id,aimed:false};
+      return;
+    }
+    // The throw needs a man in reach, so its shortcut is carried out like a pick.
+    if(key==='grab')this.taps[player].pick=key;
+    else this.taps[player][key]=true;
+  }
+  // Closes a panel, and performs `key` if there is one.
+  shut(player,key=''){
+    if(!this.picks[player])return;
+    this.picks[player]=null;this.panel.close(player,key);
+    if(key)this.taps[player].pick=key;
   }
   release(id){
     const source=this.sources.get(id);
-    if(source){source.el?.classList.remove('pressed');this.sources.delete(id)}
+    if(!source)return;
+    source.el?.classList.remove('pressed');this.sources.delete(id);
+    // The first version's way still works: hold Moves, aim, let go.
+    const pick=this.picks[source.player];
+    if(pick?.id===id&&pick.aimed)this.shut(source.player,pick.key);
   }
   clear(){
+    this.shut(0);this.shut(1);
     for(const id of this.sources.keys())this.release(id);
     this.settle();
   }
   // Forget presses, and keep whatever is physically held. A Strike that was already down when the picture
   // changed has to be pressed again, so it never turns into a charged blow by accident.
   settle(){
-    this.taps=[{},{}];
+    this.shut(0);this.shut(1);this.taps=[{},{}];
     for(const source of this.sources.values())if(source.key==='strike')source.old=true;
   }
   read(i){
     const held={};
-    for(const source of this.sources.values())if(source.player===i&&!source.old)held[source.key]=true;
+    // Someone choosing a move stands still. A guard he was holding stays up.
+    for(const source of this.sources.values())if(source.player===i&&!source.old&&(!this.picks[i]||source.key==='block'))held[source.key]=true;
     const tap=this.taps[i];this.taps[i]={};
     return {held,tap};
   }
@@ -2979,6 +3225,7 @@ function introFrame(r,t){
 
 
 
+
 const paths={
   back:'M21 12H3m7-7-7 7 7 7',
   note:'M9 17V5l11-2v12M9 17a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0M20 15a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0M9 9l11-2',
@@ -2986,27 +3233,30 @@ const paths={
   pad:'M8 6h8q4 0 5 5l1 6q-1 5-6-1H8q-5 6-6 1l1-6q1-5 5-5M6 11h4m-2-2v4m7-1h.3M18 10h.3',
   pause:'M8 5h2v14H8zM15 5h2v14h-2z',
   right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',jump:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',
-  skip:'M5 5l10 7-10 7zM19 5v14'
+  skip:'M5 5l10 7-10 7zM19 5v14',
+  moves:'M3 3h5v5H3zM9.5 3h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zM9.5 9.5h5v5h-5zM16 9.5h5v5h-5zM3 16h5v5H3zM9.5 16h5v5h-5zM16 16h5v5h-5z'
 };
 const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
 const btn=(id,label,cls='choice')=>'<button data-id="'+id+'" class="'+cls+'">'+label+'</button>';
 const link='<a href="../" data-id="arcade">'+icon('back')+' Arcade</a>';
 const crest='<div class="crest"><i></i><svg viewBox="0 0 72 26" aria-hidden="true"><path d="M2 13h16l11-9 14 18 11-9h16M2 13h16l11 9L43 4l11 9h16M25 13 36 3l11 10-11 10Z"/></svg><i></i></div>';
-// The three things a man can do besides walking and jumping.
-const acts=[['strike','Strike'],['close','Grab'],['block','Guard']];
+// The four things a man can do besides walking and jumping. Moves opens the pictures, see picker.js.
+const acts=[['strike','Strike'],['close','Grab'],['block','Guard'],['moves','Moves']];
 function pad(i){
-  const part=(key,name)=>'<button aria-label="'+(name||key)+'" data-player="'+i+'" data-move="'+key+'">'+(name?'<img alt="" hidden><span>'+name+'</span>':icon(key))+'</button>';
-  return '<section><div class="dpad">'+part('jump')+part('left')+part('right')+'</div><small>P'+(i+1)+'</small><div class="actions">'+
-    acts.map(a=>part(...a)).join('')+'</div></section>';
+  const part=(key,name)=>'<button aria-label="'+(name||key)+'" data-player="'+i+'" data-move="'+key+'">'+(key==='moves'?icon(key)+'<span>'+name+'</span>':name?'<img alt="" hidden><span>'+name+'</span>':icon(key))+'</button>';
+  return '<section><div class="dpad">'+part('jump')+part('left')+part('right')+part('down')+'</div><small>P'+(i+1)+'</small><div class="actions">'+
+    acts.map(a=>part(...a)).join('')+'</div>'+pickerPanel(i)+'</section>';
 }
-// The same three on a keyboard or gamepad, as a quiet reminder in the corner.
+// The same four on a keyboard or gamepad, as a quiet reminder in the corner.
 const hint=i=>'<div class="hint side'+i+'">'+acts.map(([key,name],n)=>'<span data-act="'+key+'"><kbd>'+caps.key[i][n]+'</kbd><em>'+name+'</em></span>').join('')+'</div>';
 function manual(icons){
   const cell=(item,i)=>'<td'+(i===1||i===2?' class="key"':'')+'>'+item+'</td>';
   return '<div class="manual"><h2>Controls</h2><div class="columns"><div><table><thead><tr><th>Action</th><th>P1</th><th>P2</th><th>Pad</th></tr></thead><tbody>'+
-    [...keys,['Pause','Esc','Esc','Start'],['Skip replay','Enter','Enter','Start']].map(row=>'<tr>'+row.map(cell).join('')+'</tr>').join('')+
-    '</tbody></table><p>In Solo Duel both sets of keys are yours.<br>Tap Strike for a combo. Hold it for a charged blow.<br>Grab picks the close move. It beats Guard.</p></div>'+
-    '<div class="guide"><h3>Weapons</h3><p>They rise from the mud on their own.<br>Touch one and Strike uses it.</p><div>'+
+    [...keys,...shortcuts,['Pause','Esc','Esc','Start'],['Skip replay','Enter','Enter','Start']].map(row=>'<tr>'+row.map(cell).join('')+'</tr>').join('')+
+    '</tbody></table><p>In Solo Duel both sets of keys are yours.</p></div>'+
+    '<div class="guide"><h3>Moves</h3><p>Moves shows every move as a picture. Pick one and he does it, whatever he is holding.</p>'+
+    '<p>Grab picks a close move for you.<br>Tap Strike for a combo, hold it to charge.<br>Crouch and Strike is a low punch, Crouch and Grab a sweep.<br>Hold Guard and tap a side to dodge.</p>'+
+    '<h3>Weapons</h3><p>They rise from the mud on their own.<br>Touch one and Strike uses it.</p><div>'+
     weaponOrder.map(k=>'<span><img alt="" src="'+icons[k]+'"><b>'+weapons[k].title+'</b><small>'+weapons[k].tip+'</small></span>').join('')+'</div></div></div>'+btn('back','Back')+'</div>';
 }
 function meter(f,solo){
@@ -3061,7 +3311,7 @@ class UI {
         '<div class="style">'+roster[g.player].rank+' · '+roster[g.player].style+' · '+roster[g.player].skill+'</div>'+
         (g.solo?'<div class="setting">Difficulty</div>'+btn('level',this.setting(levels[g.level].name),'selector'):
           '<div class="setting">Player 2</div><div class="opponent">'+roster[1-g.player].full+'</div>')+
-        '<div class="setting tip">Weapons rise on their own. Touch one, then Strike.</div>'+btn('start','Start Duel')+btn('back','Back','plain')+'</div>';
+        '<div class="setting tip">Weapons rise on their own. Moves shows every special move.</div>'+btn('start','Start Duel')+btn('back','Back','plain')+'</div>';
       defaultId='start';
     }else if(screen==='intro'){
       html='<div id="caption"></div>'+btn('skip','Skip '+icon('skip'),'plain skip');
@@ -3096,6 +3346,7 @@ class UI {
       this.hints=[...this.root.querySelectorAll('.hint')];this.capsFor=[];
       this.clock=this.root.querySelector('.clock');this.banner=this.root.querySelector('.banner');this.skill=this.root.querySelector('.skill');
       this.skillUntil=0;this.root.querySelector('.pause').ariaLabel='Pause';
+      g.panels.fill();
       if(g.replay)this.reel(g.replay);
     }
   }
@@ -3209,7 +3460,7 @@ class UI {
       m.marks.forEach((mark,i)=>mark.classList.toggle('won',d.score[f.side]>i));
       this.hold(f,m);
       if(t>m.until){
-        const status=f.dazed?'Stunned':f.numb?'Light disabled':f.limp?'Slowed':'';
+        const status=f.choice?choices[f.choice.key].label:f.dazed?'Stunned':f.numb?'Light disabled':f.limp?'Slowed':'';
         write(m.call,status||(f.combo>=2?f.combo+' hits':''));
       }
     }
@@ -3244,6 +3495,7 @@ class UI {
 }
 
 // main.js
+
 
 
 
@@ -3313,8 +3565,8 @@ async function boot(resources){
     }
   };
   let last=performance.now(),bank=0;
-  const ui=new UI(game);
-  const input=game.input=new Input(key=>ui.command(key),()=>sound.wake(),()=>game.screen!=='play'?'menu':game.replay?'replay':'fight');
+  const ui=new UI(game),panels=game.panels=new Panels(game,caps);
+  const input=game.input=new Input(key=>ui.command(key),()=>sound.wake(),()=>game.screen!=='play'?'menu':game.replay?'replay':'fight',panels);
   ui.show('title');
   window.addEventListener('resize',()=>{
     render.resize();ui.fit();
@@ -3334,7 +3586,11 @@ async function boot(resources){
     const passed=Math.max(0,(now-last)/1000),dt=Math.min(.083,passed);last=now;
     input.poll(game.solo);
     const {screen,duel}=game,rolling=game.replay;
-    const frozen=screen==='pause'||screen==='help'||screen==='result';
+    if(screen==='setup'||screen==='intro')panels.warm();
+    if(!panels.ready())input.shut(0),input.shut(1);
+    // Alone, the fight waits while the player looks at the pictures. Two players never stop each other.
+    const choosing=screen==='play'&&game.solo&&!!input.picks[0];
+    const frozen=screen==='pause'||screen==='help'||screen==='result'||choosing;
     render.frame(frozen||rolling?0:dt);
     voices.update(Math.min(.25,passed));
     if(screen==='title'||screen==='setup'||screen==='help'&&ui.returnTo==='title'){
@@ -3354,7 +3610,7 @@ async function boot(resources){
         for(const cue of rolling.advance(Math.min(.25,passed)))sound.fx('reel-'+cue,false,rolling.name);
         if(rolling.done)game.endReplay();
       }else if(screen==='play'){
-        bank+=dt;
+        if(!choosing)bank+=dt;
         while(bank>=tick&&!game.replay){
           barks.now+=tick;
           duel.step(tick,[input.read(0),game.solo?game.ai.think(duel,tick):input.read(1)]);

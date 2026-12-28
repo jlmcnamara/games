@@ -119,7 +119,9 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .clock{font-size:1.91em}
   .pause{top:7.8vh;right:50%;transform:translateX(50%)!important}
   .touch #pads{height:min(30vh,49vw);padding:0 3vw max(2.5vh,env(safe-area-inset-bottom));flex-direction:column;gap:0}
-  .touch #pads.two{height:min(43vh,91vw)}
+  /* A short phone still needs room for three buttons on top of each other, twice. */
+  .touch #pads.two{height:max(min(43vh,91vw),min(52vh,332px))}
+  .touch #pads.two section{min-height:0}
   #pads.two section+section{border-top:1px solid #67503c}
   #caption{padding:5vh 6vw 3vh}
 }
@@ -145,12 +147,12 @@ th{letter-spacing:.08em;text-transform:uppercase}
 }
 .manual{width:min(90%,53em);font-size:min(2.65vh,1.75vw)}
 .columns{display:grid;grid-template-columns:1fr 1fr;gap:2.1em;align-items:center;width:100%}
-.guide h3{font:normal 1.48em Display,serif;margin:.36em 0 .58em;text-transform:uppercase}
+.guide h3{font:normal 1.48em Display,serif;margin:.3em 0 .36em;text-transform:uppercase}
 .guide>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .guide span{background:#23201ce0;border:1px solid #795e43;padding:.68em 0}
 .guide small{display:block;color:var(--gold);font-size:.84em}
 @media(max-aspect-ratio:94/100){
-  .manual{font-size:min(3.82vw,2.14vh)}
+  .manual{font-size:min(3.6vw,1.9vh)}
   .columns{grid-template-columns:1fr;gap:0}
   .guide h3{margin-top:0}
   .guide span{padding:.42em 0}
@@ -184,13 +186,14 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .reel #line{top:81.4vh;top:81.4dvh}
 }
 
-/* Touch pads: walk and jump on the left, three large buttons on the right. Strike is the biggest and
-   turns into the weapon while one is in hand. */
+/* Touch pads: walk, jump and crouch on the left, four large buttons on the right. Strike is the biggest and
+   turns into the weapon while one is in hand. Moves opens the pictures. */
 .touch #pads section{position:relative}
 .dpad,.actions{height:94%;display:grid;gap:6px}
-.dpad{width:min(36%,17rem);grid-template:"j j" 1fr "l r" 1.25fr/1fr 1fr}
-.dpad [data-move="jump"]{grid-area:j}.dpad [data-move="left"]{grid-area:l}.dpad [data-move="right"]{grid-area:r}
-.actions{width:min(54%,25rem);grid-template:"g s" 1fr "b s" 1fr/1fr 1.45fr}
+.dpad{width:min(36%,17rem);grid-template:"l j r" 1fr "l d r" 1fr/1fr 1fr 1fr}
+.dpad [data-move="jump"]{grid-area:j}.dpad [data-move="left"]{grid-area:l}.dpad [data-move="right"]{grid-area:r}.dpad [data-move="down"]{grid-area:d}
+.actions{width:min(58%,27rem);grid-template:"m g s" 1fr "m b s" 1fr/1fr 1fr 1.4fr}
+.actions [data-move="moves"]{grid-area:m}
 .actions [data-move="strike"]{grid-area:s}.actions [data-move="close"]{grid-area:g}.actions [data-move="block"]{grid-area:b}
 #pads button svg{width:1.7em;height:1.7em}
 #pads .actions button{flex-direction:column;gap:.1em;font-size:clamp(15px,min(5vh,2.5vw),25px)}
@@ -198,10 +201,12 @@ th{letter-spacing:.08em;text-transform:uppercase}
 #pads .actions [data-move="strike"]{background:#7d251b;color:#fff;border-color:#ff9f76}
 #pads .actions .armed{background:linear-gradient(#c98a34,#8d4a17);border-color:#ffe2a0;box-shadow:0 0 16px #ffb54a80}
 #pads .actions button.pressed{background:#d23a26;border-color:#ffe0c4}
-#pads img{width:min(74%,8rem);height:58%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0009)}
+#pads .actions [data-move="moves"]{background:#2c3a44;border-color:#8fb0c4}
+#pads .actions [data-move="moves"] svg{fill:currentColor;stroke:none;color:#ffd9a0}
+#pads .actions img{width:min(74%,8rem);height:58%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0009)}
 #pads span{pointer-events:none}
 @media(max-aspect-ratio:94/100){
-  .dpad{width:41%}.actions{width:56%}
+  .dpad{width:43%}.actions{width:54%;grid-template:"m s" 1fr "g s" 1fr "b s" 1fr/1fr 1.3fr}
   #pads .actions button,#pads.two .actions button{font-size:clamp(14px,4.3vw,25px)}
 }
 /* The weapon in hand, under the health bar. */
@@ -211,7 +216,7 @@ th{letter-spacing:.08em;text-transform:uppercase}
 .side1 .arm{flex-direction:row-reverse}
 .side1 .arm img{transform:scaleX(-1)}
 .arm+.call{margin-top:.25em}
-/* Three keys to remember, for keyboard and gamepad. */
+/* Four keys to remember, for keyboard and gamepad. */
 .hint{position:absolute;bottom:max(1.9vh,env(safe-area-inset-bottom));left:max(3vw,env(safe-area-inset-left));display:flex;gap:1.1em;font-size:clamp(13px,2.3vh,25px);letter-spacing:.07em;text-transform:uppercase;color:#eadbc1;text-shadow:0 1px 4px #000;pointer-events:none}
 .hint.side1{left:auto;right:max(3vw,env(safe-area-inset-right))}
 .hint span{display:flex;align-items:center;gap:.42em}
@@ -221,7 +226,7 @@ th{letter-spacing:.08em;text-transform:uppercase}
 .touch .hint,.reel[data-view="play"] .hint{display:none}
 .setting.tip{color:#efdbc6;letter-spacing:.06em;margin-top:.5em;text-transform:none;font-size:.86em}
 .guide span{display:flex;flex-direction:column;align-items:center;gap:.25em;padding:.7em .5em}
-.guide img{height:5.4em}
+.guide img{height:4.1em}
 .guide b{font-weight:400;color:var(--ivory);line-height:1.15}
 .guide small{line-height:1.2}
 @media(max-aspect-ratio:94/100){
@@ -230,4 +235,56 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .guide img{height:3.9em}
   .arm{font-size:.98em}
 }
-@media(max-height:570px) and (min-aspect-ratio:94/100){.guide img{height:4.2em}}
+@media(max-height:570px) and (min-aspect-ratio:94/100){.guide img{height:3.3em}}
+/* The Moves panel. Alone it fills the screen and the fight waits. With two players each has one on his own side:
+   in his half of the picture on a keyboard or gamepad, over his own buttons on a touch screen. */
+body:not(.touch) #pads{display:block;height:0;padding:0}
+body:not(.touch) #pads section>:not(.picker){display:none}
+/* Alone, the panel has the screen to itself, so nothing shows half cut off at its edges. */
+body:has(#pads:not(.two) .picker:not([hidden])) :is(.hud,.pause,.hint,.banner,.skill,#pads section>:not(.picker)){visibility:hidden}
+.picker{position:fixed;inset:0;z-index:3;display:grid;place-items:center;background:#05080bd9}
+.sheet{position:relative;display:grid;grid-template:"nine six" 1fr "keys keys" auto/3fr 2fr;gap:min(1.6vh,1.6vw);width:min(94vw,158vh);height:min(90vh,66vw)}
+.nine,.six{display:grid;gap:min(.9vh,.9vw);grid-template:repeat(3,1fr)/repeat(3,1fr);grid-area:nine;min-width:0;min-height:0}
+.six{grid-template-columns:repeat(2,1fr);grid-area:six}
+#pads .sheet button{position:relative;min-width:0;min-height:0;overflow:hidden;border:1px solid #b9793f;border-radius:5px;background:#1a1311;padding:0;align-items:flex-end;white-space:normal;line-height:1;letter-spacing:.02em;font-size:clamp(12px,min(3.5vh,2.05vw),27px)}
+#pads .sheet button:active{transform:none}
+.manual>.choice{margin-top:.5em}
+#pads .six button{border-color:#6f8c9e;background:#11181d}
+.sheet canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.sheet button span{position:relative;width:100%;padding:1.1em .15em .32em;background:linear-gradient(#0000,#050607e0 62%);pointer-events:none}
+#pads .sheet .picked{border-color:#ffe2a0;box-shadow:0 0 0 3px #ffc75a,0 0 22px #ff9c2f;z-index:1}
+#pads .sheet .picked span{background:linear-gradient(#0000,#a7281af5 58%);color:#fff}
+.sheet p{grid-area:keys;display:flex;justify-content:center;align-items:center;gap:.5em;font-size:clamp(13px,2.7vh,27px);letter-spacing:.07em;text-transform:uppercase;color:#eadbc1}
+.sheet kbd{font:normal 1em Interface,sans-serif;color:var(--gold);border:1px solid #cab393a0;border-radius:4px;padding:.1em .5em .14em;min-width:1.7em;text-align:center}
+.sheet kbd+kbd,.sheet p kbd:last-of-type{margin-left:1em}
+#pads .sheet .shut{display:none}
+.touch .sheet p{display:none}
+.touch #pads:not(.two) .sheet{grid-template:"nine six shut" 1fr/3fr 2fr min(12vh,54px);width:min(96vw,200vh);height:92vh}
+.touch #pads .sheet .shut{display:flex;align-items:center;grid-area:shut;background:#2a2f33;border-color:#ab9b8080;color:var(--gold)}
+.two .picker{inset:auto auto 7.4vh 1.4vw;width:47.4vw;height:38vh;background:#080b0eeb;border:1px solid #b9793f;border-radius:7px;padding:min(1vh,1vw)}
+.two .picker.side1{left:auto;right:1.4vw}
+.two .sheet{width:100%;height:100%;gap:min(.9vh,.9vw)}
+#pads.two .sheet button{font-size:clamp(10px,min(2.5vh,1.22vw),21px)}
+.two .sheet p{font-size:clamp(11px,2vh,20px)}
+.touch .two .picker{position:absolute;inset:auto 0 0;width:100%;height:max(100%,46vh);padding:5px}
+.touch .two .sheet{grid-template:"nine six shut" 1fr/3fr 2fr 34px;gap:5px}
+.touch .two .nine,.touch .two .six{gap:4px}
+@media(max-aspect-ratio:94/100){
+  .sheet{grid-template:"nine" 3fr "six" 2fr "keys" auto/1fr;width:min(94vw,58vh);height:min(88vh,150vw)}
+  .six{grid-template:repeat(2,1fr)/repeat(3,1fr)}
+  #pads .sheet button{font-size:clamp(12px,min(4.1vw,2.3vh),26px)}
+  .touch #pads:not(.two) .sheet{grid-template:"nine" 3fr "six" 2fr "shut" 48px/1fr;width:min(94vw,64vh);height:min(94vh,206vw)}
+  /* Ends above the heads of the two men, whose size follows the width of the screen. */
+  .two .picker{inset:15vh auto auto 1vw;height:max(32vh,min(40vh,60vh - 45vw));width:48vw}
+  body:not(.touch):has(.two .picker:not([hidden])) :is(.banner,.skill){top:80vh}
+  .two .sheet p{font-size:clamp(9px,2.6vw,18px);letter-spacing:.03em;white-space:nowrap;margin:0}
+  .two .picker.side1{right:1vw}
+  #pads.two .sheet button{font-size:clamp(9px,2.35vw,18px)}
+  .touch .two .picker{inset:0;height:100%}
+  .touch .two .sheet{grid-template:"nine six shut" 1fr/3fr 2fr 34px}
+  .touch .two .six{grid-template:repeat(3,1fr)/repeat(2,1fr)}
+  .touch #pads.two .sheet button{font-size:clamp(10px,2.75vw,20px)}
+  .hint{flex-wrap:wrap;max-width:47vw}
+  .hint.side1{justify-content:flex-end}
+  .hint:not(:has(~.hint)):not(.hint~.hint){max-width:none}
+}

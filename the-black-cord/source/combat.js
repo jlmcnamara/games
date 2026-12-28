@@ -1,4 +1,4 @@
-import {techniques,grid,closeOrder,weapons,weaponOrder} from './techniques.js';
+import {techniques,grid,closeOrder,extras,weapons,weaponOrder} from './techniques.js';
 // All distances use the same stage units as the art (a standing man is 300).
 export const WALL = 548;
 export const floorAt = x => Math.max(0, Math.abs(x)-355)*.19;
@@ -25,6 +25,8 @@ const moves = {
 export const versusRules={dealt:[1,1],assist:[true,true],first:[1.8,1.8],every:[4,4],steal:true};
 // How far Strike and Grab step in by themselves when the other man is just out of reach.
 export const stepIn=130;
+// A move picked from the Moves panel is remembered this long. Until then he runs in, waits for an opening and tries again.
+export const choiceTime=3;
 // Distance at which a weapon jumps into the hand. After `drift` seconds it slides to its man.
 export const pickup={radius:92,ready:.42,drift:1};
 function soldier(id,side,drop){
@@ -32,7 +34,7 @@ function soldier(id,side,drop){
     hp:100,trail:100,guard:100,guarding:false,duck:false,parry:0,parryCD:0,
     dodge:0,evade:0,dodgeCD:0,charge:0,ready:false,stun:0,blockStun:0,
     move:null,buffer:null,chain:0,chainLife:0,combo:0,comboTime:0,
-    numb:0,limp:0,ruffle:0,weapon:'',uses:0,drop,held:0,auto:false,dazed:0,lockout:0,walk:0,foot:0,hurt:0,fallen:false,toss:0,grapple:0,wet:0,win:false};
+    numb:0,limp:0,ruffle:0,weapon:'',uses:0,drop,held:0,charger:'',choice:null,dazed:0,lockout:0,walk:0,foot:0,hurt:0,fallen:false,toss:0,grapple:0,wet:0,win:false};
 }
 export class Duel {
   constructor(player,emit,rules={}){
@@ -48,6 +50,7 @@ export class Duel {
   }
   step(dt,inputs){
     this.elapsed+=dt;
+    if(this.phase==='ready'||this.phase==='fight')for(const f of this.f)this.choose(f,inputs[f.side].tap);
     if(this.phase==='ready'){
       if(this.elapsed>1.38){this.phase='fight';this.elapsed=0;this.emit('fight')}
       return;
@@ -85,6 +88,8 @@ export class Duel {
     this.f.forEach((f,i)=>{
       for(const key of ['light','heavy','jump','dodge','grab','special','weapon',...grid])
         if(inputs[i].tap[key])f.buffer={key,life:.17};
+      // A tap to the side behind a raised guard dodges that way.
+      if(f.guarding&&(inputs[i].tap.left||inputs[i].tap.right))f.buffer={key:'dodge',life:.17};
       // The two attack buttons are remembered for longer, so an early press still counts.
       for(const key of ['strike','close'])if(inputs[i].tap[key])f.buffer={key,life:.36};
       f.held=inputs[i].held.strike?f.held+dt:0;
@@ -120,6 +125,11 @@ export class Duel {
     }else for(const [f,m] of hits)this.strike(f,this.f[1-f.side],m);
     if(!this.sequence){this.fly(dt);this.checkFinish()}
   }
+  // A move picked from the panel replaces the last one. Any other press, or a step back, calls it off.
+  choose(f,tap){
+    if(tap.pick)f.choice={key:tap.pick,life:choiceTime};
+    else if(f.choice&&(['strike','close','block','jump','dodge','grab','special'].some(k=>tap[k])||tap[f.dir>0?'left':'right']))f.choice=null;
+  }
   // One weapon at a time for each man. It comes up beside him, and slides to him if he does not fetch it.
   supply(dt){
     for(const f of this.f){
@@ -138,7 +148,7 @@ export class Duel {
       if(item.t<pickup.ready)continue;
       const man=[owner,this.f[1-item.side]].find((f,i)=>Math.abs(f.x-item.x)<pickup.radius&&(!i||this.rules.steal&&item.t>pickup.drift));
       if(!man)continue;
-      item.taken=true;man.weapon=item.kind;man.uses=weapons[item.kind].uses;man.charge=0;man.ready=false;
+      item.taken=true;man.weapon=item.kind;man.uses=weapons[item.kind].uses;if(man.charger==='strike'){man.charge=0;man.ready=false}
       this.emit('armed',man,{name:item.kind});
     }
     this.items=this.items.filter(i=>!i.taken);
@@ -205,10 +215,11 @@ export class Duel {
     if(!f.comboTime)f.combo=0;
     if(!f.chainLife)f.chain=0;
     if(f.buffer&&(f.buffer.life-=dt)<0)f.buffer=null;
+    if(f.choice&&!f.charge&&(f.choice.life-=dt)<0)f.choice=null;
     if(f.stun||f.dodge)return;
     if(f.blockStun){f.vx*=Math.exp(-6*dt);return}
     if(!f.guarding)f.guard=Math.min(100,f.guard+dt*18);
-    let key=this.plan(f,f.buffer?.key);
+    let key=this.plan(f,f.buffer?.key,held);
     if(key==='light'&&f.numb||techniques[key]&&f.lockout){
       this.emit(key==='light'?'numb':'wait',f);f.buffer=null;key=null;
     }
@@ -231,28 +242,33 @@ export class Duel {
     const grounded=f.y===0;
     const h=Number(!!held.right)-Number(!!held.left);
     f.duck=!!(grounded&&held.down);
+    // Another press calls a picked charge off.
+    if(f.charge&&f.charger==='pick'&&!f.choice){f.charge=0;f.ready=false}
     if(f.charge){
-      f.vx*=Math.exp(-14*dt);
+      // Picked from the panel, he keeps after the other man while it builds, and lets go when it can land.
+      const picked=f.charger==='pick',e=this.f[1-f.side],gap=Math.abs(e.x-f.x);
+      f.vx+=((picked&&gap>245?f.dir*f.style.speed*1.15:0)-f.vx)*(1-Math.exp(-14*dt));
       f.charge+=dt;
       if(!f.ready&&f.charge>=f.style.charge){f.ready=true;this.emit('charged',f)}
       // Strike lets go by itself once it is charged and the other man is near enough.
-      const near=f.auto&&f.ready&&f.charge>f.style.charge+.1&&Math.abs(this.f[1-f.side].x-f.x)<340;
-      if((f.auto?held.strike:held.special)&&f.charge<1.5&&!near)return;
-      this.attack(f,f.ready?'skill':'jab');
-      f.charge=0;f.ready=f.auto=false;return;
+      const near=f.charger!=='special'&&f.ready&&f.charge>f.style.charge+(picked?0:.1)&&gap<(picked?315:340)&&
+        !(picked&&(e.guarding||e.y||e.toss||e.evade));
+      if((picked||held[f.charger])&&f.charge<(picked?2.4:1.5)&&!near)return;
+      this.attack(f,f.ready?'skill':'jab');if(picked)f.move.choice=f.choice;
+      f.charge=0;f.ready=false;return;
     }
+    if(f.choice&&!f.buffer&&this.follow(f,dt))return;
     if(grounded&&techniques[key]){
       f.duck=false;this.attack(f,key);return;
     }
     if(key==='dodge'&&grounded&&!f.dodgeCD){
-      f.vx=(h||-f.dir)*545;f.evade=.21;f.dodge=.294;f.dodgeCD=.67;
-      f.buffer=null;f.guarding=false;this.emit('dodge',f);return;
+      this.dodge(f,h);return;
     }
     if(key==='jump'&&grounded){
       f.vy=674;f.vx=h*(f.limp?133:276);f.buffer=null;f.duck=f.guarding=false;this.emit('leap',f);return;
     }
     if(grounded&&key==='special'){
-      f.buffer=null;f.guarding=f.duck=false;f.charge=dt;this.emit('focus',f);return;
+      this.focus(f,'special',dt);return;
     }
     if(key==='weapon'){
       if(f.weapon&&(grounded||f.weapon==='star'))this.attack(f,f.weapon);
@@ -261,7 +277,7 @@ export class Duel {
     // Keep Strike down with empty hands to charge, or with karaage to go on throwing.
     if(held.strike&&!f.buffer&&grounded&&f.held>.26){
       if(f.weapon==='star'){this.attack(f,'star');return}
-      if(!f.weapon){f.guarding=f.duck=false;f.charge=dt;f.auto=true;this.emit('focus',f);return}
+      if(!f.weapon){this.focus(f,'strike',dt);return}
     }
     if(key==='light'||key==='heavy'||(grounded&&key==='grab')){
       this.attack(f,key==='grab'?'grab':!grounded?'air':key==='light'?
@@ -276,15 +292,56 @@ export class Duel {
     const friction=grounded?(slope?26:h?15:7):3.2;
     f.vx+=(speed*h-f.vx)*(1-Math.exp(-dt*friction));
   }
+  dodge(f,h=0){
+    f.vx=(h||-f.dir)*545;f.evade=.21;f.dodge=.294;f.dodgeCD=.67;
+    f.buffer=null;f.guarding=false;this.emit('dodge',f);
+  }
+  // `charger` is what keeps the charge going: a held button, or a pick from the panel.
+  focus(f,charger,dt){
+    f.buffer=null;f.guarding=f.duck=f.ready=false;f.charge=dt;f.charger=charger;this.emit('focus',f);
+  }
+  // Carries out the picked move, never another one. He runs in and waits for an opening. If the blow is stopped or
+  // misses, he tries again until it has landed or `choiceTime` is up. True while this decides what he does.
+  follow(f,dt){
+    const {key,life}=f.choice,e=this.f[1-f.side],kind=techniques[key],name=kind?key:extras[key].move,gap=Math.abs(e.x-f.x);
+    const run=()=>{f.guarding=f.duck=false;f.vx+=(f.dir*f.style.speed*(f.limp?1.2:2.1)-f.vx)*(1-Math.exp(-dt*15));return true};
+    if(f.y){
+      if(name!=='jab'&&name!=='kick')return false;
+      f.choice=null;this.attack(f,'air');return true;
+    }
+    if(name==='dodge'){
+      if(f.dodgeCD)return false;
+      f.choice=null;this.dodge(f);return true;
+    }
+    if(name==='jab'&&f.numb){f.choice=null;this.emit('numb',f);return false}
+    if(name==='skill'){
+      if(gap>330)return run();
+      this.focus(f,'pick',dt);return true;
+    }
+    const seize=kind||name==='grab',reach=kind?kind.reach:moves[name][3];
+    if(gap>reach+stepIn*.75)return run();
+    // The last moment is always used, so the move he was asked for is seen even if a guard stops it.
+    const covered=e.guarding&&!kind?.grab&&name!=='grab'||e.duck&&(name==='flick'||name==='jab');
+    if(f.lockout&&kind||e.toss||e.evade||seize&&(e.y||e.stun>.03)||name==='sweep'&&e.y||covered&&life>.35){
+      f.guarding=f.duck=false;f.vx*=Math.exp(-14*dt);return true;
+    }
+    f.duck=name==='sweep';this.attack(f,name);f.move.choice=f.choice;return true;
+  }
+  // The pick this blow came from is done. One made in the meantime stays.
+  settle(f,m){if(m.choice&&m.choice===f.choice)f.choice=null}
   // Turns the two attack buttons into a move that suits the moment. Every other key passes through.
   // `undefined` leaves the press waiting for a better one.
-  plan(f,key){
+  plan(f,key,held){
+    // Crouching, the same two buttons are the low punch and the sweep, also with a weapon in hand.
+    if(held.down&&!f.y&&(key==='strike'||key==='close'))return key==='close'||f.numb?'heavy':'light';
     if(key==='strike'){
       if(f.weapon&&(!f.y||f.weapon==='star'))return 'weapon';
       return !f.y&&(f.chain>1||f.numb)?'heavy':f.numb?undefined:'light';
     }
     if(key!=='close')return key;
     const e=this.f[1-f.side],gap=Math.abs(e.x-f.x);
+    // Strike throws karaage in the air as well, so Grab keeps the flying kick.
+    if(f.y&&f.weapon==='star')return 'light';
     if(f.y||e.stun>.1||e.toss||e.y)return undefined;
     if(f.lockout)return e.guarding&&gap<=moves.grab[3]?'grab':f.numb?'heavy':'light';
     if(e.move&&!e.move.swung&&!e.guarding&&gap<techniques.flick.reach)return 'flick';
@@ -292,12 +349,12 @@ export class Duel {
     for(let i=0;i<closeOrder.length;i++)if(fits(closeOrder[(from+i)%closeOrder.length]))return closeOrder[(from+i)%closeOrder.length];
   }
   attack(f,name){
-    const kind=techniques[name],arm=weapons[name],asked=f.buffer?.key;
+    const kind=techniques[name],arm=weapons[name],asked=f.buffer?.key||f.choice&&'pick';
     const [start,active,recovery,reach,damage,force,stun]=kind?
       [kind.start,.062,.30,kind.reach,kind.damage,kind.force,kind.stun]:arm?
       [arm.start,arm.active,arm.recovery,arm.reach,arm.damage,arm.force,arm.stun]:moves[name],s=f.style.tempo;
     let first=start*s,lunge=0;
-    if((asked==='strike'||asked==='close')&&!f.y&&name!=='star'){
+    if(['strike','close','pick'].includes(asked)&&!f.y&&name!=='star'&&name!=='skill'){
       const short=Math.min(stepIn,Math.abs(this.f[1-f.side].x-f.x)-reach+26);
       if(short>0){first=Math.max(first,short/780);lunge=short/first}
       if(kind&&asked==='close')this.closeAt[f.side]=(closeOrder.indexOf(name)+1)%closeOrder.length;
@@ -341,13 +398,13 @@ export class Duel {
       e.guard=45;this.emit('break',e,m);
     }
     if(kind&&!releasing){
-      this.sequence={f,e,m,t:0,contact:false};
+      this.sequence={f,e,m,t:0,contact:false};this.settle(f,m);
       e.dir=-f.dir;f.vx=e.vx=0;e.move=e.buffer=null;
       e.blockStun=e.dodge=e.charge=e.parry=0;
       e.duck=e.guarding=e.ready=false;
       this.emit('technique',f,m);return;
     }
-    m.hit=true;
+    m.hit=true;if(!releasing)this.settle(f,m);
     if(kind){
       if(m.name==='wet')e.dazed=.69;
       if(m.name==='dead')e.numb=3.2;

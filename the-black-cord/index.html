@@ -352,19 +352,8 @@ th{letter-spacing:.08em;text-transform:uppercase}
 #pads small{color:var(--gold);font:normal 14px Interface,sans-serif}
 #pads:not(.two) small{display:none}
 #pads button{width:100%;height:100%;border:1px solid #ab9b803e;border-radius:6px;background:#212529;color:#fcf0dc;font:normal clamp(12px,min(4vh,2.3vw),20px) Interface,sans-serif;letter-spacing:.03em}
-#pads button[data-move="special"]{color:#fed098;border-color:#c5815877}
 #pads button.pressed{background:#b12b1d;color:white;border-color:#ff9d7c}
-.dpad,.actions{height:92%;width:min(28%,12rem);display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(2,1fr);gap:4px}
-.dpad{grid-template-rows:repeat(4,1fr)}
-.dpad button{grid-area:2/1/4/2}
-.dpad [data-move="jump"]{grid-area:1/2/3/3}
-.dpad [data-move="down"]{grid-area:3/2/5/3}
-.dpad [data-move="right"]{grid-area:2/3/4/4}
-.actions{width:min(45%,20rem)}
-.two section{gap:.7vw!important}
-.two .dpad{width:35%}
-.two .actions{width:56%}
-#pads.two button{font-size:clamp(10px,1.75vw,19px)}
+#pads.two small{position:absolute;left:0;top:3%;font-size:min(3vh,3vw)}
 @media(max-aspect-ratio:94/100){
   :root{--unit:min(1vh,1.78vw)}
   .logo{top:44%;font-size:min(15.4vw,8.15vh)}
@@ -387,9 +376,6 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .pause{top:7.8vh;right:50%;transform:translateX(50%)!important}
   .touch #pads{height:min(30vh,49vw);padding:0 3vw max(2.5vh,env(safe-area-inset-bottom));flex-direction:column;gap:0}
   .touch #pads.two{height:min(43vh,91vw)}
-  .dpad,.two .dpad{width:36%}
-  .actions,.two .actions{width:56%}
-  #pads button,#pads.two button{font-size:clamp(10px,3.24vw,20px)}
   #pads.two section+section{border-top:1px solid #67503c}
   #caption{padding:5vh 6vw 3vh}
 }
@@ -406,8 +392,6 @@ th{letter-spacing:.08em;text-transform:uppercase}
   .hud{font-size:3.09vh}
   .pause{min-width:0}
   .skip{bottom:0}
-  .two .dpad{width:34%}
-  #pads.two button{font-size:min(1.64vw,3.9vh)}
 }
 @media(max-aspect-ratio:94/100) and (max-height:690px){
   #page{font-size:2.64vh}
@@ -418,26 +402,9 @@ th{letter-spacing:.08em;text-transform:uppercase}
 .manual{width:min(90%,53em);font-size:min(2.65vh,1.75vw)}
 .columns{display:grid;grid-template-columns:1fr 1fr;gap:2.1em;align-items:center;width:100%}
 .guide h3{font:normal 1.48em Display,serif;margin:.36em 0 .58em;text-transform:uppercase}
-.guide>div,.moves{display:grid;grid-template-columns:repeat(3,1fr);gap:3px}
+.guide>div{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 .guide span{background:#23201ce0;border:1px solid #795e43;padding:.68em 0}
 .guide small{display:block;color:var(--gold);font-size:.84em}
-body:not(.touch) #pads{display:block;height:0;padding:0}
-body:not(.touch) #pads section>:not(.moves){display:none}
-body:not(.touch) .moves{position:fixed;top:20%;left:4%;width:35vw;height:21vh}
-body:not(.touch) #moves1{left:auto;right:4%}
-#pads .moves button,#pads.two .moves button{background:#171b1fee;border-radius:2px;border-color:#ad8e62aa;white-space:normal;font-size:min(2.42vh,1.58vw);line-height:1}
-#pads .moves button.picked,#pads [data-move="moves"]{background:#932b1e;color:white;border-color:#ff9f76}
-#pads .moves button:last-child{display:none}
-.touch #pads section{position:relative}
-.touch #pads .moves{position:absolute;inset:0 0 0 15%;background:#0b0e10;grid-template-rows:repeat(3,1fr)}
-.touch #pads .moves button:last-child{position:absolute;display:flex;width:17.6%;left:-17.6%;height:100%;color:#efc38e}
-.touch #pads .moves button{font-size:min(4vh,2.1vw)}
-.touch #pads.two .moves button{font-size:min(3.5vh,1.65vw)}
-.actions{grid-template-columns:repeat(4,1fr);width:min(60%,30rem)}
-.actions button[data-move="block"]{grid-column:3/5}
-.two .actions{width:61%}
-#pads.two small{position:absolute;left:0;top:3%;font-size:min(3vh,3vw)}
-#pads.two button{font-size:min(3.3vh,1.34vw)}
 @media(max-aspect-ratio:94/100){
   .manual{font-size:min(3.82vw,2.14vh)}
   .columns{grid-template-columns:1fr;gap:0}
@@ -445,10 +412,6 @@ body:not(.touch) #moves1{left:auto;right:4%}
   .guide span{padding:.42em 0}
   .guide{margin-bottom:1em}
   .manual p{margin:.4em 0 .68em}
-  .actions,.two .actions{width:61%}
-  #pads button,#pads.two button{font-size:min(3vw,2.4vh)}
-  .touch #pads .moves button,.touch #pads.two .moves button{font-size:min(3.36vw,2.24vh)}
-  body:not(.touch) .moves{width:45vw}
   .call{font-size:1.13em}
 }
 /* Replays: letterbox, one credit line and one control. The touch pads stay in place but unseen,
@@ -476,6 +439,54 @@ body:not(.touch) #moves1{left:auto;right:4%}
   #line{font-size:clamp(16px,4.5vw,30px)}
   .reel #line{top:81.4vh;top:81.4dvh}
 }
+
+/* Touch pads: walk and jump on the left, three large buttons on the right. Strike is the biggest and
+   turns into the weapon while one is in hand. */
+.touch #pads section{position:relative}
+.dpad,.actions{height:94%;display:grid;gap:6px}
+.dpad{width:min(36%,17rem);grid-template:"j j" 1fr "l r" 1.25fr/1fr 1fr}
+.dpad [data-move="jump"]{grid-area:j}.dpad [data-move="left"]{grid-area:l}.dpad [data-move="right"]{grid-area:r}
+.actions{width:min(54%,25rem);grid-template:"g s" 1fr "b s" 1fr/1fr 1.45fr}
+.actions [data-move="strike"]{grid-area:s}.actions [data-move="close"]{grid-area:g}.actions [data-move="block"]{grid-area:b}
+#pads button svg{width:1.7em;height:1.7em}
+#pads .actions button{flex-direction:column;gap:.1em;font-size:clamp(15px,min(5vh,2.5vw),25px)}
+#pads.two .actions button{font-size:clamp(13px,min(4.4vh,2vw),22px)}
+#pads .actions [data-move="strike"]{background:#7d251b;color:#fff;border-color:#ff9f76}
+#pads .actions .armed{background:linear-gradient(#c98a34,#8d4a17);border-color:#ffe2a0;box-shadow:0 0 16px #ffb54a80}
+#pads .actions button.pressed{background:#d23a26;border-color:#ffe0c4}
+#pads img{width:min(74%,8rem);height:58%;object-fit:contain;pointer-events:none;filter:drop-shadow(0 2px 3px #0009)}
+#pads span{pointer-events:none}
+@media(max-aspect-ratio:94/100){
+  .dpad{width:41%}.actions{width:56%}
+  #pads .actions button,#pads.two .actions button{font-size:clamp(14px,4.3vw,25px)}
+}
+/* The weapon in hand, under the health bar. */
+.arm{display:flex;align-items:center;gap:.4em;margin-top:.3em;height:1.9em;color:#ffe3ae;text-shadow:0 1px 4px #000;letter-spacing:.05em;text-transform:uppercase}
+.arm img{height:1.9em;filter:drop-shadow(0 1px 3px #000)}
+.arm u{text-decoration:none;font:normal 1.15em Display,serif;color:#fff}
+.side1 .arm{flex-direction:row-reverse}
+.side1 .arm img{transform:scaleX(-1)}
+.arm+.call{margin-top:.25em}
+/* Three keys to remember, for keyboard and gamepad. */
+.hint{position:absolute;bottom:max(1.9vh,env(safe-area-inset-bottom));left:max(3vw,env(safe-area-inset-left));display:flex;gap:1.1em;font-size:clamp(13px,2.3vh,25px);letter-spacing:.07em;text-transform:uppercase;color:#eadbc1;text-shadow:0 1px 4px #000;pointer-events:none}
+.hint.side1{left:auto;right:max(3vw,env(safe-area-inset-right))}
+.hint span{display:flex;align-items:center;gap:.42em}
+.hint em{font-style:normal}
+.hint kbd{font:normal 1em Interface,sans-serif;color:var(--gold);border:1px solid #cab393a0;border-radius:4px;padding:.1em .5em .14em;background:#0b0e10b0;min-width:1.7em;text-align:center}
+.hint .armed{color:#ffd071}.hint .armed kbd{background:#8d4a17;color:#fff;border-color:#ffe2a0}
+.touch .hint,.reel[data-view="play"] .hint{display:none}
+.setting.tip{color:#efdbc6;letter-spacing:.06em;margin-top:.5em;text-transform:none;font-size:.86em}
+.guide span{display:flex;flex-direction:column;align-items:center;gap:.25em;padding:.7em .5em}
+.guide img{height:5.4em}
+.guide b{font-weight:400;color:var(--ivory);line-height:1.15}
+.guide small{line-height:1.2}
+@media(max-aspect-ratio:94/100){
+  .hint{font-size:clamp(11px,3vw,20px);gap:.7em}
+  .hint:has(~.hint),.hint~.hint{font-size:clamp(8px,2.3vw,17px);gap:.6em}
+  .guide img{height:3.9em}
+  .arm{font-size:.98em}
+}
+@media(max-height:570px) and (min-aspect-ratio:94/100){.guide img{height:4.2em}}
 </style>
 </head>
 <body>
@@ -486,7 +497,7 @@ body:not(.touch) #moves1{left:auto;right:4%}
 <div id="soundNotice" hidden>TAP OR PRESS ANY BUTTON FOR SOUND</div>
 <script type="module">
 // techniques.js
-// Row-major order is shared by the help screen, both touch pads and the AI.
+// The nine close moves. The Grab button picks one of them, see `closeOrder`. The AI picks freely.
 // A successful technique owns both actors until release. A miss has normal recovery.
 const techniques={
   hair:   {label:'Hair pull',      effect:'Pull down',     start:.16, reach:186, damage:12,force:205,stun:.43, duration:.70, contact:.41,grab:true},
@@ -500,7 +511,23 @@ const techniques={
   belly:  {label:'Pink belly',     effect:'Push back',     start:.12, reach:215, damage:9, force:851,stun:.37, duration:.44, contact:.22}
 };
 const grid=Object.keys(techniques);
-const gridChoice=(x,y)=>grid[4+x+3*y];
+// Grab works through this list, so every close move turns up without anyone choosing from a menu.
+const closeOrder=['wedgie','wet','noogie','belly','hair','dead','burn','horse','flick'];
+
+// Weapons rise out of the mud on their own and are picked up by touch. Strike then uses them.
+//  uses             blows or throws before it is spent
+//  start to stun    as in `moves` in combat.js. A star has its own flight, so it has no reach.
+//  contact,duration the replay's clock, as for the close moves
+//  spread           half the distance between the men in a replay
+const weapons={
+  beef:{label:'Wagyu Clobber',title:'Wagyu Beef Roundhouse',tip:'Two heavy swings with a long reach.',item:'Wagyu Beef',use:'Clobber',uses:2,
+    start:.20,active:.15,recovery:.26,reach:322,damage:20,force:1080,stun:.62,contact:.34,duration:.80,spread:131},
+  star:{label:'Karaage Star',title:'Karaage Throwing Stars',tip:'Six to throw from any distance.',item:'Karaage Stars',use:'Throw',uses:6,
+    start:.09,active:.05,recovery:.12,reach:0,damage:6,force:130,stun:.30,contact:.50,duration:.84,spread:165}
+};
+const weaponOrder=Object.keys(weapons);
+// Everything that can earn a replay, by name.
+const named={...techniques,...weapons};
 
 // combat.js
 
@@ -523,20 +550,31 @@ const moves = {
   grab:  [.106,.05,.42,169,16,490,.52],
   skill: [.127,.19,.42,283,24,660,.53]
 };
-function soldier(id,side){
+// Per side. The defaults are the fair rules of Local Versus. Solo play passes its own, see ai.js.
+//  dealt   damage multiplier            assist  guard covers every height, with a wider parry
+//  first   seconds until a side's first weapon of the round      every  and between later ones
+//  steal   a weapon may be taken by the other man
+const versusRules={dealt:[1,1],assist:[true,true],first:[1.8,1.8],every:[4,4],steal:true};
+// How far Strike and Grab step in by themselves when the other man is just out of reach.
+const stepIn=130;
+// Distance at which a weapon jumps into the hand. After `drift` seconds it slides to its man.
+const pickup={radius:92,ready:.42,drift:1};
+function soldier(id,side,drop){
   return {id,style:roster[id],side,x:side?205:-205,dir:side?-1:1,y:0,vy:0,vx:0,
     hp:100,trail:100,guard:100,guarding:false,duck:false,parry:0,parryCD:0,
     dodge:0,evade:0,dodgeCD:0,charge:0,ready:false,stun:0,blockStun:0,
     move:null,buffer:null,chain:0,chainLife:0,combo:0,comboTime:0,
-    numb:0,limp:0,ruffle:0,dazed:0,lockout:0,walk:0,foot:0,hurt:0,fallen:false,toss:0,grapple:0,wet:0,win:false};
+    numb:0,limp:0,ruffle:0,weapon:'',uses:0,drop,held:0,auto:false,dazed:0,lockout:0,walk:0,foot:0,hurt:0,fallen:false,toss:0,grapple:0,wet:0,win:false};
 }
 class Duel {
-  constructor(player,emit){
-    this.player=player;this.emit=emit;
+  constructor(player,emit,rules={}){
+    this.player=player;this.emit=emit;this.rules={...versusRules,...rules};
+    this.closeAt=[0,0];this.given=[0,0];
     this.score=[0,0];this.round=0;this.startRound();
   }
   startRound(){
-    this.f=[soldier(this.player,0),soldier(1-this.player,1)];
+    this.f=[soldier(this.player,0,this.rules.first[0]),soldier(1-this.player,1,this.rules.first[1])];
+    this.items=[];this.stars=[];
     this.round++;this.phase='ready';this.elapsed=0;this.timer=60;this.freeze=0;
     this.sequence=null;this.winner=-1;this.emit('round');
   }
@@ -547,6 +585,7 @@ class Duel {
       return;
     }
     if(this.phase==='over'){
+      this.fly(dt);
       if(this.elapsed>.32)for(const f of this.f){
         if(f.win&&this.elapsed>.52)f.move=null;
         this.moveBody(f,dt*.75);
@@ -576,11 +615,15 @@ class Duel {
       return;
     }
     this.f.forEach((f,i)=>{
-      for(const key of ['light','heavy','jump','dodge','grab','special',...grid])
+      for(const key of ['light','heavy','jump','dodge','grab','special','weapon',...grid])
         if(inputs[i].tap[key])f.buffer={key,life:.17};
+      // The two attack buttons are remembered for longer, so an early press still counts.
+      for(const key of ['strike','close'])if(inputs[i].tap[key])f.buffer={key,life:.36};
+      f.held=inputs[i].held.strike?f.held+dt:0;
     });
     if(this.freeze>0){this.freeze-=dt;return}
     this.timer=Math.max(0,this.timer-dt);
+    this.supply(dt);
     const [a,b]=this.f;
     for(const f of this.f){
       const enemy=this.f[1-f.side];
@@ -607,12 +650,56 @@ class Duel {
         this.strike(f,this.f[1-f.side],m);
       }
     }else for(const [f,m] of hits)this.strike(f,this.f[1-f.side],m);
-    if(!this.sequence)this.checkFinish();
+    if(!this.sequence){this.fly(dt);this.checkFinish()}
+  }
+  // One weapon at a time for each man. It comes up beside him, and slides to him if he does not fetch it.
+  supply(dt){
+    for(const f of this.f){
+      if(f.weapon||this.items.some(i=>i.side===f.side)||(f.drop-=dt)>0)continue;
+      const gap=Math.abs(this.f[1-f.side].x-f.x),kind=weaponOrder[this.given[f.side]++%weaponOrder.length];
+      // In front of him if there is room, otherwise at his back. Two weapons never come up side by side.
+      let away=f.dir*(gap>(this.items.length||this.rules.steal?520:320)?140:-150);
+      if(Math.abs(f.x+away)>WALL-30)away=-away;
+      const item={kind,side:f.side,x:f.x+away,y:0,vx:0,dir:1,t:0};
+      this.items.push(item);this.emit('pop',item);
+    }
+    for(const item of this.items){
+      item.t+=dt;
+      const owner=this.f[item.side],d=owner.x-item.x;
+      if(item.t>pickup.drift)item.x+=Math.sign(d)*Math.min(Math.abs(d),(170+240*(item.t-pickup.drift))*dt);
+      if(item.t<pickup.ready)continue;
+      const man=[owner,this.f[1-item.side]].find((f,i)=>Math.abs(f.x-item.x)<pickup.radius&&(!i||this.rules.steal&&item.t>pickup.drift));
+      if(!man)continue;
+      item.taken=true;man.weapon=item.kind;man.uses=weapons[item.kind].uses;man.charge=0;man.ready=false;
+      this.emit('armed',man,{name:item.kind});
+    }
+    this.items=this.items.filter(i=>!i.taken);
+  }
+  spend(f){
+    if(--f.uses>0)return;
+    f.weapon='';f.uses=0;f.drop=this.rules.every[f.side];this.emit('spent',f);
+  }
+  // Karaage in flight. It dips toward its target, and a guard raised in time sends it back.
+  fly(dt){
+    for(const s of this.stars){
+      s.t+=dt;s.x+=s.vx*dt;
+      const e=this.f[1-s.side],f=this.f[s.side],feet=e.y+floorAt(e.x);
+      if(Math.abs(s.x)>WALL+420){s.gone=true;continue}
+      if(this.phase!=='fight'||this.sequence)continue;
+      s.y+=(feet+(e.duck?150:205)-s.y)*(1-Math.exp(-4*dt));
+      if(e.evade||e.toss||Math.abs(s.x-e.x)>58||s.y<feet||s.y>feet+(e.duck?215:300))continue;
+      if(e.guarding&&e.parry){
+        s.side=e.side;s.vx*=-1.1;s.t=0;e.parry=0;this.freeze=.05;this.emit('parry',e,s.m);continue;
+      }
+      s.gone=true;this.strike(f,e,{...s.m,dir:Math.sign(s.vx)});
+      if(this.freeze)break;
+    }
+    this.stars=this.stars.filter(s=>!s.gone);
   }
   checkFinish(){
     const [a,b]=this.f;
     if(!a.hp||!b.hp||this.timer===0){
-      this.phase='over';this.elapsed=0;
+      this.phase='over';this.elapsed=0;this.items=[];
       this.winner=a.hp===b.hp?-1:a.hp>b.hp?0:1;
       if(this.winner>=0)this.score[this.winner]++;
       for(const f of this.f){
@@ -653,7 +740,7 @@ class Duel {
     if(f.stun||f.dodge)return;
     if(f.blockStun){f.vx*=Math.exp(-6*dt);return}
     if(!f.guarding)f.guard=Math.min(100,f.guard+dt*18);
-    let key=f.buffer?.key;
+    let key=this.plan(f,f.buffer?.key);
     if(key==='light'&&f.numb||techniques[key]&&f.lockout){
       this.emit(key==='light'?'numb':'wait',f);f.buffer=null;key=null;
     }
@@ -663,9 +750,13 @@ class Duel {
       if(m.t>=m.start&&!m.swung){
         m.swung=true;this.emit('swing',f,m);
         if(m.name==='skill')f.vx=720*f.dir;
-      }
+        else if(m.lunge)f.vx=90*f.dir;
+        if(m.name==='star'){
+          this.stars.push({side:f.side,x:f.x+f.dir*82,y:f.y+floorAt(f.x)+232,vx:f.dir*1120,t:0,m});this.spend(f);
+        }
+      }else if(m.lunge&&!m.swung)f.vx=m.lunge*f.dir;
       const cancel=m.hit&&['jab','cross','low'].includes(m.name)&&m.t>=m.start+m.active*.8&&
-        (key==='heavy'||(key==='light'&&m.name==='jab'));
+        (key==='heavy'||key==='weapon'||(key==='light'&&m.name==='jab'));
       if(m.t<m.end&&!cancel)return;
       f.move=null;
     }
@@ -676,9 +767,11 @@ class Duel {
       f.vx*=Math.exp(-14*dt);
       f.charge+=dt;
       if(!f.ready&&f.charge>=f.style.charge){f.ready=true;this.emit('charged',f)}
-      if(held.special&&f.charge<1.5)return;
+      // Strike lets go by itself once it is charged and the other man is near enough.
+      const near=f.auto&&f.ready&&f.charge>f.style.charge+.1&&Math.abs(this.f[1-f.side].x-f.x)<340;
+      if((f.auto?held.strike:held.special)&&f.charge<1.5&&!near)return;
       this.attack(f,f.ready?'skill':'jab');
-      f.charge=0;f.ready=false;return;
+      f.charge=0;f.ready=f.auto=false;return;
     }
     if(grounded&&techniques[key]){
       f.duck=false;this.attack(f,key);return;
@@ -693,44 +786,78 @@ class Duel {
     if(grounded&&key==='special'){
       f.buffer=null;f.guarding=f.duck=false;f.charge=dt;this.emit('focus',f);return;
     }
+    if(key==='weapon'){
+      if(f.weapon&&(grounded||f.weapon==='star'))this.attack(f,f.weapon);
+      return;
+    }
+    // Keep Strike down with empty hands to charge, or with karaage to go on throwing.
+    if(held.strike&&!f.buffer&&grounded&&f.held>.26){
+      if(f.weapon==='star'){this.attack(f,'star');return}
+      if(!f.weapon){f.guarding=f.duck=false;f.charge=dt;f.auto=true;this.emit('focus',f);return}
+    }
     if(key==='light'||key==='heavy'||(grounded&&key==='grab')){
       this.attack(f,key==='grab'?'grab':!grounded?'air':key==='light'?
         (f.duck?'low':f.chain===1?'cross':'jab'):(f.duck?'sweep':'kick'));
       return;
     }
     const guard=!!(held.block&&grounded);
-    if(guard&&!f.guarding&&!f.parryCD){f.parry=.117;f.parryCD=.43}
+    if(guard&&!f.guarding&&!f.parryCD){f.parry=this.rules.assist[f.side]?.2:.117;f.parryCD=.43}
     f.guarding=guard;
     const slope=floorAt(f.x)>0;
     const speed=f.style.speed*(f.limp?.48:1)*(slope?.82:1)*(f.duck?.21:guard?.19:h===f.dir?1:.77);
     const friction=grounded?(slope?26:h?15:7):3.2;
     f.vx+=(speed*h-f.vx)*(1-Math.exp(-dt*friction));
   }
+  // Turns the two attack buttons into a move that suits the moment. Every other key passes through.
+  // `undefined` leaves the press waiting for a better one.
+  plan(f,key){
+    if(key==='strike'){
+      if(f.weapon&&(!f.y||f.weapon==='star'))return 'weapon';
+      return !f.y&&(f.chain>1||f.numb)?'heavy':f.numb?undefined:'light';
+    }
+    if(key!=='close')return key;
+    const e=this.f[1-f.side],gap=Math.abs(e.x-f.x);
+    if(f.y||e.stun>.1||e.toss||e.y)return undefined;
+    if(f.lockout)return e.guarding&&gap<=moves.grab[3]?'grab':f.numb?'heavy':'light';
+    if(e.move&&!e.move.swung&&!e.guarding&&gap<techniques.flick.reach)return 'flick';
+    const from=this.closeAt[f.side],fits=k=>!e.guarding||techniques[k].grab;
+    for(let i=0;i<closeOrder.length;i++)if(fits(closeOrder[(from+i)%closeOrder.length]))return closeOrder[(from+i)%closeOrder.length];
+  }
   attack(f,name){
-    const kind=techniques[name];
+    const kind=techniques[name],arm=weapons[name],asked=f.buffer?.key;
     const [start,active,recovery,reach,damage,force,stun]=kind?
-      [kind.start,.062,.30,kind.reach,kind.damage,kind.force,kind.stun]:moves[name],s=f.style.tempo;
-    f.move={name,t:0,start:start*s,active,end:(start+active+recovery)*s,reach,damage,force,stun};
+      [kind.start,.062,.30,kind.reach,kind.damage,kind.force,kind.stun]:arm?
+      [arm.start,arm.active,arm.recovery,arm.reach,arm.damage,arm.force,arm.stun]:moves[name],s=f.style.tempo;
+    let first=start*s,lunge=0;
+    if((asked==='strike'||asked==='close')&&!f.y&&name!=='star'){
+      const short=Math.min(stepIn,Math.abs(this.f[1-f.side].x-f.x)-reach+26);
+      if(short>0){first=Math.max(first,short/780);lunge=short/first}
+      if(kind&&asked==='close')this.closeAt[f.side]=(closeOrder.indexOf(name)+1)%closeOrder.length;
+    }
+    f.move={name,t:0,start:first,active,end:first+(active+recovery)*s,reach,damage,force,stun,lunge};
     f.guarding=false;f.buffer=null;
     if(!f.y)f.vx=f.dir*(name==='cross'?190:name==='grab'?102:name==='skill'?0:83);
     if(name==='skill')this.emit('special',f);
   }
   connects(f,e){
     const m=f.move;
-    if(!m||m.spent||m.t<m.start||m.t>m.start+m.active||e.evade||e.toss)return false;
+    if(!m||m.spent||m.name==='star'||m.t<m.start||m.t>m.start+m.active||e.evade||e.toss)return false;
     const dx=(e.x-f.x)*f.dir,dy=e.y+floorAt(e.x)-f.y-floorAt(f.x);
     if(dx<0||dx>m.reach)return false;
     if(techniques[m.name])return e.y===0&&!e.stun&&!(e.duck&&m.name==='flick');
     if(m.name==='grab')return e.y===0&&!e.stun;
+    if(m.name==='beef')return Math.abs(dy)<200;
     if((m.name==='jab'||m.name==='cross')&&e.duck&&!e.guarding)return false;
     if(m.name==='sweep'||m.name==='low')return dy<52;
     return dy<166&&dy> (e.duck?-83:-144);
   }
   strike(f,e,m,releasing=false){
-    const kind=techniques[m.name];
+    const kind=techniques[m.name],beef=m.name==='beef',star=m.name==='star',dir=m.dir||f.dir;
     m.spent=true;
+    if(beef)this.spend(f);
     const grab=m.name==='grab', heavy=m.damage>=11;
-    const blocked=!releasing&&e.guarding&&!kind?.grab&&!grab&&(m.name!=='sweep'||e.duck)&&(m.name!=='air'||!e.duck);
+    const blocked=!releasing&&e.guarding&&!kind?.grab&&!grab&&
+      (this.rules.assist[e.side]||(m.name!=='sweep'||e.duck)&&(m.name!=='air'||!e.duck));
     if(blocked&&e.parry){
       f.move=null;f.stun=.43;f.vx=-f.dir*290;f.hurt=.15;
       e.parry=0;e.guard=Math.min(100,e.guard+23);
@@ -739,7 +866,7 @@ class Duel {
     if(blocked){
       e.guard=Math.max(0,e.guard-m.damage*2.1);
       if(e.guard>0){
-        e.blockStun=.128;e.vx=f.dir*m.force*.6;
+        e.blockStun=.128;e.vx=dir*m.force*.6;
         e.hp=Math.max(1,e.hp-(heavy?2:0));
         this.freeze=.04;this.emit('block',e,m);return;
       }
@@ -763,48 +890,64 @@ class Duel {
     }
     f.chain=m.name==='jab'?1:m.name==='cross'?2:0;f.chainLife=.435;
     f.combo++;f.comboTime=m.stun+.18;
-    const damage=Math.round(m.damage*f.style.power*Math.max(.63,1-.09*(f.combo-1)));
+    const damage=Math.max(1,Math.round(m.damage*f.style.power*this.rules.dealt[f.side]*Math.max(.63,1-.09*(f.combo-1))));
     e.hp=Math.max(0,e.hp-damage);e.wet=Math.min(1,e.wet+damage*.015);
     e.combo=e.comboTime=e.charge=e.chain=e.dodge=e.parry=e.blockStun=0;
     e.move=e.buffer=null;e.duck=e.guarding=e.ready=false;
-    e.vx=f.dir*m.force;e.hurt=.15;e.stun=blocked?.57:m.stun;
+    e.vx=dir*m.force;e.hurt=.15;e.stun=blocked?.57:m.stun;
     if(grab){e.toss=.48;e.vy=386;f.grapple=.26}
+    else if(beef){e.toss=.48;e.vy=402}
     else if(m.name==='skill'||m.name==='sweep'){e.vy=226}
-    if(Math.abs(e.x)>WALL-40)f.vx=-f.dir*170;
-    this.freeze=kind?.032:heavy?.083:.05;this.emit(kind?'release':grab?'throw':'hit',e,m);
+    if(Math.abs(e.x)>WALL-40&&!star)f.vx=-f.dir*170;
+    this.freeze=kind?.032:beef?.15:star?.03:heavy?.083:.05;this.emit(kind?'release':grab?'throw':'hit',e,m);
   }
 }
 
 // ai.js
 
+// What each difficulty means.
+//  think   seconds between decisions        see     chance to answer an attack it can see coming
+//  follow  chance to carry on a combo       rest    chance to step back instead of attacking
+//  close   chance of a close move in reach  arm     chance to use a weapon it is holding
+//  rules   what the fight itself gives each side, player first. See `versusRules` in combat.js.
+const levels=[
+  {name:'Easy',think:.52,see:.12,follow:.12,rest:.42,close:.14,arm:.3,
+    rules:{dealt:[1.2,.6],first:[1.2,Infinity],every:[2.4,Infinity]}},
+  {name:'Normal',think:.395,see:.24,follow:.28,rest:.31,close:.21,arm:.5,
+    rules:{dealt:[1.05,.8],first:[1.4,13],every:[2.4,14]}},
+  {name:'Hard',think:.29,see:.4,follow:.46,rest:.22,close:.27,arm:.6,
+    rules:{dealt:[1,.92],first:[2,8],every:[3.4,10]}}
+];
+for(const l of levels)Object.assign(l.rules,{assist:[true,false],steal:false});
 // The opponent samples the stage on a reaction clock. It never reads human input.
 class Rival {
-  constructor(level){this.level=level;this.wait=.35;this.held={};this.hold=0}
+  constructor(level){this.level=levels[level];this.wait=.35;this.held={};this.hold=0}
   think(duel,dt){
     const tap={},[p,me]=duel.f;
     if(duel.phase!=='fight'||duel.sequence)return {held:{},tap};
     this.wait-=dt;this.hold-=dt;
     if(this.hold<=0)this.held={};
     if(this.wait>0||duel.freeze>0||me.stun)return {held:this.held,tap};
-    const level=this.level,roll=()=>Math.random(),gap=Math.abs(me.x-p.x);
+    const {think,see,follow,rest,close,arm}=this.level,roll=()=>Math.random(),gap=Math.abs(me.x-p.x);
     const toward=me.x>p.x?'left':'right',back=toward==='left'?'right':'left';
-    let next=[.31,.193,.119][level]*(.81+.46*roll());
+    let next=think*(.81+.46*roll());
     const held={};
-    if(!me.lockout&&!me.move&&!p.y&&!p.stun&&gap<199&&roll()<(p.guarding?.81:.38)){
+    const closing=()=>!me.lockout&&!me.move&&!p.y&&!p.stun&&gap<199&&roll()<(p.guarding?Math.min(.81,close*2.1):close);
+    const technique=()=>{
       const options=grid.filter(k=>techniques[k].reach+6>=gap&&(!p.guarding||techniques[k].grab));
       if(options.length)tap[options[Math.floor(roll()*options.length)]]=true;
       else held[toward]=true;
-    }else if((p.move&&!p.move.spent||p.ready)&&gap<330&&roll()<[.22,.58,.81][level]){
-      if(!me.lockout&&!me.move&&!p.y&&!p.stun&&gap<199&&roll()<(p.guarding?.81:.38)){
-      const options=grid.filter(k=>techniques[k].reach+6>=gap&&(!p.guarding||techniques[k].grab));
-      if(options.length)tap[options[Math.floor(roll()*options.length)]]=true;
-      else held[toward]=true;
-    }else if((p.move?.name==='grab'||techniques[p.move?.name]?.grab||roll()<.18)&&!me.dodgeCD){tap.dodge=true;held[back]=true}
+    };
+    if(closing())technique();
+    else if(me.weapon&&!me.move&&(me.weapon==='star'?gap>190:gap<300)&&roll()<arm)tap.weapon=true;
+    else if((p.move&&!p.move.spent||p.ready||duel.stars.some(s=>!s.side))&&gap<(duel.stars.length?900:330)&&roll()<see){
+      if(closing())technique();
+      else if((p.move?.name==='grab'||techniques[p.move?.name]?.grab||roll()<.18)&&!me.dodgeCD){tap.dodge=true;held[back]=true}
       else{held.block=true;held.down=p.move?.name==='sweep'}
       next+=.13;
-    }else if(me.move?.hit&&me.chain&&roll()<[.21,.74,.95][level]){
+    }else if(me.move?.hit&&me.chain&&roll()<follow){
       tap[me.chain===1&&roll()<.61?'light':'heavy']=true;
-    }else if(roll()<[.31,.15,.055][level]){
+    }else if(roll()<rest){
       held[back]=true;
     }else if(gap>300){
       held[toward]=true;
@@ -1000,17 +1143,18 @@ class Renderer {
   event(type,f,m){
     if(type==='round'){this.fx=[];this.zoom=0;this.cam=0;this.burst=0;return}
     if(!f)return;
-    const hit=['hit','throw','block','parry','wall','finish'].includes(type);
-    const sparking=['charged','special','parry'].includes(type);
+    const hit=['hit','throw','block','parry','wall','finish'].includes(type),beef=m?.name==='beef',star=m?.name==='star';
+    const sparking=['charged','special','parry','armed'].includes(type);
     const floor=-floorAt(f.x);
     if(type==='contact'){this.shake=5;this.flash=.08}
+    if(type==='pop')this.shake=Math.max(this.shake,3);
     if(type==='special'){this.cutin=f;this.burst=.48;this.shake=4;this.flash=.15}
     if(hit){
-      this.shake=type==='finish'?13:type==='block'?3:m?.damage>10?9:5;
-      this.flash=type==='finish'?.38:.104;
+      this.shake=type==='finish'?13:type==='block'?3:beef?15:star?3:m?.damage>10?9:5;
+      this.flash=type==='finish'?.38:beef&&type==='hit'?.2:star?.03:.104;
     }
     if(hit||sparking){
-      const color=type==='parry'||type==='block'?'#a0dbff':sparking?'#ff5428':'#ffc16c';
+      const color=type==='parry'||type==='block'?'#a0dbff':type==='armed'?'#ffd071':sparking?'#ff5428':'#ffc16c';
       const height=m?.name==='sweep'?86:f.duck||m?.name==='low'?148:m?.name==='kick'?252:225;
       const x=f.x+f.dir*(m?.name==='kick'?38:48),y=floor-f.y-height;
       for(let i=0;i<26;i++){
@@ -1019,9 +1163,16 @@ class Renderer {
           gravity:340,r:1+Math.random()*2,color:i%2?color:'#fff7d5',kind:'spark'});
       }
     }
-    if(!hit&&!['land','step','fall','dodge','leap','special','release'].includes(type))return;
+    // Fried coating flies off where a star lands.
+    if(star&&(type==='hit'||type==='block'))for(let i=0;i<24;i++){
+      const a=Math.random()*TAU,power=70+Math.random()*390;
+      this.fx.push({x:f.x+f.dir*42,y:floor-f.y-205,vx:power*Math.cos(a),vy:power*Math.sin(a)-90,age:0,life:.3+Math.random()*.4,gravity:1100,
+        r:1.2+Math.random()**2*5.4,color:['#e7a042','#c4702a','#f4bf68','#9c4f1a'][i%4],kind:'mud'});
+    }
+    if(star&&hit)return;
+    if(!hit&&!['pop','land','step','fall','dodge','leap','special','release'].includes(type))return;
     const gravel=floor<0;
-    const strength=type==='step'?.38:type==='fall'||type==='finish'?1.53:1;
+    const strength=type==='step'?.38:type==='fall'||type==='finish'||beef||type==='pop'?1.53:1;
     const base=f.x+(type==='step'?Math.cos(f.foot)*66:0);
     if(!gravel)this.fx.push({x:base,y:floor,vx:0,vy:0,age:0,life:.85,gravity:0,r:strength,kind:'ring'});
     for(let i=0;i<strength*34;i++){
@@ -1062,9 +1213,10 @@ class Renderer {
     if(f.stun||f.hurt)return 'hurt';
     if(f.dodge||f.guarding||f.charge||f.blockStun)return 'guard';
     if(!m)return f.duck?'guard':'idle';
-    if(t<m.start*.77||techniques[m.name]&&t<m.start+m.active)return 'guard';
+    if(m.name!=='beef'&&t<m.start*.77||techniques[m.name]&&t<m.start+m.active)return 'guard';
     if(t>m.end-.086)return 'idle';
-    if(t>m.start+m.active+.066)return 'guard';
+    if(m.name!=='beef'&&t>m.start+m.active+.066)return 'guard';
+    if(m.name==='beef')return 'punch';
     if(['kick','air','sweep'].includes(m.name)||m.name==='skill'&&f.id)return 'kick';
     return m.name==='cross'?'cross':m.name==='jab'&&f.id?'jab':'punch';
   }
@@ -1118,7 +1270,10 @@ class Renderer {
       }
       c.globalAlpha=alpha;
     }
-    if(running)this.stride(f,f.walk/25);
+    const swinging=m?.name==='beef'&&pose==='punch';
+    if(f.weapon&&!swinging)this.carry(f,pose);
+    if(swinging)this.clobber(f);
+    else if(running)this.stride(f,f.walk/25);
     else this.sprite(f.id,pose);
     if(!reflection){
       if(m?.swung&&m.t<m.start+m.active+.04&&pose==='kick'){
@@ -1259,7 +1414,9 @@ class Renderer {
       if(!f.y&&!y)for(let j=0;j<11;j++)
         ellipse(c,f.x+(j-5)*20,y+Math.sin(time*3+j)*2,10+7*Math.sin(j*6),.7+(j%3)*.55,j%2?'#573d2dde':'#c7a27b87');
     }
+    for(const item of duel.items)this.relic(item);
     if(duel.sequence)this.pair(duel.sequence);
+    for(const s of duel.stars)this.missile(s);
     this.droplets();c.restore();
     if(this.flash){c.fillStyle='rgba(255,222,168,'+this.flash+')';c.fillRect(0,0,w,H)}
     if(this.burst&&this.cutin&&!q)this.eyeCut(H);
@@ -1370,6 +1527,7 @@ Object.assign(Renderer.prototype,{
     c.setLineDash([2,3]);line(c,[[x-13,y+3],[hx+1,hy],[x+14,y+4]],'#a0845c',1);c.setLineDash([]);
   },
   pair(q){
+    if(weapons[q.m.name])return this.weaponPair(q);
     const {c}=this,{m,f,e,t}=q,k=m.name,def=techniques[k];
     const frames=this.art.clips[f.id][k];
     if(frames){
@@ -1457,6 +1615,253 @@ Object.assign(Renderer.prototype,{
   }
 });
 
+// arsenal.js
+
+
+
+
+// The two weapons, drawn once in code at start. Sizes below are stage units, a man is 300.
+const steakSize=[236,139],starSize=72,traySize=[176,126];
+
+// Outline of a rib eye around (620,262). `k` shrinks it toward the middle.
+function ribEye(s,k,dy=0){
+  s.beginPath();
+  for(let i=0;i<=72;i++){
+    const a=i/72*TAU,bite=.13*Math.exp(-(((a-2.62)/.34)**2))+.07*Math.exp(-(((a-5.5)/.3)**2));
+    const r=k*(1+.055*Math.sin(2*a+.5)+.05*Math.sin(3*a+1.3)-bite);
+    s.lineTo(620+Math.cos(a)*262*r,262+dy+Math.sin(a)*214*r);
+  }
+  s.closePath();
+}
+// A raw tomahawk of wagyu. The rib bone is the grip, on the left at (70,300).
+function steakArt(){
+  const s=layer(920,540),r=rng(52),ink='#1b0807';
+  s.lineJoin=s.lineCap='round';
+  const bone=()=>{s.beginPath();s.moveTo(420,250);s.bezierCurveTo(300,262,190,268,96,262);s.bezierCurveTo(70,232,22,246,30,284);
+    s.bezierCurveTo(8,306,34,350,70,334);s.bezierCurveTo(170,322,300,326,430,340);s.closePath()};
+  bone();s.strokeStyle=ink;s.lineWidth=16;s.stroke();
+  s.fillStyle=gradient(s,240,110,[[0,'#fff8e6'],[.45,'#ecd9b4'],[1,'#a8845a']]);s.fill();
+  for(let i=0;i<26;i++){s.strokeStyle=i%2?'#8d673f55':'#fffdf266';s.lineWidth=1+r()*2.4;const y=262+r()*62,x=60+r()*250;s.beginPath();s.moveTo(x,y);s.lineTo(x+40+r()*90,y+r()*8-4);s.stroke()}
+  // Cut edge underneath gives the slab its weight.
+  ribEye(s,1,24);s.strokeStyle=ink;s.lineWidth=20;s.stroke();ribEye(s,1,0);s.stroke();
+  ribEye(s,1,24);s.fillStyle=gradient(s,300,220,[[0,'#9c3b3a'],[.6,'#c79a72'],[1,'#7a4a34']]);s.fill();
+  ribEye(s,1);s.fillStyle=gradient(s,50,440,[[0,'#fffaf0'],[.55,'#f7e2c4'],[1,'#dcb488']]);s.fill();
+  s.save();ribEye(s,.89);s.fillStyle=gradient(s,60,420,[[0,'#dd5560'],[.5,'#c22f42'],[1,'#8f1a2c']]);s.fill();s.clip();
+  for(let i=0;i<60;i++){s.globalAlpha=.16;ellipse(s,380+r()*480,60+r()*410,20+r()*60,12+r()*34,i%2?'#7d1023':'#f0808a')}
+  s.globalAlpha=1;
+  // Snowflake marbling: branching threads of fat over the whole face.
+  const vein=(x,y,a,n,w)=>{
+    s.beginPath();s.moveTo(x,y);
+    for(let j=0;j<n;j++){
+      a+=(r()-.5)*1.15;x+=Math.cos(a)*13;y+=Math.sin(a)*11;s.lineTo(x,y);
+      if(w>1.6&&r()<.3)forks.push([x,y,a+(r()<.5?1:-1)*(.6+r()*.7),2+r()*4|0,w*.6]);
+    }
+    s.lineWidth=w;s.strokeStyle='rgba(255,'+(232+r()*18|0)+','+(218+r()*24|0)+','+(.72+r()*.26)+')';s.stroke();
+  };
+  const forks=[];
+  for(let i=0;i<215;i++)vein(370+r()*500,50+r()*430,r()*TAU,2+r()*6|0,2+r()**1.6*8.5);
+  while(forks.length)vein(...forks.pop());
+  for(let i=0;i<420;i++)ellipse(s,370+r()*500,50+r()*430,.8+r()*2.6,.7+r()*1.7,'#fff0e6c8');
+  // The seam between the cap and the eye.
+  s.strokeStyle='#fff0dc';s.lineWidth=19;s.beginPath();s.moveTo(470,40);s.bezierCurveTo(600,150,770,120,850,300);s.stroke();
+  s.lineWidth=11;s.beginPath();s.moveTo(690,150);s.bezierCurveTo(680,210,730,230,716,290);s.stroke();
+  ellipse(s,520,400,30,17,'#fff0dc');ellipse(s,526,404,14,7,'#e9b9a4');
+  s.restore();
+  ribEye(s,.89);s.strokeStyle='#a03a3a99';s.lineWidth=4;s.stroke();
+  // Wet light along the upper edge.
+  s.save();ribEye(s,.95);s.clip();s.strokeStyle='#ffffff8c';s.lineWidth=13;s.beginPath();s.arc(640,330,236,3.55,4.6);s.stroke();
+  s.lineWidth=6;s.beginPath();s.arc(640,330,206,3.7,4.2);s.stroke();s.restore();
+  return s.canvas;
+}
+// One piece of karaage, fried into four blunt points with a hole to throw it by.
+function starArt(seed){
+  const s=layer(320,320),r=rng(seed),rough=Array.from({length:88},()=>r());
+  const crust=(k)=>{
+    s.beginPath();
+    for(let i=0;i<=88;i++){
+      const a=i/88*TAU,n=rough[i%88],radius=k*(74+58*Math.abs(Math.cos(2*a))**2.1+n*13+(i%3?0:5));
+      s.lineTo(160+Math.cos(a)*radius,160+Math.sin(a)*radius);
+    }
+    s.closePath();
+  };
+  s.lineJoin='round';
+  crust(1.02);s.strokeStyle='#240d05';s.lineWidth=13;s.stroke();
+  const g=s.createRadialGradient(140,130,10,160,160,150);
+  for(const [at,color] of [[0,'#f3b45c'],[.45,'#d5822d'],[.8,'#a3531b'],[1,'#6a2f10']])g.addColorStop(at,color);
+  s.fillStyle=g;s.fill();
+  s.save();crust(1);s.clip();
+  // Crags of fried starch: a shadow, a lump and its lit edge.
+  for(let i=0;i<330;i++){
+    const a=r()*TAU,d=r()**.6*140,x=160+Math.cos(a)*d,y=160+Math.sin(a)*d,q=3+r()**2*13,t=r()*3;
+    s.save();s.translate(x,y);s.rotate(t);
+    ellipse(s,2,q*.3,q*1.06,q*.78,'#5b260bb0');
+    ellipse(s,0,0,q,q*.7,['#e39a3f','#c8772a','#f0b35a','#b2631f','#dc8f36'][i%5]);
+    ellipse(s,-q*.25,-q*.22,q*.5,q*.24,i%4?'#ffd58b9c':'#fff1cda8');s.restore();
+  }
+  s.restore();
+  ellipse(s,160,160,25,25,'#ffcf83');ellipse(s,160,162,21,21,'#3a1607');ellipse(s,160,164,16,16,'#120603');
+  // A blade's glint on every point.
+  for(let i=0;i<4;i++){
+    s.save();s.translate(160,160);s.rotate(i*TAU/4);
+    s.fillStyle='#fff7e2d8';s.beginPath();s.moveTo(139,-1);s.lineTo(104,-13);s.lineTo(116,-3);s.fill();s.restore();
+  }
+  return s.canvas;
+}
+// How the karaage arrives: a lacquer bowl with greens and lemon.
+function trayArt(stars){
+  const s=layer(528,378),r=rng(18);
+  for(let i=0;i<46;i++){const x=60+r()*408,y=190-Math.sin((x-60)/408*Math.PI)*62+r()*34;s.save();s.translate(x,y);s.rotate(r()*3);ellipse(s,0,0,34+r()*18,11+r()*8,'#16300f');ellipse(s,0,-2,31+r()*16,8+r()*7,['#5f9a35','#7fb845','#47802c'][i%3]);s.restore()}
+  for(const [i,x,y,d,a] of [[0,86,62,170,.3],[1,268,58,172,1.1],[2,176,6,184,.7]]){s.save();s.translate(x+d/2,y+d/2);s.rotate(a);s.drawImage(stars[i],-d/2,-d/2,d,d);s.restore()}
+  s.save();s.translate(420,176);s.rotate(-.5);
+  s.beginPath();s.arc(0,0,66,0,Math.PI);s.closePath();s.fillStyle='#f2c81c';s.strokeStyle='#2b1d05';s.lineWidth=8;s.stroke();s.fill();
+  s.beginPath();s.arc(0,0,54,0,Math.PI);s.closePath();s.fillStyle='#fff6b8';s.fill();
+  for(let i=0;i<5;i++){s.beginPath();s.moveTo(0,3);s.arc(0,3,47,i*.63+.05,i*.63+.55);s.closePath();s.fillStyle='#fbdc4a';s.fill()}
+  s.restore();
+  s.beginPath();s.moveTo(20,214);s.bezierCurveTo(48,330,130,368,264,368);s.bezierCurveTo(398,368,480,330,508,214);s.bezierCurveTo(400,252,128,252,20,214);s.closePath();
+  s.strokeStyle='#0a0403';s.lineWidth=10;s.stroke();s.fillStyle=gradient(s,210,160,[[0,'#4a120d'],[.35,'#a3251a'],[1,'#3a0b08']]);s.fill();
+  s.strokeStyle='#e9bd6c';s.lineWidth=6;s.beginPath();s.moveTo(22,218);s.bezierCurveTo(130,256,398,256,506,218);s.stroke();
+  s.strokeStyle='#ffd9c06e';s.lineWidth=7;s.beginPath();s.moveTo(70,270);s.bezierCurveTo(90,312,130,336,176,346);s.stroke();
+  return s.canvas;
+}
+// Where the front fist is in each pose, for Kuroda and Takeda.
+const fists={idle:[[88,-240],[67,-238]],guard:[[97,-232],[84,-254]],punch:[[148,-241],[138,-247]],cross:[[140,-241],[138,-247]],jab:[[140,-241],[120,-240]],
+  kick:[[47,-246],[56,-240]],hurt:[[40,-250],[50,-196]]};
+const settle=k=>k*k*(3-2*k),along=(t,a,b)=>settle(clamp((t-a)/(b-a),0,1));
+// The roundhouse travels level around the body, from behind the back, past the camera and into the other man.
+// `hit` is the moment of contact. Angle 0 points at the opponent, a quarter turn points at the camera.
+const turnAt=(t,back,hit,end)=>t<back?2.3+1.25*along(t,0,back):t<hit?3.55-3.43*((t-back)/(hit-back))**1.35:.12-.62*along(t,hit,end);
+
+Object.assign(Renderer.prototype,{
+  steak(x,y,angle,k=1,long=1,alpha=1){
+    const {c}=this,[w,h]=steakSize;
+    c.save();c.translate(x,y);c.rotate(angle);c.scale(k*long,k);c.globalAlpha*=alpha;
+    c.drawImage(this.kit.steak,-w*.085,-h*.545,w,h);c.restore();
+  },
+  star(x,y,angle,k=1,i=0,alpha=1){
+    const {c}=this,d=starSize*k;
+    c.save();c.translate(x,y);c.rotate(angle);c.globalAlpha*=alpha;c.drawImage(this.kit.stars[i%3],-d/2,-d/2,d,d);c.restore();
+  },
+  // What a man has in his hand between blows. Drawn before him, so his fist closes over it.
+  carry(f,pose){
+    const at=fists[pose]?.[f.id];if(!at)return;
+    const sway=Math.sin(this.time*2.4+f.side)*.03;
+    if(f.weapon==='beef')this.steak(at[0]-3,at[1]+10,(pose==='hurt'?-2.1:-.76)+sway,.84);
+    else for(let i=Math.min(3,f.uses)-1;i>=0;i--)this.star(at[0]+4+i*17-10,at[1]-34-Math.abs(i-1)*-9,i*.5+sway,.86,i);
+  },
+  // A man swinging the steak. `a` is the angle of the turn, `trail` how much of it is still in the air.
+  wield(id,a,trail=0){
+    const {c}=this,sh=id?37:48,sy=-236;
+    const at=a=>{
+      const u=Math.cos(a),v=Math.sin(a),rise=-30*(1-clamp(a/3,0,1));
+      return {x:sh+u*70,y:sy+v*34+rise,angle:Math.atan2(v*.42+rise*.004,u),k:1+.3*v,long:clamp(Math.hypot(u,v*.5),.62,1)};
+    };
+    const grip=p=>[p.x+Math.cos(p.angle)*21,p.y+Math.sin(p.angle)*21];
+    const blade=(p,alpha)=>{const [x,y]=grip(p);this.steak(x,y,p.angle,p.k,p.long,alpha)};
+    const now=at(a),far=Math.sin(a)<0&&a>2,draw=()=>{blade(now,1);this.arm(id,sh,sy,now.x,now.y,'fist')};
+    if(far)draw();
+    this.torso(id);
+    if(trail>0){
+      // The sweep of the slab, then its own afterimages.
+      const n=11;
+      for(let i=0;i<n;i++){
+        const p=at(a+i*.15),q=at(a+(i+1)*.15);if(a+(i+1)*.15>3.5)break;
+        const tip=(p,d)=>[p.x+Math.cos(p.angle)*d*p.k*p.long,p.y+Math.sin(p.angle)*d*p.k*p.long];
+        c.fillStyle='rgba(255,'+(222-i*9)+','+(196-i*12)+','+.5*trail*(1-i/n)**1.4+')';
+        c.beginPath();c.moveTo(...tip(p,96));c.lineTo(...tip(p,248));c.lineTo(...tip(q,248));c.lineTo(...tip(q,96));c.closePath();c.fill();
+      }
+      for(let i=3;i>0;i--)if(a+i*.24<3.4)blade(at(a+i*.24),.26*trail/i);
+    }
+    if(!far)draw();
+  },
+  // The live blow. Contact is the first moment the move can land.
+  clobber(f){
+    const m=f.move,back=Math.max(.02,m.start-.11);
+    this.wield(f.id,turnAt(m.t,back,m.start,m.start+m.active),m.t>back?1-along(m.t,m.start+m.active*.5,m.start+m.active+.08):0);
+  },
+  // Weapons that have come up out of the mud.
+  relic(item){
+    const {c,time}=this,up=1-(1-clamp(item.t/.42,0,1))**3,ground=4-floorAt(item.x);
+    c.save();c.translate(item.x,ground);
+    const beam=c.createLinearGradient(0,-430,0,0);
+    beam.addColorStop(0,'#ffd98a00');beam.addColorStop(.6,'#ffce7a40');beam.addColorStop(1,'#fff0c4a8');
+    c.fillStyle=beam;c.beginPath();c.moveTo(-30*up,0);c.lineTo(-84*up,-430);c.lineTo(84*up,-430);c.lineTo(30*up,0);c.fill();
+    const glow=c.createRadialGradient(0,-135,8,0,-135,150);
+    glow.addColorStop(0,'rgba(255,226,150,'+(.62+.14*Math.sin(time*7))+')');glow.addColorStop(1,'#ffb04a00');
+    c.fillStyle=glow;c.fillRect(-160,-300,320,320);
+    for(let i=0;i<3;i++){const u=(time*.8+i/3)%1;c.strokeStyle='rgba(255,224,160,'+.8*(1-u)+')';c.lineWidth=2.4;c.beginPath();c.ellipse(0,0,24+u*92,3+u*11,0,0,TAU);c.stroke()}
+    c.beginPath();c.rect(-220,-600,440,602);c.clip();
+    const lift=(1-up)*250+Math.sin(time*3)*5,sway=Math.sin(time*2.1)*.07;
+    if(item.kind==='beef')this.steak(0,-34+lift,-Math.PI/2+sway,1.04);
+    else{
+      const [w,h]=traySize;c.save();c.translate(0,-118+lift);c.rotate(sway*.6);c.drawImage(this.kit.tray,-w/2,-h/2,w,h);c.restore();
+      this.star(0,-226+lift+Math.sin(time*4)*4,time*3.2,.92,1);
+    }
+    const size=Math.max(27,17/this.zoom);
+    c.globalAlpha=clamp((item.t-.25)*6,0,1);c.font=size+'px Display,serif';c.textAlign='center';c.lineJoin='round';
+    c.strokeStyle='#120a07';c.lineWidth=size*.24;c.fillStyle='#ffe9bd';
+    const label=weapons[item.kind].item.toUpperCase();c.strokeText(label,0,-306);c.fillText(label,0,-306);
+    c.restore();
+  },
+  // Karaage in the air, with its line of speed and its shadow on the water.
+  missile(s){
+    const {c}=this,d=Math.sign(s.vx),y=4-s.y,spin=s.t*34*d;
+    ellipse(c,s.x,-floorAt(s.x),34,5,'#1c130e66');
+    const g=c.createLinearGradient(s.x-d*210,0,s.x,0);g.addColorStop(0,'#ffcf7a00');g.addColorStop(1,'#ffe6a8b0');
+    c.fillStyle=g;c.beginPath();c.moveTo(s.x-d*210,y);c.lineTo(s.x,y-21);c.lineTo(s.x,y+21);c.fill();
+    for(let i=3;i>0;i--)this.star(s.x-d*i*22,y,spin-i*.6*d,1,0,.2/i);
+    this.star(s.x,y,spin,1.06);
+  },
+  crumbs(x,y,age,seed,n=26){
+    if(age<0||age>.5)return;
+    const {c}=this,r=rng(seed*77+5);
+    for(let i=0;i<n;i++){
+      const a=r()*TAU,v=60+r()**1.5*430,size=1.4+r()**2*6,px=x+Math.cos(a)*(8+v*age),py=y+Math.sin(a)*(8+v*age)+420*age*age;
+      c.save();c.translate(px,py);c.rotate(a+age*14*(r()-.5));c.globalAlpha*=clamp((.5-age)*6,0,1);
+      ellipse(c,.8,1,size*1.15,size*.8,'#3c1809');ellipse(c,0,0,size,size*.68,['#e7a042','#c4702a','#f4bf68','#a4561d'][i%4]);
+      ellipse(c,-size*.3,-size*.25,size*.35,size*.2,'#fff0c8');c.restore();
+    }
+  },
+  // Both weapons in a replay, on the same footing as the close moves: attacker at 0, facing right.
+  weaponPair(q){
+    const {c}=this,{f,e,m,t}=q,{contact:hit,duration,spread}=weapons[m.name],dir=f.dir,gap=spread*2,since=t-hit;
+    c.save();c.translate((f.x+e.x)/2-dir*spread,4-floorAt(f.x));c.scale(dir,1);
+    const beef=m.name==='beef',blow=since>0?1-(1-clamp(since/(duration-hit),0,1))**2:0,slope=floorAt(f.x)-floorAt(e.x);
+    c.save();
+    c.translate(gap+blow*(beef?92:26),slope-(beef?Math.sin(blow*Math.PI*.62)*62:0));c.scale(-1,1);
+    c.translate(0,-150);c.rotate(beef?-.62*blow:-.09*blow+(since>0?Math.sin(t*60)*.018:0));c.translate(0,150);
+    this.sprite(e.id,since>0?'hurt':'idle');if(since>0)this.locks(e.id,'hurt');this.drips(e,since>0?'hurt':'idle');
+    c.restore();
+    if(beef){
+      const back=.17;
+      c.save();c.transform(1,0,-.09*along(t,back,hit),1,0,0);
+      this.wield(f.id,turnAt(t,back,hit,duration),t>back?1-along(t,hit+.05,hit+.22):0);c.restore();
+    }else{
+      const out=t>.13&&t<.5,pose=out?'punch':'guard';
+      const left=[.15,.21,.27].filter(at=>t<at).length;
+      if(left)this.carry({...f,weapon:'star',uses:left},pose);
+      this.sprite(f.id,pose);this.drips(f,pose);
+      for(let i=0;i<3;i++){
+        const from=.15+i*.06,to=hit+i*.06,u=(t-from)/(to-from);if(u<0)continue;
+        const x=150+(gap-18-150)*u,y=-244+[-22,24,62][i]*u;
+        if(u<1){
+          const g=c.createLinearGradient(x-120,0,x,0);g.addColorStop(0,'#ffcf7a00');g.addColorStop(1,'#ffe6a8a0');
+          c.fillStyle=g;c.beginPath();c.moveTo(x-120,y);c.lineTo(x,y-19);c.lineTo(x,y+19);c.fill();
+          this.star(x-13,y,t*26-.4,1,i,.22);this.star(x,y,t*26+i,1,i);
+        }else this.crumbs(gap-18,-244+[-22,24,62][i],t-to,i+1,34);
+      }
+    }
+    c.restore();
+  }
+});
+function prepareArsenal(render){
+  const stars=[7,23,41].map(starArt);
+  render.kit={steak:steakArt(),stars,tray:trayArt(stars)};
+  // Small pictures for the health bars, the Strike button and the Controls page.
+  const icon=paint=>{const s=layer(192,128);s.imageSmoothingQuality='high';paint(s);return s.canvas.toDataURL('image/png')};
+  render.icons={beef:icon(s=>{s.translate(6,78);s.rotate(-.16);s.drawImage(render.kit.steak,0,-64,190,111)}),
+    star:icon(s=>{s.drawImage(stars[1],4,34,92,92);s.drawImage(stars[2],96,34,92,92);s.drawImage(stars[0],46,0,100,100)})};
+}
+
 // replay.js
 
 
@@ -1465,7 +1870,9 @@ Object.assign(Renderer.prototype,{
 //  - The first close move to land in a round is replayed.
 //  - After that, one more at most, at least `gap` later and never the same move twice.
 //  - A close move that ends the round is always replayed.
-const replayRules={gap:20,perRound:2};
+//  - The wagyu counts as a close move. Karaage counts once three stars have hit in a row, or when it ends the round.
+//  `beat` is how long the live blow is seen before a weapon's replay cuts in, in fight steps of 1/120 second.
+const replayRules={gap:20,perRound:2,volley:3,beat:36};
 // Cutting back to the fight. Inputs stay locked until this has finished.
 const replayFade=.2;
 // The defender speaks this long after the replay opens, and has finished this long before the cut back.
@@ -1476,7 +1883,7 @@ const voiceLead=.25,voiceGap=.05;
 //  len   seconds on screen          t     move time at the start and end (see techniques.js)
 //  at    camera centre, in stage units from the midpoint of the pair. +x is toward the defender, -y is up.
 //  box   the width and height that must stay in frame. Portrait is held by width, landscape by height.
-//  roll  camera tilt in degrees     blur  soft background for a long lens
+//  roll  camera tilt in degrees     blur  soft background for a long lens     tall  how far a tall frame follows `at`
 const eyes={kind:'eyes',len:.5};
 const duel={kind:'duel',len:.56};
 const two=(len,t0,t1,o={})=>({kind:'two',len,t:[t0,t1],at:[[-10,-168],[4,-172]],box:[[408,336],[382,312]],roll:[-1.6,-.4],...o});
@@ -1493,6 +1900,10 @@ const reels={
     near(.96,.44,.76,[58,-252],[84,-256],{roll:[2.6,1.2]}),wide(.5,.76,.9)],
   dead:[duel,two(.36,.03,.13),near(.92,.14,.29,[58,-222],[88,-216]),wide(.62,.29,.42)],
   horse:[eyes,two(.4,.03,.15,{at:[[-6,-150],[8,-140]]}),near(.94,.16,.32,[20,-152],[34,-140],{box:[[290,212],[256,186]],roll:[-3,-1.2]}),wide(.62,.32,.48)],
+  beef:[eyes,two(.44,.05,.19,{at:[[-34,-176],[-24,-180]],box:[[486,344],[452,330]]}),
+    near(.96,.215,.44,[58,-236],[96,-254],{box:[[330,216],[292,192]],roll:[-3.4,1.6],tall:.74}),wide(.7,.44,.76,{at:[[24,-190],[44,-196]],box:[[566,384],[600,420]]})],
+  star:[duel,near(.44,.05,.2,[-92,-226],[-60,-232],{box:[[300,190],[290,184]],roll:[-2.4,-1]}),
+    near(.98,.2,.6,[-40,-238],[136,-236],{box:[[310,196],[268,176]],tall:1}),wide(.6,.6,.8,{at:[[10,-176],[4,-180]],box:[[560,350],[580,372]]})],
   belly:[duel,two(.36,.03,.12),near(.92,.13,.29,[34,-212],[52,-208],{box:[[286,196],[250,176]]}),wide(.64,.29,.43)]
 };
 // The last shot of the round holds on both men against the title's red sun.
@@ -1500,7 +1911,8 @@ const curtain=last=>({...last,kind:'curtain',len:last.len+.5,blur:false,
   at:[last.at[0],[0,-186]],box:[last.box[0],[430,404]],roll:[last.roll[0],0]});
 
 // The recording that belongs to a landed move: the defender's own line for it.
-const lineFor=({m,e})=>m.name+'-'+roster[e.id].name.toLowerCase();
+// The weapons have none, so he says what he always says after a heavy blow.
+const lineFor=({m,e})=>weapons[m.name]?roster[e.id].name.toLowerCase()+'-hit':m.name+'-'+roster[e.id].name.toLowerCase();
 
 class Reel{
   constructor(take,finish=false,spoken=0){
@@ -1512,7 +1924,7 @@ class Reel{
     // How late the line may start and still finish in time.
     this.line=lineFor(take);this.speaks=spoken>0;this.slack=this.length-voiceLead-spoken-voiceGap/2-replayFade;
     // Seconds from the opening to the blow, which the recorded cue is lined up with.
-    this.contactAt=0;const hit=techniques[this.name].contact;
+    this.contactAt=0;const hit=named[this.name].contact;
     for(const s of this.shots){
       if(s.t&&s.t[1]>=hit){this.contactAt+=s.len*clamp((hit-s.t[0])/(s.t[1]-s.t[0]),0,1);break}
       this.contactAt+=s.len;
@@ -1536,7 +1948,7 @@ class Reel{
     const cues=[],{index}=this,before=this.shot.t?this.q.t:0;
     this.at=Math.min(this.length,this.at+dt);this.seek();
     if(this.skipped)return cues;
-    const hit=techniques[this.name].contact;
+    const hit=named[this.name].contact;
     if(this.index!==index)cues.push('cut');
     if(before<hit&&this.shot.t&&this.q.t>=hit)cues.push('contact');
     return cues;
@@ -1552,21 +1964,29 @@ class Reel{
 class Director{
   // `spoken` gives the length of a recorded line in seconds.
   constructor(spoken=()=>0){this.spoken=spoken;this.round()}
-  round(){this.shown=[];this.last=0;this.take=null;this.landed=false}
+  round(){this.shown=[];this.last=0;this.take=null;this.landed=false;this.wait=0}
   // The engine emits 'technique' only when a move connects unblocked, and 'release' when its
   // damage has been applied. Everything on screen comes from that pair of fighters.
   event(name,f,m,duel){
     if(name==='round')this.round();
     if(name==='technique'){
       this.take={m:{name:m.name},f:{...f,move:null},e:{...duel.f[1-f.side],move:null}};
-      this.landed=false;
+      this.landed=false;this.wait=0;
     }
-    if(name==='release'&&this.take)this.landed=true;
+    // A weapon lands without holding the fight still. Both men take the same places for its replay.
+    if(name==='hit'&&weapons[m?.name]){
+      const by=duel.f[1-f.side],dir=m.dir||by.dir,{spread}=weapons[m.name],mid=clamp((f.x+by.x)/2,spread-WALL,WALL-spread);
+      this.take={m:{name:m.name},f:{...by,x:mid-dir*spread,y:0,dir,move:null,weapon:''},e:{...f,x:mid+dir*spread,y:0,dir:-dir,move:null}};
+      this.landed=true;this.wait=replayRules.beat;
+    }
+    if(name==='release'&&this.take&&!weapons[this.take.m.name])this.landed=true;
   }
   allows(name,timer){
     if(!this.shown.length)return true;
     return this.shown.length<replayRules.perRound&&!this.shown.includes(name)&&this.last-timer>=replayRules.gap;
   }
+  // Whether the weapon blow that has just landed will be replayed.
+  get pending(){return this.wait>0?this.take:null}
   // True while a close move that will probably earn a replay is under way.
   expects(duel){
     const q=duel.sequence;
@@ -1575,9 +1995,10 @@ class Director{
   // Call after every combat step. Returns a reel once per landed move at most.
   next(duel){
     if(!this.landed)return null;
+    if(this.wait>0&&--this.wait)return null;
     const {take}=this,finish=duel.phase==='over';
     this.take=null;this.landed=false;
-    if(!finish&&!this.allows(take.m.name,duel.timer))return null;
+    if(!finish&&(!this.allows(take.m.name,duel.timer)||take.m.name==='star'&&take.f.combo<replayRules.volley))return null;
     this.shown.push(take.m.name);this.last=duel.timer;
     return new Reel(take,finish,this.spoken(lineFor(take)));
   }
@@ -1613,7 +2034,7 @@ class ClipStore{
 // Frames before the contact frame fill the time up to contact, the rest fill the release,
 // so the camera, splash and sound stay in step with any number of frames.
 function clipFrame(clip,move,t){
-  const {contact,duration}=techniques[move],hit=clip.contact-1;
+  const {contact,duration}=named[move],hit=clip.contact-1;
   const n=t<contact?hit*t/contact:hit+(clip.count-hit)*(t-contact)/(duration-contact);
   return Math.max(0,Math.min(clip.count-1,Math.floor(n+1e-6)));
 }
@@ -1783,12 +2204,14 @@ const plans={
   wet:   {spot:[99,-269],head:[100,-276],burst:[16,0,270,3.2],spray:24},
   dead:  {spot:[126,-211],burst:[84,.62,640,6]},
   horse: {spot:[43,-105],burst:[84,.7,580,6]},
-  belly: {spot:[66,-184],burst:[88,.66,660,6]}
+  belly: {spot:[66,-184],burst:[88,.66,660,6]},
+  beef:  {spot:[106,-256],head:[118,-268],burst:[96,.3,720,6],spray:42},
+  star:  {spot:[147,-250],head:[150,-262],burst:[26,.1,360,4],spray:22}
 };
 // Every drop has a birth time on the move's own clock, so a cut or a pause never disturbs it.
 // Coordinates start from the midpoint of the pair, with +x toward the defender.
 function splashFor(name){
-  const {spot:[sx,sy],head,burst,spray,trail}=plans[name],hit=techniques[name].contact,list=[];
+  const {spot:[sx,sy],head,burst,spray,trail}=plans[name],hit=named[name].contact,list=[];
   const r=rng(name.length*37+name.charCodeAt(0));
   const add=(x,y,vx,vy,born,size,mud)=>list.push({x,y,vx,vy,born,size,kind:(mud?2:0)+(r()<.62?1:0)});
   if(burst)for(let i=0;i<burst[0];i++){
@@ -1927,12 +2350,12 @@ Object.assign(Renderer.prototype,{
     const p=1-(1-k)**1.7,[[x0,y0],[x1,y1]]=shot.at,[b0,b1]=shot.box;
     let ax=blend(x0,x1,p)+Math.sin(reel.at*1.9)*1.6,ay=blend(y0,y1,p)+Math.cos(reel.at*1.5)*1.3;
     // A tall frame stays nearer the midpoint, so both faces remain in the close-up.
-    if(portrait&&shot.kind==='near')ax*=.55;
+    if(portrait&&shot.kind==='near')ax*=shot.tall||.55;
     if(shot.kind==='near'&&clip?.focus){ax+=clip.focus[0]-(x0+x1)/2;ay+=clip.focus[1]-(y0+y1)/2}
     const zoom=Math.min(w/blend(b0[0],b1[0],p),ih/blend(b0[1],b1[1],p));
     const base=Math.min(w/408,ih/336),mid=(f.x+e.x)/2,ground=4-floorAt(f.x);
     const roll=blend(...shot.roll,p)*Math.PI/180*dir*(portrait?.8:1);
-    const hit=techniques[q.m.name].contact,since=q.t-hit;
+    const {contact:hit,spread=96}=named[q.m.name],since=q.t-hit;
     const flash=since>=0?Math.max(0,1-since*9):0,jolt=flash*flash*6;
     const over=Math.sin(Math.abs(roll))*Math.max(w,ih)*.6+14;
     c.save();
@@ -1951,7 +2374,7 @@ Object.assign(Renderer.prototype,{
     c.save();c.translate(w/2,cy);c.scale(zoom,zoom);c.translate(-mid-dir*ax,-ground-ay);
     if(!shot.blur)this.gravel();
     for(const man of [f,e]){
-      const y=-floorAt(man.x),x=man===f?mid-dir*96:mid+dir*96;
+      const y=-floorAt(man.x),x=man===f?mid-dir*spread:mid+dir*spread;
       ellipse(c,x,y,132,12,'#140d0a86');
       if(y)continue;
       for(let j=0;j<4;j++){
@@ -2020,35 +2443,32 @@ function prepareReels(render,store){
 }
 
 // input.js
-
+// Three buttons and a way to walk. Rows: action, Player 1, Player 2, gamepad.
 const keys=[
-  ['Left / Right','A  D','←  →','Stick / D-pad','left right'],
-  ['Jump','W','↑','Up','jump'],['Crouch','S','↓','Down','down'],
-  ['Light','F','J','X','light'],['Heavy','G','K','Y','heavy'],
-  ['Block / Parry','H','L','LB','block'],['Dodge','R','U','A','dodge'],
-  ['Throw','T','I','B','grab'],['Charge','Y','O','RT','special'],
-  ['Moves','E','P','RB','moves']
+  ['Move','A  D','←  →','Stick or D-pad'],['Jump','W','↑','Up'],
+  ['Strike','F or Space','J','A or X'],['Grab','G','K','B or Y'],['Guard','H','L','LB or RB']
 ];
-const map={};
-for(const row of keys){
-  const actions=row[4].split(' ');
-  for(let i=0;i<=1;i++)row[1+i].split(/ +/).forEach((key,n)=>{
-    const code=({'←':'ArrowLeft','→':'ArrowRight','↑':'ArrowUp','↓':'ArrowDown'})[key]||'Key'+key;
-    map[code]=[i,actions[n]];
-  });
-}
+// Codes for each player. In Solo Duel both halves of the keyboard move the same man.
+const map={
+  KeyA:[0,'left'],KeyD:[0,'right'],KeyW:[0,'jump'],KeyF:[0,'strike'],Space:[0,'strike'],KeyG:[0,'close'],KeyH:[0,'block'],
+  ArrowLeft:[1,'left'],ArrowRight:[1,'right'],ArrowUp:[1,'jump'],KeyJ:[1,'strike'],KeyK:[1,'close'],KeyL:[1,'block']
+};
 const menuMap={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',
   KeyW:'up',KeyS:'down',KeyA:'left',KeyD:'right',Enter:'ok',NumpadEnter:'ok',
   Space:'ok',Escape:'back',Backspace:'back',Tab:'down'};
-const padMap=['dodge','grab','light','heavy','block','moves','block','special',null,null,null,null,'jump','down','left','right'];
+// Every face button attacks and every shoulder guards, so no press is wasted.
+const padMap=['strike','close','strike','close','block','block','block','block',null,null,null,null,'jump',null,'left','right'];
 const padMenu=['ok','back',null,null,null,null,null,null,'back','pause',null,null,'up','down','left','right'];
+// What the on-screen reminder shows for each device.
+const caps={key:[['F','G','H'],['J','K','L']],pad:[['A','B','LB'],['A','B','LB']]};
 
 class Input {
   // `mode` returns 'fight', 'replay' or 'menu'. During a replay the fight controls only record
   // what is still held, so a guard carries on afterwards but no press can reach the fight.
+  // Skip has buttons of its own (Enter, Start), so hammering Strike never cuts a replay short.
   constructor(action,wake,mode){
-    this.action=action;this.wake=wake;this.mode=mode;this.device='key';
-    this.sources=new Map();this.picks=[null,null];this.taps=[{},{}];this.prev=new Map();this.slots=[];
+    this.action=action;this.wake=wake;this.mode=mode;this.device='key';this.used=['key','key'];this.solo=true;
+    this.sources=new Map();this.taps=[{},{}];this.prev=new Map();this.slots=[];
     const onKey=(e,press)=>{
       if(press&&!e.repeat){wake();this.device='key'}
       if(e.altKey||e.ctrlKey||e.metaKey)return;
@@ -2058,10 +2478,13 @@ class Input {
       if(!press){this.release(code);return}
       if(e.repeat)return;
       const mode=this.mode();
-      if(mode==='replay'&&nav==='ok')action('skip');
+      if(mode==='replay'&&nav==='ok'&&!map[code])action('skip');
       else if(mode==='menu'||nav==='back'){
         if(nav)action(nav==='down'&&e.shiftKey?'up':nav);
-      }else if(map[code])this.press(code,...map[code]);
+      }else if(map[code]){
+        const [i,key]=map[code],who=this.solo?0:i;
+        this.used[who]='key';this.press(code,who,key);
+      }
     };
     window.addEventListener('keydown',e=>onKey(e,true));
     window.addEventListener('keyup',e=>onKey(e,false));
@@ -2071,96 +2494,52 @@ class Input {
         document.body.classList.add('touch');window.dispatchEvent(new Event('resize'));
       }
     },{capture:true});
+    // A finger may slide from one button to the next.
     const zone=document.getElementById('pads');
     const touch=(e,start)=>{
       const id='finger'+e.pointerId;
       if(!start&&!zone.hasPointerCapture(e.pointerId))return;
       const el=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-move]');
-      if(!el){if(this.sources.get(id)?.key!=='moves')this.release(id);return}
-      if(el.dataset.pick){
-        if(start){e.preventDefault();this.choose(+el.dataset.player,el.dataset.pick,true)}
-        else {
-          const source=this.sources.get(id);
-          if(source?.key==='moves'&&source.player===+el.dataset.player&&
-              Math.hypot(e.clientX-source.x,e.clientY-source.y)>12)
-            this.choose(source.player,el.dataset.pick,false);
-        }
-        return;
-      }
-      if(!start&&this.sources.get(id)?.key==='moves')return;
+      if(!el){this.release(id);return}
       if(start)zone.setPointerCapture(e.pointerId);
       e.preventDefault();this.press(id,+el.dataset.player,el.dataset.move,el);
-      const s=this.sources.get(id);
-      if(start&&s){s.x=e.clientX;s.y=e.clientY}
     };
     zone.onpointerdown=e=>touch(e,true);
     zone.onpointermove=e=>touch(e,false);
     for(const type of ['pointerup','pointercancel','lostpointercapture'])
-      zone.addEventListener(type,e=>this.release('finger'+e.pointerId,type==='pointercancel'));
+      zone.addEventListener(type,e=>this.release('finger'+e.pointerId));
     if(navigator.maxTouchPoints||matchMedia('(pointer:coarse)').matches)document.body.classList.add('touch');
   }
   press(id,player,key,el){
     const current=this.sources.get(id);
     if(current?.key===key&&current.player===player)return;
     this.release(id);
-    const replay=this.mode()==='replay';
-    if(replay&&key==='moves')return;
     this.sources.set(id,{key,player,el});
-    if(replay){el?.classList.add('pressed');return}
-    if(key==='moves'){
-      this.picks[player]={choice:'wedgie',touch:!!el,drag:false};
-      this.direction(player);
-    }else if(this.picks[player])this.direction(player);
-    else this.taps[player][key]=true;
     el?.classList.add('pressed');
+    if(this.mode()!=='replay')this.taps[player][key]=true;
   }
-  direction(i){
-    const has=key=>+Array.from(this.sources.values()).some(s=>s.player===i&&s.key===key);
-    this.choose(i,gridChoice(has('right')-has('left'),has('down')-has('jump')),false,false);
-  }
-  choose(i,key,commit,drag=true){
-    const p=this.picks[i];if(!p)return;
-    p.choice=key;p.drag=drag;
-    if(commit){if(key!=='cancel')this.taps[i][key]=true;this.picks[i]=null}
-    const el=document.querySelector('#moves'+i);
-    if(el){
-      el.hidden=commit;
-      for(const b of el.children)b.classList.toggle('picked',b.dataset.pick===key);
-    }
-  }
-  release(id,cancel=false){
+  release(id){
     const source=this.sources.get(id);
-    if(source?.key==='moves'){
-      const i=source.player,p=this.picks[i];
-      if(p&&!cancel&&(!p.touch||p.drag))this.choose(i,p.choice,true);
-      else if(cancel){
-        this.picks[i]=null;
-        const grid=document.getElementById('moves'+i);
-        if(grid)grid.hidden=true;
-      }
-    }
     if(source){source.el?.classList.remove('pressed');this.sources.delete(id)}
   }
   clear(){
-    for(const id of this.sources.keys())this.release(id,true);
-    this.picks=[null,null];
-    this.taps=[{},{}];
+    for(const id of this.sources.keys())this.release(id);
+    this.settle();
   }
-  // Forget presses and open move grids, and keep whatever is physically held.
+  // Forget presses, and keep whatever is physically held. A Strike that was already down when the picture
+  // changed has to be pressed again, so it never turns into a charged blow by accident.
   settle(){
-    for(const i of [0,1]){
-      this.picks[i]=null;this.taps[i]={};
-      const grid=document.getElementById('moves'+i);if(grid)grid.hidden=true;
-    }
+    this.taps=[{},{}];
+    for(const source of this.sources.values())if(source.key==='strike')source.old=true;
   }
   read(i){
-    if(this.picks[i]){this.taps[i]={};return {held:{},tap:{}}}
     const held={};
-    for(const source of this.sources.values())if(source.player===i)held[source.key]=true;
+    for(const source of this.sources.values())if(source.player===i&&!source.old)held[source.key]=true;
     const tap=this.taps[i];this.taps[i]={};
     return {held,tap};
   }
   poll(solo){
+    this.solo=solo;
     // One mode for the whole poll. A button pressed together with Skip is dropped.
     const mode=this.mode();
     const pads=Array.from(navigator.getGamepads?.()||[]).filter(Boolean);
@@ -2174,16 +2553,16 @@ class Input {
       const i=solo?0:this.slots.indexOf(pad.index), before=this.prev.get(pad.index)||[];
       const [x,y]=pad.axes;
       const buttons=padMap.map((_,n)=>!!pad.buttons[n]?.pressed||
-        (n===12&&y<-.55)||(n===13&&y>.55)||(n===14&&x<-.48)||(n===15&&x>.48));
+        (n===12&&y<-.55)||(n===13&&y>.55)||(n===14&&x<-.4)||(n===15&&x>.4));
       for(let n=0;n<buttons.length;n++){
         const id='pad'+pad.index+'-'+n;
         if(!buttons[n]){this.release(id);continue}
         if(before[n])continue;
-        this.wake();this.device='pad';
-        if(mode==='menu'||n===9||n===8){
+        this.wake();this.device=this.used[i]='pad';
+        if(mode==='replay'&&n===9)this.action('skip');
+        else if(mode==='menu'||n===9||n===8){
           if(padMenu[n])this.action(padMenu[n]);
-        }else if(mode==='replay'&&n===0)this.action('skip');
-        else if(padMap[n]&&this.mode()===mode)this.press(id,i,padMap[n]);
+        }else if(padMap[n]&&this.mode()===mode)this.press(id,i,padMap[n]);
       }
       this.prev.set(pad.index,buttons);
     }
@@ -2329,7 +2708,7 @@ class Sound {
       }
     }
   }
-  fx(event,heavy){
+  fx(event,heavy,name){
     if(!this.effects||!this.ctx||this.ctx.state!=='running')return;
     const reel=event.startsWith('reel');
     if(reel){if(!this.quiet)return;if(!this.scene)this.openScene()}
@@ -2342,7 +2721,26 @@ class Sound {
         this.voice(t+i*.029,f*.6,f,.075+Math.random()*.09,v*(.09+Math.random()*.12));
       }
     };
+    // Fried coating breaking: a handful of very short, bright cracks.
+    const crunch=(v,at=0)=>{
+      for(let i=0;i<9;i++)this.voice(t+at+i*.013+Math.random()*.012,2600+Math.random()*3800,900+Math.random()*900,.022+Math.random()*.03,v*(.34+Math.random()*.4),'noise',bus,.001);
+    };
+    // A cold slab of beef: a flat wet slap over a deep body.
+    const slab=v=>{
+      sound(1900,240,.09,v,'noise',bus,.001);sound(760,96,.3,v*.7,'noise',bus,.002);sound(128,34,.5,v*.85);
+      this.voice(t+.05,540,130,.16,v*.35,'noise',bus,.004);
+    };
+    if(name==='beef'){
+      if(event==='swing'){sound(210,1250,.2,.4,'noise',bus,.12);sound(96,52,.3,.2,'triangle',bus,.06);return}
+      if(event==='hit'||event==='block'){slab(event==='hit'?.95:.5);this.drum(t,event==='hit'?1.15:.5,bus);if(event==='hit')mud(.6);return}
+    }else if(name==='star'){
+      if(event==='swing'){sound(2300,5200,.11,.2,'noise',bus,.02);sound(1870,2490,.16,.045,'triangle',bus,.004);return}
+      if(event==='hit'||event==='block'){crunch(event==='hit'?.62:.4);sound(260,70,.12,.3,'triangle');return}
+    }
     switch(event){
+      case 'pop':mud(.72);sound(98,294,.62,.22,'triangle',bus,.2);
+        for(const [i,f] of [587,880,1175].entries())this.voice(t+.2+i*.075,f*1.004,f,.7,.075,'sine',bus,.005);break;
+      case 'armed':this.drum(t,.7,bus);sound(1175,1168,.75,.13);sound(1762,1755,.5,.07);sound(4200,900,.12,.16,'noise');break;
       case 'step':case 'leap':mud(.21);break;
       case 'land':case 'fall':mud(.84);this.drum(t,.5,bus);break;
       case 'technique':sound(1110,156,.27,.18,'noise');break;
@@ -2366,6 +2764,7 @@ class Sound {
       case 'reel-cut':
         sound(58,40,.5,.5);this.voice(t+.17,52,37,.55,.34,'sine',bus);sound(2100,320,.34,.07,'noise',bus,.12);break;
       case 'reel-contact':
+        if(name==='star'){crunch(.7);crunch(.55,.13);crunch(.5,.27)}else if(name==='beef')slab(.8);
         this.drum(t,1.05,bus);sound(92,27,1.5,.6);sound(1500,70,1.05,.4,'noise');
         for(let i=0;i<9;i++){const f=70+Math.random()*230;this.voice(t+.07+i*.068,f*.6,f,.16,.13,'sine',bus)}break;
       case 'round':sound(290,287,1.47,.16);sound(436,431,1.27,.088);break;
@@ -2579,6 +2978,7 @@ function introFrame(r,t){
 
 
 
+
 const paths={
   back:'M21 12H3m7-7-7 7 7 7',
   note:'M9 17V5l11-2v12M9 17a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0M20 15a3.5 3 0 1 1-7 0a3.5 3 0 1 1 7 0M9 9l11-2',
@@ -2592,28 +2992,28 @@ const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[n
 const btn=(id,label,cls='choice')=>'<button data-id="'+id+'" class="'+cls+'">'+label+'</button>';
 const link='<a href="../" data-id="arcade">'+icon('back')+' Arcade</a>';
 const crest='<div class="crest"><i></i><svg viewBox="0 0 72 26" aria-hidden="true"><path d="M2 13h16l11-9 14 18 11-9h16M2 13h16l11 9L43 4l11 9h16M25 13 36 3l11 10-11 10Z"/></svg><i></i></div>';
+// The three things a man can do besides walking and jumping.
+const acts=[['strike','Strike'],['close','Grab'],['block','Guard']];
 function pad(i){
-  const parts=items=>items.map(([key,name])=>'<button aria-label="'+key+'" data-player="'+i+'" data-move="'+key+'">'+(name||icon(key))+'</button>').join('');
-  return '<section><div class="dpad">'+parts([['jump'],['left'],['right'],['down']])+'</div><small>P'+(i+1)+'</small><div class="actions">'+
-    parts([['dodge','Dodge'],['grab','Throw'],['special','Charge'],['moves','Moves'],['light','Light'],['heavy','Heavy'],['block','Block']])+'</div>'+
-    '<div hidden class="moves" id="moves'+i+'">'+grid.map(k=>'<button data-player="'+i+'" data-move="pick" data-pick="'+k+'">'+techniques[k].label+'</button>').join('')+
-    '<button data-move="pick" data-player="'+i+'" data-pick="cancel">Cancel</button></div></section>';
+  const part=(key,name)=>'<button aria-label="'+(name||key)+'" data-player="'+i+'" data-move="'+key+'">'+(name?'<img alt="" hidden><span>'+name+'</span>':icon(key))+'</button>';
+  return '<section><div class="dpad">'+part('jump')+part('left')+part('right')+'</div><small>P'+(i+1)+'</small><div class="actions">'+
+    acts.map(a=>part(...a)).join('')+'</div></section>';
 }
-const tips='<p>Light, Light, Heavy chains. Block on impact to parry.<br>Hold Charge until it glows, then release.</p>';
-function moveGuide(){
-  return '<div class="guide"><h3>Close moves</h3><p>Hold Moves, aim, then release.<br>On touch, tap Moves and pick a name.</p><div>'+
-    grid.map(k=>'<span>'+techniques[k].label+'<small>'+techniques[k].effect+'</small></span>').join('')+'</div></div>';
-}
-function manual(){
+// The same three on a keyboard or gamepad, as a quiet reminder in the corner.
+const hint=i=>'<div class="hint side'+i+'">'+acts.map(([key,name],n)=>'<span data-act="'+key+'"><kbd>'+caps.key[i][n]+'</kbd><em>'+name+'</em></span>').join('')+'</div>';
+function manual(icons){
+  const cell=(item,i)=>'<td'+(i===1||i===2?' class="key"':'')+'>'+item+'</td>';
   return '<div class="manual"><h2>Controls</h2><div class="columns"><div><table><thead><tr><th>Action</th><th>P1</th><th>P2</th><th>Pad</th></tr></thead><tbody>'+
-    [...keys,['Pause','Esc','Esc','Start'],['Skip replay','Space','Enter','A']].map(row=>'<tr>'+row.slice(0,4).map((item,i)=>'<td'+(i===1||i===2?' class="key"':'')+'>'+item+'</td>').join('')+'</tr>').join('')+
-    '</tbody></table>'+tips+'</div>'+moveGuide()+'</div>'+btn('back','Back')+'</div>';
+    [...keys,['Pause','Esc','Esc','Start'],['Skip replay','Enter','Enter','Start']].map(row=>'<tr>'+row.map(cell).join('')+'</tr>').join('')+
+    '</tbody></table><p>In Solo Duel both sets of keys are yours.<br>Tap Strike for a combo. Hold it for a charged blow.<br>Grab picks the close move. It beats Guard.</p></div>'+
+    '<div class="guide"><h3>Weapons</h3><p>They rise from the mud on their own.<br>Touch one and Strike uses it.</p><div>'+
+    weaponOrder.map(k=>'<span><img alt="" src="'+icons[k]+'"><b>'+weapons[k].title+'</b><small>'+weapons[k].tip+'</small></span>').join('')+'</div></div></div>'+btn('back','Back')+'</div>';
 }
 function meter(f,solo){
   const tag=f.side===1&&solo?'CPU':'P'+(f.side+1);
   return '<section class="meter side'+f.side+'"><div class="name"><b>'+tag+'</b>'+f.style.name+
     '<div class="marks"><i></i><i></i></div></div><div class="life"><i></i><b></b></div>'+
-    '<div class="guard"><i></i></div><div class="call"></div></section>';
+    '<div class="guard"><i></i></div><div class="arm" hidden><img alt=""><span></span><u></u></div><div class="call"></div></section>';
 }
 class UI {
   constructor(game){
@@ -2659,9 +3059,9 @@ class UI {
         '</div><h2>Choose Fighter</h2>'+crest+'<div class="setting">Player 1</div>'+
         btn('fighter',this.setting(roster[g.player].full),'selector')+
         '<div class="style">'+roster[g.player].rank+' · '+roster[g.player].style+' · '+roster[g.player].skill+'</div>'+
-        (g.solo?'<div class="setting">Difficulty</div>'+btn('level',this.setting(['Easy','Normal','Hard'][g.level]),'selector'):
+        (g.solo?'<div class="setting">Difficulty</div>'+btn('level',this.setting(levels[g.level].name),'selector'):
           '<div class="setting">Player 2</div><div class="opponent">'+roster[1-g.player].full+'</div>')+
-        btn('start','Start Duel')+btn('back','Back','plain')+'</div>';
+        '<div class="setting tip">Weapons rise on their own. Touch one, then Strike.</div>'+btn('start','Start Duel')+btn('back','Back','plain')+'</div>';
       defaultId='start';
     }else if(screen==='intro'){
       html='<div id="caption"></div>'+btn('skip','Skip '+icon('skip'),'plain skip');
@@ -2671,28 +3071,29 @@ class UI {
       this.pads.innerHTML=pad(0)+(g.solo?'':pad(1));
       html='<div class="hud">'+meter(g.duel.f[0],g.solo)+'<div class="clock"></div>'+meter(g.duel.f[1],g.solo)+'</div>'+
         btn('pause',icon('pause'),'pause')+'<div class="banner"></div><div class="skill"></div>'+
-        '<div class="credit"></div>'+btn('skipreel','','plain cut');
+        hint(0)+(g.solo?'':hint(1))+'<div class="credit"></div>'+btn('skipreel','','plain cut');
     }else if(screen==='pause'){
       html=this.top()+'<div class="stack"><h2>Paused</h2>'+crest+btn('resume','Resume')+
         btn('restart','Restart Duel')+btn('help','Controls')+btn('title','Main Menu')+'</div>';
       defaultId='resume';
     }else if(screen==='help'){
-      html=manual();defaultId='back';
+      html=manual(g.render.icons);defaultId='back';
     }else if(screen==='result'){
       const d=g.duel;
       html='<div class="stack"><div class="eyebrow">'+d.score.join('  /  ')+'</div><h2>'+d.f[d.winner].style.name+' Wins</h2>'+
         crest+btn('rematch','Rematch')+btn('setup','Change Fighter')+btn('title','Main Menu')+'</div>';
       defaultId='rematch';
     }
-    this.root.innerHTML=html;
+    this.root.innerHTML=html;this.shown=performance.now();
     this.buttons=[...this.root.querySelectorAll('[data-id]')];
     this.select(this.buttons.find(el=>el.dataset.id===(focus||defaultId)));
     g.render.resize();this.fit();
     if(screen==='play'){
       this.meters=[...this.root.querySelectorAll('.meter')].map(el=>({
         bar:el.querySelector('.life b'),trail:el.querySelector('.life i'),guard:el.querySelector('.guard i'),
-        marks:el.querySelectorAll('.marks i'),call:el.querySelector('.call'),until:0
+        marks:el.querySelectorAll('.marks i'),call:el.querySelector('.call'),until:0,arm:el.querySelector('.arm'),holding:null
       }));
+      this.hints=[...this.root.querySelectorAll('.hint')];this.capsFor=[];
       this.clock=this.root.querySelector('.clock');this.banner=this.root.querySelector('.banner');this.skill=this.root.querySelector('.skill');
       this.skillUntil=0;this.root.querySelector('.pause').ariaLabel='Pause';
       if(g.replay)this.reel(g.replay);
@@ -2705,9 +3106,9 @@ class UI {
     document.body.classList.toggle('reel',!!reel);
     const credit=this.root.querySelector('.credit');
     if(!reel||!credit)return;
-    credit.innerHTML='<small>Replay</small><span>'+roster[reel.take.f.id].name+'</span><b>'+techniques[reel.name].label+'</b>';
+    credit.innerHTML='<small>Replay</small><span>'+roster[reel.take.f.id].name+'</span><b>'+named[reel.name].label+'</b>';
     const device=this.game.input.device;
-    this.root.querySelector('.cut').innerHTML='Skip '+(device==='key'?'<kbd>Space</kbd>':device==='pad'?'<kbd>A</kbd>':'')+icon('skip');
+    this.root.querySelector('.cut').innerHTML='Skip '+(device==='key'?'<kbd>Enter</kbd>':device==='pad'?'<kbd>Start</kbd>':'')+icon('skip');
   }
   setting(value){
     return '<span data-step="-1">'+icon('left')+'</span>'+value+'<span data-step="1">'+icon('right')+'</span>';
@@ -2733,6 +3134,8 @@ class UI {
       else if(s==='result')this.choose('title');
       return;
     }
+    // Somebody still hammering Strike at the knockout should get to read who won.
+    if(s==='result'&&performance.now()-this.shown<900)return;
     const id=this.focused?.dataset.id;
     if(key==='ok'||key==='pause'){this.choose(id);return}
     const step=key==='left'||key==='up'?-1:1;
@@ -2777,6 +3180,17 @@ class UI {
       const meter=this.meters[f.side];
       meter.call.textContent=techniques[move.name].label;meter.until=now+techniques[move.name].duration+.4;
     }
+    if(type==='armed'){
+      const {title,use}=weapons[move.name],meter=this.meters[f.side];
+      meter.call.textContent='Strike to '+use.toLowerCase();meter.until=now+1.7;
+      if(!this.game.solo||!f.side){this.skillUntil=now+.9;this.skill.textContent=title}
+    }
+    // The picture belongs to the blow, not to the title.
+    if(type==='swing')this.skillUntil=Math.min(this.skillUntil,now+(move.name==='skill'?1:0));
+    if(type==='hit'&&weapons[move?.name]){
+      const by=this.game.duel.f[1-f.side],meter=this.meters[by.side];
+      meter.call.textContent=weapons[move.name].label+(by.combo>1?' x'+by.combo:'');meter.until=now+.8;
+    }
     const text={wait:'Recovering',numb:'Dead arm',parry:'Parry',break:'Guard break',wall:'Wall hit',charged:'Ready',throw:'Throw'}[type];
     if(text){
       const meter=this.meters[type==='throw'?1-f.side:f.side];meter.call.textContent=text;meter.until=now+.74;
@@ -2793,11 +3207,18 @@ class UI {
       m.guard.style.transform='scaleX('+(f.charge?Math.min(1,f.charge/f.style.charge):f.guard/100)+')';
       m.guard.classList.toggle('charging',!!f.charge);
       m.marks.forEach((mark,i)=>mark.classList.toggle('won',d.score[f.side]>i));
+      this.hold(f,m);
       if(t>m.until){
         const status=f.dazed?'Stunned':f.numb?'Light disabled':f.limp?'Slowed':'';
         write(m.call,status||(f.combo>=2?f.combo+' hits':''));
       }
     }
+    // The reminder follows whatever each player last pressed.
+    this.hints.forEach((el,i)=>{
+      const device=this.game.input.used[i];
+      if(this.capsFor[i]===device)return;
+      this.capsFor[i]=device;el.querySelectorAll('kbd').forEach((k,n)=>k.textContent=caps[device][i][n]);
+    });
     let label='';
     if(d.phase==='ready')label='Round '+d.round;
     if(d.phase==='fight'&&d.elapsed<.41)label='Fight';
@@ -2805,9 +3226,25 @@ class UI {
     write(this.banner,label);
     if(t>this.skillUntil||label)write(this.skill,'');
   }
+  // Shows the weapon in hand beside the health bar and on the Strike button itself.
+  hold(f,m){
+    const now=f.weapon+f.uses;
+    if(m.holding===now)return;
+    m.holding=now;
+    const w=weapons[f.weapon],src=w?this.game.render.icons[f.weapon]:'';
+    m.arm.hidden=!w;
+    if(w){m.arm.children[0].src=src;m.arm.children[1].textContent=w.item;m.arm.children[2].textContent='x'+f.uses}
+    const button=this.pads.querySelector('[data-player="'+f.side+'"][data-move="strike"]'),hint=this.hints[f.side]?.querySelector('[data-act="strike"]');
+    if(button){
+      button.classList.toggle('armed',!!w);button.firstChild.hidden=!w;if(w)button.firstChild.src=src;
+      button.lastChild.textContent=w?w.use+' x'+f.uses:'Strike';
+    }
+    if(hint){hint.classList.toggle('armed',!!w);hint.lastChild.textContent=w?w.use:'Strike'}
+  }
 }
 
 // main.js
+
 
 
 
@@ -2830,7 +3267,7 @@ async function boot(resources){
   const voices=new Voices(sound,resources.recordings,document.getElementById('line')),barks=new Barks();
   const clips=new ClipStore(resources.clips),director=new Director(id=>voices.length(id));
   timeIntro(id=>voices.length(id));
-  prepareReels(render,clips);
+  prepareReels(render,clips);prepareArsenal(render);
   const game={sound,voices,render,replay:null,player:0,level:1,solo:true,screen:'title',
     start(){
       voices.hush();this.endReplay();director.round();this.champion='';
@@ -2838,8 +3275,8 @@ async function boot(resources){
       this.ai=new Rival(this.level);
       this.duel=new Duel(this.player,(name,f,m)=>{
         director.event(name,f,m,this.duel);
-        render.event(name,f,m);sound.fx(name,m?.damage>=11);ui.cue(name,f,m);this.talk(name,f,m);
-      });
+        render.event(name,f,m);sound.fx(name,m?.damage>=11,m?.name);ui.cue(name,f,m);this.talk(name,f,m);
+      },this.solo?levels[this.level].rules:{});
       ui.show('play');
     },
     // Who speaks during a fight. A combat line breaks off when a man is seized or the round ends.
@@ -2850,6 +3287,8 @@ async function boot(resources){
         const {score,winner,f:men}=this.duel;
         if(name==='finish'&&score.includes(2))this.champion=men[winner].style.name.toLowerCase()+'-victory';
       }else if(!voices.busy){
+        // The replay is about to say this very line.
+        if(name==='hit'&&m.name==='beef'&&director.allows('beef',this.duel.timer))return;
         const id=barks.pick(name,f,m);
         if(id&&voices.say(id))barks.said(f.side);
       }
@@ -2912,7 +3351,7 @@ async function boot(resources){
     }else{
       if(screen==='play'&&rolling){
         // Real time, so a slow phone drops pictures and a replay keeps its length.
-        for(const cue of rolling.advance(Math.min(.25,passed)))sound.fx('reel-'+cue);
+        for(const cue of rolling.advance(Math.min(.25,passed)))sound.fx('reel-'+cue,false,rolling.name);
         if(rolling.done)game.endReplay();
       }else if(screen==='play'){
         bank+=dt;
@@ -2927,6 +3366,7 @@ async function boot(resources){
           }else{
             const reel=director.next(duel);
             if(reel)game.startReplay(reel);
+            else if(director.pending){const {f,m}=director.pending;clips.prepare(f.id,m.name)}
             else if(clips.key)clips.release();
           }
         }

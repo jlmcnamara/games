@@ -14,24 +14,19 @@ const menus=async({page,step,click,down,up,key,shot,hp,size,live})=>{
   await step(72);await shot('stage');
   const close=async()=>{await down('d');await down('ArrowLeft');await step(36);await up('d');await up('ArrowLeft');await step(3)};
   const restart=async()=>{await key('Escape');await click('restart');await step(111)};
-  await restart();await down('d');await step(44);await up('d');await key('g');await step(16);await shot('impact');await shot('poster',true);await step(1);await shot('motion');await step(5);await shot('recoil');
-  await step(32);await down('y');await step(49);await up('y');await step(10);await shot('special');await step(3);await shot('strike',true);
+  await restart();await down('d');await step(44);await up('d');await page.evaluate(()=>game.duel.f[0].chain=2);await page.evaluate(()=>game.duel.f[0].chainLife=9);await key('f');await step(16);await shot('impact');await shot('poster',true);await step(1);await shot('motion');await step(5);await shot('recoil');
+  await step(32);await page.evaluate(()=>{game.duel.f[0].weapon='';game.duel.f[0].drop=99;game.duel.items=[]});await down('f');await step(75);await up('f');await step(6);await shot('special');await step(3);await shot('strike',true);
   await restart();await size(412,915,true);await shot('phone-play');await close();await shot('phone-close');
   await size(915,412,true);await shot('landscape');
 };
-const moves=first=>async({page,skim,step,click,down,up,key,shot,hp,live})=>{
+const moves=first=>async({page,skim,step,click,down,up,key,shot,hp,live,next})=>{
   await click('local');await click('start');await click('skip');await skim(111);
   const close=async()=>{await down('d');await down('ArrowLeft');await skim(36);await up('d');await up('ArrowLeft');await step(3)};
   const restart=async()=>{await key('Escape');await click('restart');await skim(111)};
   for(let i=first;i<first+3;i++){
     if(i>first)await restart();await close();
     const choice=grid[i],def=techniques[choice];
-    const keys=['wa','w','wd','a','','d','sa','s','sd'][i];
-    await down('e');for(const k of keys)await down(k);
-    await step(1);
-    if(i===4)await shot('moves');
-    assert.equal(await page.locator('#moves0 .picked').getAttribute('data-pick'),choice);
-    await up('e');for(const k of keys)await up(k);
+    await next(0,choice);await key('g');assert.equal(await page.evaluate(()=>game.duel.f[0].move?.name),choice);
     await step(Math.ceil(def.start*1.05*60)+1);
     let at=0;
     for(const [s,t] of (choice==='wet'?[['lick',.205],['wet',.69]]:choice==='wedgie'?[['belt',.209],['wedgie',.55]]:[[choice,def.contact+.038]])){

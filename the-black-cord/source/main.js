@@ -1,7 +1,7 @@
 import {Input} from './input.js';
 import {Sound} from './audio.js';
 import {Duel} from './combat.js';
-import {Rival} from './ai.js';
+import {Rival,levels} from './ai.js';
 import {Renderer} from './render.js';
 import {UI} from './ui.js';
 import {introFrame,introLead,introShot,shots,timeIntro} from './cinematics.js';
@@ -9,6 +9,7 @@ import {Barks,Voices} from './voices.js';
 import {Director,lineFor,voiceLead} from './replay.js';
 import {ClipStore} from './clips.js';
 import {prepareReels} from './reelview.js';
+import {prepareArsenal} from './arsenal.js';
 
 async function loadImage(url){
   const image=new Image();image.src=url;await image.decode();return image;
@@ -20,7 +21,7 @@ async function boot(resources){
   const voices=new Voices(sound,resources.recordings,document.getElementById('line')),barks=new Barks();
   const clips=new ClipStore(resources.clips),director=new Director(id=>voices.length(id));
   timeIntro(id=>voices.length(id));
-  prepareReels(render,clips);
+  prepareReels(render,clips);prepareArsenal(render);
   const game={sound,voices,render,replay:null,player:0,level:1,solo:true,screen:'title',
     start(){
       voices.hush();this.endReplay();director.round();this.champion='';
@@ -28,8 +29,8 @@ async function boot(resources){
       this.ai=new Rival(this.level);
       this.duel=new Duel(this.player,(name,f,m)=>{
         director.event(name,f,m,this.duel);
-        render.event(name,f,m);sound.fx(name,m?.damage>=11);ui.cue(name,f,m);this.talk(name,f,m);
-      });
+        render.event(name,f,m);sound.fx(name,m?.damage>=11,m?.name);ui.cue(name,f,m);this.talk(name,f,m);
+      },this.solo?levels[this.level].rules:{});
       ui.show('play');
     },
     // Who speaks during a fight. A combat line breaks off when a man is seized or the round ends.
@@ -40,6 +41,8 @@ async function boot(resources){
         const {score,winner,f:men}=this.duel;
         if(name==='finish'&&score.includes(2))this.champion=men[winner].style.name.toLowerCase()+'-victory';
       }else if(!voices.busy){
+        // The replay is about to say this very line.
+        if(name==='hit'&&m.name==='beef'&&director.allows('beef',this.duel.timer))return;
         const id=barks.pick(name,f,m);
         if(id&&voices.say(id))barks.said(f.side);
       }
@@ -102,7 +105,7 @@ async function boot(resources){
     }else{
       if(screen==='play'&&rolling){
         // Real time, so a slow phone drops pictures and a replay keeps its length.
-        for(const cue of rolling.advance(Math.min(.25,passed)))sound.fx('reel-'+cue);
+        for(const cue of rolling.advance(Math.min(.25,passed)))sound.fx('reel-'+cue,false,rolling.name);
         if(rolling.done)game.endReplay();
       }else if(screen==='play'){
         bank+=dt;
@@ -117,6 +120,7 @@ async function boot(resources){
           }else{
             const reel=director.next(duel);
             if(reel)game.startReplay(reel);
+            else if(director.pending){const {f,m}=director.pending;clips.prepare(f.id,m.name)}
             else if(clips.key)clips.release();
           }
         }

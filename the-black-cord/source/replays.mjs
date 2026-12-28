@@ -1,16 +1,14 @@
-// Replays in the built game: all nine moves on keyboard, gamepad and touch, both orientations, solo and
+// Replays in the built game: all nine close moves on keyboard, gamepad and touch, both orientations, solo and
 // local, from either side, then the awkward moments. Run one part with "node replays.mjs moves|flow".
 import {session} from './testing.mjs';
-import {grid,techniques} from './techniques.js';
+import {closeOrder,grid,techniques} from './techniques.js';
 import {roster} from './combat.js';
 import assert from 'node:assert/strict';
 const part=process.argv[2]||'all';
 const wide=[1280,720],tall=[412,915],flat=[915,412];
-const dirs=[['up','left'],['up'],['up','right'],['left'],[],['right'],['down','left'],['down'],['down','right']];
-const keysFor=[{open:'e',up:'w',left:'a',down:'s',right:'d'},{open:'p',up:'ArrowUp',left:'ArrowLeft',down:'ArrowDown',right:'ArrowRight'}];
-const padFor={up:12,down:13,left:14,right:15};
+// Grab chooses the move by itself. The tests only tell it whose turn it is, and keep weapons out of the way.
 function tools(t){
-  const {page,skim,step,click,down,up,mouse,pad}=t;
+  const {page,skim,step,click,key,mouse,button}=t;
   const state=()=>page.evaluate(()=>{
     const {duel:d,replay:r,screen}=game;
     return {screen,reel:r&&{name:r.name,by:r.take.f.id,side:r.take.f.side,dir:r.take.f.dir,at:r.at,length:r.length,finish:r.finish,index:r.index},
@@ -20,8 +18,8 @@ function tools(t){
   });
   // Stand the men within reach. The move itself always comes from real input.
   const place=(o={})=>page.evaluate(o=>{
-    const d=game.duel,at=o.at||0;
-    d.f.forEach((f,i)=>{f.x=at+(i?77:-77);f.vx=0;f.stun=f.lockout=0;f.move=f.buffer=null;f.guarding=false;if(o.hp?.[i]!=null)f.hp=o.hp[i]});
+    const d=game.duel,at=o.at||0;d.items=[];d.stars=[];
+    d.f.forEach((f,i)=>{f.x=at+(i?77:-77);f.vx=0;f.stun=f.lockout=0;f.move=f.buffer=null;f.guarding=false;f.weapon='';f.drop=999;if(o.hp?.[i]!=null)f.hp=o.hp[i]});
     if(o.swap){d.f[0].x=at+77;d.f[1].x=at-77}
     if(o.timer!=null)d.timer=o.timer;
   },o);
@@ -32,12 +30,10 @@ function tools(t){
     await skim(100);assert.equal((await state()).phase,'fight');
   };
   const perform=async(k,by,device)=>{
-    const d=dirs[grid.indexOf(k)];
-    if(device==='key'){
-      const map=keysFor[by];await down(map.open);for(const x of d)await down(map[x]);await step(1);
-      await up(map.open);for(const x of d)await up(map[x]);
-    }else if(device==='pad'){await pad(by,5,...d.map(x=>padFor[x]));await pad(by)}
-    else{await mouse('[data-player="'+by+'"][data-move="moves"]',true);await mouse('#moves'+by+' [data-pick="'+k+'"]',true)}
+    await page.evaluate(([by,n])=>{game.duel.closeAt[by]=n},[by,closeOrder.indexOf(k)]);
+    if(device==='key')await key(by?'k':'g');
+    else if(device==='pad')await button(by,1);
+    else await mouse('[data-player="'+by+'"][data-move="close"]',true);
   };
   const untilReel=async(limit=130)=>{for(let n=0;n<limit;n++){const s=await state();if(s.reel)return s;await skim(1)}return null};
   const untilLive=async(limit=260)=>{let n=0;for(;n<limit;n++){if(!(await state()).reel)return n;await skim(1)}throw Error('Replay never ended')};
@@ -68,7 +64,7 @@ if(part!=='flow')for(const [di,device] of ['key','pad','touch'].entries())for(co
     assert.equal(await page.locator('.credit span').textContent(),roster[a.f[by].id].name);
     assert(a.f[1-by].hp<100&&a.f[by].hp===100,label);assert(a.reel.length>=2&&a.reel.length<=4.01,label);
     const chip=await page.locator('.cut kbd').count()?await page.locator('.cut kbd').textContent():'';
-    assert.equal(chip,{key:'Space',pad:'A',touch:''}[device],label);
+    assert.equal(chip,{key:'Enter',pad:'Start',touch:''}[device],label);
     const box=await page.locator('.cut').boundingBox();assert(box.height>=44&&box.width>=88,label+' skip target');
     // Nothing in the fight moves while the reel runs.
     await skim(22);
@@ -80,15 +76,15 @@ if(part!=='flow')for(const [di,device] of ['key','pad','touch'].entries())for(co
     }else{
       if(!touch&&i%2)await shot([device,portrait?'portrait':'landscape',k].join('-'));
       // Press Skip together with an attack, and keep Skip held through the cut back to the fight.
-      if(device==='key'){await down(i%2?'Enter':'Space');await down('f');await step(1);await up('f')}
-      else if(device==='pad')await pad(by,0,2);
+      if(device==='key'){await down(i%2?'Enter':'NumpadEnter');await down('f');await step(1);await up('f')}
+      else if(device==='pad')await pad(by,9,2);
       else await mouse('.cut',true);
       const n=await h.untilLive();assert(n<=14,label+' skip took '+n);
       for(let j=0;j<5;j++){
         await skim(4);b=await h.state();
-        assert(!b.f[0].move&&!b.f[0].buffer&&!b.f[0].dodge&&!b.f[1].move&&!b.f[1].dodge,label+' input leaked');
+        assert(!b.f[0].move&&!b.f[0].buffer&&!b.f[0].charge&&!b.f[0].dodge&&!b.f[1].move&&!b.f[1].dodge,label+' input leaked');
       }
-      if(device==='key')await up(i%2?'Enter':'Space');else if(device==='pad')await pad(by);
+      if(device==='key')await up(i%2?'Enter':'NumpadEnter');else if(device==='pad')await pad(by);
     }
     const c=await h.state();
     assert(!c.css&&!c.live&&c.screen==='play',label);
@@ -96,7 +92,7 @@ if(part!=='flow')for(const [di,device] of ['key','pad','touch'].entries())for(co
     await skim(30);assert((await h.state()).timer<a.timer,label+' clock did not resume');
     // The controls are live again.
     await page.evaluate(()=>game.duel.f.forEach(f=>{f.stun=f.lockout=0;f.move=null;f.x=f.side?300:-300}));
-    if(device==='key')await down(by?'j':'f');else if(device==='pad')await pad(by,2);else await mouse('[data-player="'+by+'"][data-move="light"]',true);
+    if(device==='key')await down(by?'j':'f');else if(device==='pad')await pad(by,2);else await mouse('[data-player="'+by+'"][data-move="strike"]',true);
     await step(1);assert.equal((await h.state()).f[by].move,'jab',label+' control lost');
     if(device==='key')await up(by?'j':'f');else if(device==='pad')await pad(by);
   }
@@ -121,28 +117,29 @@ if(part!=='moves')jobs.push(
     s=await h.state();assert(!s.reel&&!s.css&&!s.live);assert.deepEqual(s.f.map(f=>f.hp),[100,100]);assert.equal(s.round,1);assert.equal(s.phase,'ready');
     await skim(100);await h.place();await h.perform('flick',0,'key');assert(await h.untilReel(),'First move after a restart');
     // Leaving for the menu from a paused replay.
-    await button(0,9);await click('title');await skim(3);
+    await button(0,8);await click('title');await skim(3);
     assert.equal(await page.evaluate(()=>document.body.dataset.view+game.replay+document.body.classList.contains('reel')),'titlenullfalse');
     await h.start(true);await h.place();await h.perform('dead',0,'key');assert(await h.untilReel(),'New duel after leaving');
     // Losing a controller pauses, and Start resumes the same reel.
-    await button(0,9);assert.equal((await h.state()).screen,'pause');await button(0,9);s=await h.state();assert(s.reel&&s.screen==='play');
+    await button(0,8);assert.equal((await h.state()).screen,'pause');await button(0,9);s=await h.state();assert(s.reel&&s.screen==='play');
     await page.evaluate(()=>controllers.length=0);await step(1);assert.equal((await h.state()).screen,'pause');
     console.log('Pause, blur, rotation, restart, menu and lost controller passed');
   },
   async t=>{ // Misses and blocks, the cooldown, and holding a guard across the cut.
     const {page,skim,step,down,up,key,click}=t,h=tools(t);
     await h.start(false);
-    await h.place();await page.evaluate(()=>{game.duel.f[1].x=260});await h.perform('dead',0,'key');assert.equal(await h.untilReel(80),null,'A miss was replayed');
-    for(const k of ['dead','horse','belly','flick']){
-      await h.place();await down('l');await skim(22);await h.perform(k,0,'key');
+    await h.place();await page.evaluate(()=>{game.duel.f[1].x=430});await h.perform('dead',0,'key');assert.equal(await h.untilReel(80),null,'A miss was replayed');
+    // Grab always finds a way through a guard, so only Strike and the weapons can be blocked.
+    for(const k of ['','beef','star']){
+      await h.place();await page.evaluate(k=>Object.assign(game.duel.f[0],{weapon:k,uses:k?1:0}),k);await down('l');await skim(22);await key('f');
       assert.equal(await h.untilReel(70),null,'A blocked '+k+' was replayed');await up('l');await skim(30);
     }
     await page.evaluate(()=>game.duel.f.forEach(f=>{f.hp=100;f.guard=100}));
     await h.place({timer:50});await down('l');await skim(4);await h.perform('hair',0,'key');
     const a=await h.untilReel();assert.equal(a?.reel.name,'hair','Grab through a guard');
-    await skim(30);await key('Space');await h.untilLive();await skim(50);
+    await skim(30);await key('Enter');await h.untilLive();await skim(50);
     assert((await h.state()).f[1].guarding,'Held guard was dropped');await up('l');
-    const land=async(k,by,timer)=>{await h.place({timer,hp:[100,100]});await skim(2);await h.perform(k,by,'key');const s=await h.untilReel(90);if(s){await key('Space');await h.untilLive()}await skim(20);return !!s};
+    const land=async(k,by,timer)=>{await h.place({timer,hp:[100,100]});await skim(2);await h.perform(k,by,'key');const s=await h.untilReel(90);if(s){await key('Enter');await h.untilLive()}await skim(20);return !!s};
     assert.equal(await land('dead',0,38),false,'Inside the cooldown');
     assert.equal(await land('hair',0,24),false,'Same move twice');
     assert.equal(await land('horse',1,24),true,'After the cooldown');
@@ -156,16 +153,16 @@ if(part!=='moves')jobs.push(
     for(const shape of [tall,flat]){
       await size(...shape,true);
       if(shape===tall)await h.start(false,true);else{await t.key('Escape');await t.click('restart',true);await skim(100)}
-      const block={...await spot('[data-player="1"][data-move="block"]'),id:1},light=await spot('[data-player="0"][data-move="light"]');
-      const moves=await spot('[data-player="0"][data-move="moves"]');
+      const block={...await spot('[data-player="1"][data-move="block"]'),id:1},strike=await spot('[data-player="0"][data-move="strike"]');
+      const grab=await spot('[data-player="0"][data-move="close"]');
       const fingers=(type,...touchPoints)=>cdp.send('Input.dispatchTouchEvent',{type,touchPoints});
       const tap=async at=>{await fingers('touchStart',block,{...at,id:2});await fingers('touchEnd',{...at,id:2});await step(1)};
       await h.place();await fingers('touchStart',block);await skim(20);assert((await h.state()).f[1].guarding);
-      await tap(moves);await tap(await spot('#moves0 [data-pick="noogie"]'));
+      await page.evaluate(n=>game.duel.closeAt[0]=n,closeOrder.indexOf('noogie'));await tap(grab);
       const a=await h.untilReel();assert.equal(a?.reel.name,'noogie');await skim(20);
-      await tap(light);await tap(moves);assert((await h.state()).reel);
+      await tap(strike);await tap(grab);assert((await h.state()).reel);
       await tap(await spot('.cut'));assert(await h.untilLive()<=14);
-      for(let i=0;i<8;i++){const s=await h.state();assert(!s.f[0].move&&!s.f[0].buffer,'A tap leaked');assert(await page.locator('#moves0').isHidden());await skim(5)}
+      for(let i=0;i<8;i++){const s=await h.state();assert(!s.f[0].move&&!s.f[0].buffer,'A tap leaked');await skim(5)}
       assert((await h.state()).f[1].guarding,'Held Block was dropped');
       await fingers('touchEnd');await skim(6);assert(!(await h.state()).f[1].guarding,'Block stuck');
     }
@@ -174,7 +171,7 @@ if(part!=='moves')jobs.push(
   async t=>{ // Finishers, round end and match end.
     const {page,skim,step,shot,key,click,size}=t,h=tools(t);
     await size(...(process.argv[3]==='tall'?tall:wide));
-    await h.start(false);await h.place();await h.perform('noogie',0,'key');await h.untilReel();await key('Space');await h.untilLive();await skim(60);
+    await h.start(false);await h.place();await h.perform('noogie',0,'key');await h.untilReel();await key('Enter');await h.untilLive();await skim(60);
     // Straight after another replay, well inside the cooldown and with the same move.
     await h.place({hp:[60,6]});await h.perform('noogie',0,'key');
     let a=await h.untilReel();assert(a?.reel.finish);assert.equal(a.phase,'over');assert.equal(a.f[1].hp,0);assert.deepEqual(a.score,[1,0]);assert(a.reel.length<=4.01);
@@ -191,7 +188,7 @@ if(part!=='moves')jobs.push(
     a=await h.untilReel();assert.equal(a.reel.finish,false);await h.untilLive();await skim(60);
     s=await h.state();assert.equal(s.phase,'over');assert.deepEqual(s.score,[0,1]);
     // An ordinary knockout has no replay.
-    await skim(200);await h.place({hp:[100,3]});await page.evaluate(()=>game.duel.f.forEach(f=>f.x*=1.4));await key('g');await skim(40);
+    await skim(200);await h.place({hp:[100,3]});await page.evaluate(()=>game.duel.f.forEach(f=>f.x*=1.4));await key('f');await skim(40);
     s=await h.state();assert.equal(s.f[1].hp,0);assert.equal(s.reel,null);
     console.log('Finishers, round end, result, rematch and plain knockout passed');
   }

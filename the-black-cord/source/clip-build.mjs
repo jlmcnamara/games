@@ -3,7 +3,7 @@
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
 import {existsSync,readFileSync,readdirSync} from 'node:fs';
-import {techniques} from './techniques.js';
+import {named} from './techniques.js';
 import {roster} from './combat.js';
 const run=promisify(execFile);
 const PIXELS=4e6;      // One decoded clip is at most 16 MB, and only one is decoded at a time.
@@ -20,7 +20,7 @@ export async function packClips(){
     const folder=clipFolder(c),name='clips/'+folder,fail=why=>{throw Error(name+': '+why)};
     const id=men.indexOf(c.attacker);
     if(id<0)fail('attacker must be '+men.join(' or '));
-    if(!techniques[c.move])fail('move must be one of '+Object.keys(techniques).join(', '));
+    if(!named[c.move])fail('move must be one of '+Object.keys(named).join(', '));
     if(!/^[\w-]+$/.test(folder))fail('use letters, numbers and dashes in the folder name');
     const key=id+'-'+c.move,frames=clipFrames(folder);
     if(out[key])fail('listed twice');

@@ -168,17 +168,18 @@ export class Renderer {
   event(type,f,m){
     if(type==='round'){this.fx=[];this.zoom=0;this.cam=0;this.burst=0;return}
     if(!f)return;
-    const hit=['hit','throw','block','parry','wall','finish'].includes(type);
-    const sparking=['charged','special','parry'].includes(type);
+    const hit=['hit','throw','block','parry','wall','finish'].includes(type),beef=m?.name==='beef',star=m?.name==='star';
+    const sparking=['charged','special','parry','armed'].includes(type);
     const floor=-floorAt(f.x);
     if(type==='contact'){this.shake=5;this.flash=.08}
+    if(type==='pop')this.shake=Math.max(this.shake,3);
     if(type==='special'){this.cutin=f;this.burst=.48;this.shake=4;this.flash=.15}
     if(hit){
-      this.shake=type==='finish'?13:type==='block'?3:m?.damage>10?9:5;
-      this.flash=type==='finish'?.38:.104;
+      this.shake=type==='finish'?13:type==='block'?3:beef?15:star?3:m?.damage>10?9:5;
+      this.flash=type==='finish'?.38:beef&&type==='hit'?.2:star?.03:.104;
     }
     if(hit||sparking){
-      const color=type==='parry'||type==='block'?'#a0dbff':sparking?'#ff5428':'#ffc16c';
+      const color=type==='parry'||type==='block'?'#a0dbff':type==='armed'?'#ffd071':sparking?'#ff5428':'#ffc16c';
       const height=m?.name==='sweep'?86:f.duck||m?.name==='low'?148:m?.name==='kick'?252:225;
       const x=f.x+f.dir*(m?.name==='kick'?38:48),y=floor-f.y-height;
       for(let i=0;i<26;i++){
@@ -187,9 +188,16 @@ export class Renderer {
           gravity:340,r:1+Math.random()*2,color:i%2?color:'#fff7d5',kind:'spark'});
       }
     }
-    if(!hit&&!['land','step','fall','dodge','leap','special','release'].includes(type))return;
+    // Fried coating flies off where a star lands.
+    if(star&&(type==='hit'||type==='block'))for(let i=0;i<24;i++){
+      const a=Math.random()*TAU,power=70+Math.random()*390;
+      this.fx.push({x:f.x+f.dir*42,y:floor-f.y-205,vx:power*Math.cos(a),vy:power*Math.sin(a)-90,age:0,life:.3+Math.random()*.4,gravity:1100,
+        r:1.2+Math.random()**2*5.4,color:['#e7a042','#c4702a','#f4bf68','#9c4f1a'][i%4],kind:'mud'});
+    }
+    if(star&&hit)return;
+    if(!hit&&!['pop','land','step','fall','dodge','leap','special','release'].includes(type))return;
     const gravel=floor<0;
-    const strength=type==='step'?.38:type==='fall'||type==='finish'?1.53:1;
+    const strength=type==='step'?.38:type==='fall'||type==='finish'||beef||type==='pop'?1.53:1;
     const base=f.x+(type==='step'?Math.cos(f.foot)*66:0);
     if(!gravel)this.fx.push({x:base,y:floor,vx:0,vy:0,age:0,life:.85,gravity:0,r:strength,kind:'ring'});
     for(let i=0;i<strength*34;i++){
@@ -230,9 +238,10 @@ export class Renderer {
     if(f.stun||f.hurt)return 'hurt';
     if(f.dodge||f.guarding||f.charge||f.blockStun)return 'guard';
     if(!m)return f.duck?'guard':'idle';
-    if(t<m.start*.77||techniques[m.name]&&t<m.start+m.active)return 'guard';
+    if(m.name!=='beef'&&t<m.start*.77||techniques[m.name]&&t<m.start+m.active)return 'guard';
     if(t>m.end-.086)return 'idle';
-    if(t>m.start+m.active+.066)return 'guard';
+    if(m.name!=='beef'&&t>m.start+m.active+.066)return 'guard';
+    if(m.name==='beef')return 'punch';
     if(['kick','air','sweep'].includes(m.name)||m.name==='skill'&&f.id)return 'kick';
     return m.name==='cross'?'cross':m.name==='jab'&&f.id?'jab':'punch';
   }
@@ -286,7 +295,10 @@ export class Renderer {
       }
       c.globalAlpha=alpha;
     }
-    if(running)this.stride(f,f.walk/25);
+    const swinging=m?.name==='beef'&&pose==='punch';
+    if(f.weapon&&!swinging)this.carry(f,pose);
+    if(swinging)this.clobber(f);
+    else if(running)this.stride(f,f.walk/25);
     else this.sprite(f.id,pose);
     if(!reflection){
       if(m?.swung&&m.t<m.start+m.active+.04&&pose==='kick'){
@@ -427,7 +439,9 @@ export class Renderer {
       if(!f.y&&!y)for(let j=0;j<11;j++)
         ellipse(c,f.x+(j-5)*20,y+Math.sin(time*3+j)*2,10+7*Math.sin(j*6),.7+(j%3)*.55,j%2?'#573d2dde':'#c7a27b87');
     }
+    for(const item of duel.items)this.relic(item);
     if(duel.sequence)this.pair(duel.sequence);
+    for(const s of duel.stars)this.missile(s);
     this.droplets();c.restore();
     if(this.flash){c.fillStyle='rgba(255,222,168,'+this.flash+')';c.fillRect(0,0,w,H)}
     if(this.burst&&this.cutin&&!q)this.eyeCut(H);

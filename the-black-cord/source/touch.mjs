@@ -35,22 +35,26 @@ try{
     }
     await cdp.send('Input.dispatchTouchEvent',{type:points.length?'touchStart':'touchEnd',touchPoints:points});
   };
+  // Read the running duel, as in testing.mjs.
+  await page.addInitScript(()=>Object.defineProperty(Object.prototype,'duel',{configurable:true,set(value){
+    Object.defineProperty(this,'duel',{get(){return value},set(v){value=v;window.duelNow=v},configurable:true,enumerable:true});window.duelNow=value;
+  }}));
   await page.goto(gameUrl);
   await tap('solo');await screenshot('setup');await tap('start');await wait(3400);await screenshot('intro');
   await tap('skip');await wait(1720);
   assert.equal(await page.locator('#pads section').count(),1);
   await screenshot('solo-portrait');
   await touches(move('right'),move('block'));await wait(240);await touches();
-  await page.tap(move('heavy'));await wait(260);await screenshot('solo-fight');
+  await page.tap(move('strike'));await wait(260);await screenshot('solo-fight');
   await tap('pause');await tap('title');await tap('local');await tap('start');await tap('skip');await wait(1850);
   assert.equal(await page.locator('#pads section').count(),2);
   await screenshot('versus-portrait');
   await touches(move('right'),move('left',1));await wait(840);await touches();
-  await page.tap(move('moves'));await screenshot('menu');await page.tap('#moves0 [data-pick=wedgie]');
+  await screenshot('close');await page.evaluate(()=>{for(const f of duelNow.f){f.weapon='';f.drop=99}duelNow.items=[]});await page.tap(move('close'));
   await wait(480);await screenshot('lift');await wait(1400);assert((await hp())[1]<100);await screenshot('replay-portrait');await page.tap('.cut');await wait(700);assert.equal(await page.locator('body.reel').count(),0);
   await page.setViewportSize({width:915,height:412});await screenshot('versus-landscape');
   await touches(move('right'),move('left',1));await wait(790);await touches();
-  await page.tap(move('moves',1));await screenshot('landscape-menu');await page.tap('#moves1 [data-pick=wet]');
+  await page.evaluate(()=>duelNow.closeAt[1]=1);await page.tap(move('close',1));
   await wait(646);await screenshot('wet');await wait(540);assert((await hp())[0]<100);await wait(3200);assert.equal(await page.locator('body.reel').count(),0);
   await page.setViewportSize({width:412,height:915});await screenshot('rotated-back');
   await tap('pause');await tap('restart');await wait(250);await screenshot('restart');

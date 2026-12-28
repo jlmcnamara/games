@@ -1,6 +1,6 @@
 import {Renderer,ellipse,gradient,layer,rng,TAU} from './render.js';
 import {Doves} from './doves.js';
-import {techniques} from './techniques.js';
+import {named} from './techniques.js';
 import {clamp,floorAt} from './combat.js';
 import {clipFrame} from './clips.js';
 
@@ -63,12 +63,14 @@ const plans={
   wet:   {spot:[99,-269],head:[100,-276],burst:[16,0,270,3.2],spray:24},
   dead:  {spot:[126,-211],burst:[84,.62,640,6]},
   horse: {spot:[43,-105],burst:[84,.7,580,6]},
-  belly: {spot:[66,-184],burst:[88,.66,660,6]}
+  belly: {spot:[66,-184],burst:[88,.66,660,6]},
+  beef:  {spot:[106,-256],head:[118,-268],burst:[96,.3,720,6],spray:42},
+  star:  {spot:[147,-250],head:[150,-262],burst:[26,.1,360,4],spray:22}
 };
 // Every drop has a birth time on the move's own clock, so a cut or a pause never disturbs it.
 // Coordinates start from the midpoint of the pair, with +x toward the defender.
 function splashFor(name){
-  const {spot:[sx,sy],head,burst,spray,trail}=plans[name],hit=techniques[name].contact,list=[];
+  const {spot:[sx,sy],head,burst,spray,trail}=plans[name],hit=named[name].contact,list=[];
   const r=rng(name.length*37+name.charCodeAt(0));
   const add=(x,y,vx,vy,born,size,mud)=>list.push({x,y,vx,vy,born,size,kind:(mud?2:0)+(r()<.62?1:0)});
   if(burst)for(let i=0;i<burst[0];i++){
@@ -207,12 +209,12 @@ Object.assign(Renderer.prototype,{
     const p=1-(1-k)**1.7,[[x0,y0],[x1,y1]]=shot.at,[b0,b1]=shot.box;
     let ax=blend(x0,x1,p)+Math.sin(reel.at*1.9)*1.6,ay=blend(y0,y1,p)+Math.cos(reel.at*1.5)*1.3;
     // A tall frame stays nearer the midpoint, so both faces remain in the close-up.
-    if(portrait&&shot.kind==='near')ax*=.55;
+    if(portrait&&shot.kind==='near')ax*=shot.tall||.55;
     if(shot.kind==='near'&&clip?.focus){ax+=clip.focus[0]-(x0+x1)/2;ay+=clip.focus[1]-(y0+y1)/2}
     const zoom=Math.min(w/blend(b0[0],b1[0],p),ih/blend(b0[1],b1[1],p));
     const base=Math.min(w/408,ih/336),mid=(f.x+e.x)/2,ground=4-floorAt(f.x);
     const roll=blend(...shot.roll,p)*Math.PI/180*dir*(portrait?.8:1);
-    const hit=techniques[q.m.name].contact,since=q.t-hit;
+    const {contact:hit,spread=96}=named[q.m.name],since=q.t-hit;
     const flash=since>=0?Math.max(0,1-since*9):0,jolt=flash*flash*6;
     const over=Math.sin(Math.abs(roll))*Math.max(w,ih)*.6+14;
     c.save();
@@ -231,7 +233,7 @@ Object.assign(Renderer.prototype,{
     c.save();c.translate(w/2,cy);c.scale(zoom,zoom);c.translate(-mid-dir*ax,-ground-ay);
     if(!shot.blur)this.gravel();
     for(const man of [f,e]){
-      const y=-floorAt(man.x),x=man===f?mid-dir*96:mid+dir*96;
+      const y=-floorAt(man.x),x=man===f?mid-dir*spread:mid+dir*spread;
       ellipse(c,x,y,132,12,'#140d0a86');
       if(y)continue;
       for(let j=0;j<4;j++){

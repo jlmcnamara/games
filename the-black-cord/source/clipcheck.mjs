@@ -30,12 +30,12 @@ try{
   const {stdout}=await build();console.log(stdout.split('\n').filter(l=>l.startsWith('clips/')).join('\n'));
   assert.match(stdout,/takeda-noogie has no frames yet/);
   const {session}=await import(pathToFileURL(join(source,'testing.mjs')).href);
-  const keys={wedgie:[],noogie:['w'],dead:['s','a']};
-  const attempt=(k,fighter,expect,name,harm)=>async({page,click,skim,step,down,up,shot})=>{
+  const {closeOrder}=await import('./techniques.js');
+  const attempt=(k,fighter,expect,name,harm)=>async({page,click,skim,step,key,shot})=>{
     await click('local');if(fighter)await click('fighter');await click('start');await click('skip');await skim(100);
     if(harm)await page.evaluate(()=>{for(const c of Object.values(game.render.store.list))c.url='data:image/webp;base64,AAAA'});
-    await page.evaluate(()=>{game.duel.f[0].x=-77;game.duel.f[1].x=77});
-    await down('e');for(const x of keys[k])await down(x);await step(1);await up('e');for(const x of keys[k])await up(x);
+    await page.evaluate(n=>{const d=game.duel;d.f[0].x=-77;d.f[1].x=77;d.closeAt[0]=n;d.items=[];for(const f of d.f){f.weapon='';f.drop=999}},closeOrder.indexOf(k));
+    await key('g');
     // Real time for the decoder, as in play.
     for(let i=0;i<90&&!await page.evaluate(()=>!!game.replay);i++){await skim(1);await page.waitForTimeout(4)}
     assert.equal(await page.evaluate(()=>game.replay.name),k);

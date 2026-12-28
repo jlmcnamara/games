@@ -33,6 +33,8 @@ Rules are in `voices.js` (`barkRules`), `replay.js` (`voiceLead`, `voiceGap`) an
 
 Made in code in `Sound.fx` (`audio.js`), like the other effects, and under VOICE & EFFECTS: a weapon coming up (`pop`), taken in hand (`armed`), the heavy whoosh and wet slap of the beef (`slab`), and the short whistle and crunch of the karaage (`crunch`). Nothing was generated or bought for them.
 
+The Moves panel uses the menu's own two sounds, `nav` to open and aim and `choose` for the pick.
+
 ## Sound routing
 
 | Sound | Follows |

@@ -1,8 +1,9 @@
-import {Input} from './input.js';
+import {Input,caps} from './input.js';
 import {Sound} from './audio.js';
 import {Duel} from './combat.js';
 import {Rival,levels} from './ai.js';
 import {Renderer} from './render.js';
+import {Panels} from './picker.js';
 import {UI} from './ui.js';
 import {introFrame,introLead,introShot,shots,timeIntro} from './cinematics.js';
 import {Barks,Voices} from './voices.js';
@@ -67,8 +68,8 @@ async function boot(resources){
     }
   };
   let last=performance.now(),bank=0;
-  const ui=new UI(game);
-  const input=game.input=new Input(key=>ui.command(key),()=>sound.wake(),()=>game.screen!=='play'?'menu':game.replay?'replay':'fight');
+  const ui=new UI(game),panels=game.panels=new Panels(game,caps);
+  const input=game.input=new Input(key=>ui.command(key),()=>sound.wake(),()=>game.screen!=='play'?'menu':game.replay?'replay':'fight',panels);
   ui.show('title');
   window.addEventListener('resize',()=>{
     render.resize();ui.fit();
@@ -88,7 +89,11 @@ async function boot(resources){
     const passed=Math.max(0,(now-last)/1000),dt=Math.min(.083,passed);last=now;
     input.poll(game.solo);
     const {screen,duel}=game,rolling=game.replay;
-    const frozen=screen==='pause'||screen==='help'||screen==='result';
+    if(screen==='setup'||screen==='intro')panels.warm();
+    if(!panels.ready())input.shut(0),input.shut(1);
+    // Alone, the fight waits while the player looks at the pictures. Two players never stop each other.
+    const choosing=screen==='play'&&game.solo&&!!input.picks[0];
+    const frozen=screen==='pause'||screen==='help'||screen==='result'||choosing;
     render.frame(frozen||rolling?0:dt);
     voices.update(Math.min(.25,passed));
     if(screen==='title'||screen==='setup'||screen==='help'&&ui.returnTo==='title'){
@@ -108,7 +113,7 @@ async function boot(resources){
         for(const cue of rolling.advance(Math.min(.25,passed)))sound.fx('reel-'+cue,false,rolling.name);
         if(rolling.done)game.endReplay();
       }else if(screen==='play'){
-        bank+=dt;
+        if(!choosing)bank+=dt;
         while(bank>=tick&&!game.replay){
           barks.now+=tick;
           duel.step(tick,[input.read(0),game.solo?game.ai.think(duel,tick):input.read(1)]);

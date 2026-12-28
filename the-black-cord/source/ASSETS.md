@@ -17,7 +17,7 @@ node --test --test-isolation=none combat.test.mjs
 
 `casual.mjs` plays hundreds of matches without a browser and prints how often a beginner wins. See [CONTROLS.md](CONTROLS.md).
 
-The browser tests need Playwright (`PLAYWRIGHT_PATH`) and Chrome. Run one at a time: `weapons.mjs`, `replays.mjs moves`, `replays.mjs flow`, `clipcheck.mjs`, `inputs.mjs`, `verify.mjs`, `match.mjs`, `touch.mjs`, `shots.mjs`, `voicecheck.mjs`. A rebuild has no network requests and does not change posters.
+The browser tests need Playwright (`PLAYWRIGHT_PATH`) and Chrome. Run one at a time: `moves.mjs`, `weapons.mjs`, `replays.mjs moves`, `replays.mjs flow`, `clipcheck.mjs`, `inputs.mjs`, `verify.mjs`, `match.mjs`, `touch.mjs`, `shots.mjs`, `voicecheck.mjs`. A rebuild has no network requests and does not change posters.
 
 ## Generated replay clips (Runpod or any other source)
 
@@ -78,6 +78,10 @@ Clips are for replays. To change the live fight as well, see "Replace a close mo
 - `turnAt` is the roundhouse as an angle over time. `wield` draws the man, his arm and the steak for one angle, in the live fight and in the replay.
 - `weaponPair` is the replay animation for both weapons. A generated clip in `clips/` replaces it like any other move. Beef meets at .34 seconds of a .80 second move, karaage at .50 of .84.
 - To use finished art instead, return an image of the same proportions from `steakArt` or `starArt`, with the grip in the same place.
+
+## The pictures in the Moves panel
+
+`picker.js` paints them from the game's own art while the fighters are chosen and introduced, once for each man, so there are no image files. A close move is its own animation at the moment of contact. A new pose or a paired clip in `manifest.mjs` shows up in its picture by itself. Clips in `clips/` belong to replays and do not. `crops` holds the centre and width of each picture in stage units. Keep the contact in the middle, because tall phones cut the sides.
 
 ## Replace a pose
 

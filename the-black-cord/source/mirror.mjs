@@ -8,8 +8,8 @@ import {clipFolder,clipFrames,clipList} from './clip-build.mjs';
 import {recordingFiles} from './recording-build.mjs';
 import {home} from './locate.mjs';
 const code=['ASSETS.md','AUDIO.md','CONTROLS.md','.gitignore','template.html','style.css',
-  ...['techniques','combat','ai','render','choreography','arsenal','replay','clips','doves','reelview','input','audio','voices','cinematics','ui','main'].map(n=>n+'.js'),
-  ...['build','locate','manifest','sprites','clip-build','recording-build','mirror','combat.test','testing','replays','shots','touch','verify','match','mix','performance','inputs','clipcheck','voicecheck','weapons','casual'].map(n=>n+'.mjs')];
+  ...['techniques','combat','ai','render','choreography','arsenal','replay','clips','doves','reelview','picker','input','audio','voices','cinematics','ui','main'].map(n=>n+'.js'),
+  ...['build','locate','manifest','sprites','clip-build','recording-build','mirror','combat.test','testing','replays','shots','touch','verify','match','mix','performance','inputs','clipcheck','voicecheck','weapons','moves','casual'].map(n=>n+'.mjs')];
 const fonts=['title.woff2','ui.woff2','jp.woff2','OFL.txt','generate.sh'].map(n=>'fonts/'+n);
 export const sourceFiles=()=>[...code,...fonts,...Object.values(files).map(n=>'assets/'+n),'clips/clips.json',...recordingFiles(),
   ...[...new Set(clipList().map(clipFolder))].flatMap(d=>clipFrames(d).map(n=>'clips/'+d+'/'+n))];

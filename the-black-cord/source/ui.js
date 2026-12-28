@@ -1,5 +1,6 @@
-import {named,techniques,weapons,weaponOrder} from './techniques.js';
-import {caps,keys} from './input.js';
+import {choices,named,techniques,weapons,weaponOrder} from './techniques.js';
+import {caps,keys,shortcuts} from './input.js';
+import {pickerPanel} from './picker.js';
 import {roster} from './combat.js';
 import {levels} from './ai.js';
 
@@ -10,27 +11,30 @@ const paths={
   pad:'M8 6h8q4 0 5 5l1 6q-1 5-6-1H8q-5 6-6 1l1-6q1-5 5-5M6 11h4m-2-2v4m7-1h.3M18 10h.3',
   pause:'M8 5h2v14H8zM15 5h2v14h-2z',
   right:'M9 5l7 7-7 7',left:'M15 5l-7 7 7 7',jump:'M5 15l7-7 7 7',down:'M5 9l7 7 7-7',
-  skip:'M5 5l10 7-10 7zM19 5v14'
+  skip:'M5 5l10 7-10 7zM19 5v14',
+  moves:'M3 3h5v5H3zM9.5 3h5v5h-5zM16 3h5v5h-5zM3 9.5h5v5H3zM9.5 9.5h5v5h-5zM16 9.5h5v5h-5zM3 16h5v5H3zM9.5 16h5v5h-5zM16 16h5v5h-5z'
 };
 const icon=name=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[name]+'"/></svg>';
 const btn=(id,label,cls='choice')=>'<button data-id="'+id+'" class="'+cls+'">'+label+'</button>';
 const link='<a href="../" data-id="arcade">'+icon('back')+' Arcade</a>';
 const crest='<div class="crest"><i></i><svg viewBox="0 0 72 26" aria-hidden="true"><path d="M2 13h16l11-9 14 18 11-9h16M2 13h16l11 9L43 4l11 9h16M25 13 36 3l11 10-11 10Z"/></svg><i></i></div>';
-// The three things a man can do besides walking and jumping.
-const acts=[['strike','Strike'],['close','Grab'],['block','Guard']];
+// The four things a man can do besides walking and jumping. Moves opens the pictures, see picker.js.
+const acts=[['strike','Strike'],['close','Grab'],['block','Guard'],['moves','Moves']];
 function pad(i){
-  const part=(key,name)=>'<button aria-label="'+(name||key)+'" data-player="'+i+'" data-move="'+key+'">'+(name?'<img alt="" hidden><span>'+name+'</span>':icon(key))+'</button>';
-  return '<section><div class="dpad">'+part('jump')+part('left')+part('right')+'</div><small>P'+(i+1)+'</small><div class="actions">'+
-    acts.map(a=>part(...a)).join('')+'</div></section>';
+  const part=(key,name)=>'<button aria-label="'+(name||key)+'" data-player="'+i+'" data-move="'+key+'">'+(key==='moves'?icon(key)+'<span>'+name+'</span>':name?'<img alt="" hidden><span>'+name+'</span>':icon(key))+'</button>';
+  return '<section><div class="dpad">'+part('jump')+part('left')+part('right')+part('down')+'</div><small>P'+(i+1)+'</small><div class="actions">'+
+    acts.map(a=>part(...a)).join('')+'</div>'+pickerPanel(i)+'</section>';
 }
-// The same three on a keyboard or gamepad, as a quiet reminder in the corner.
+// The same four on a keyboard or gamepad, as a quiet reminder in the corner.
 const hint=i=>'<div class="hint side'+i+'">'+acts.map(([key,name],n)=>'<span data-act="'+key+'"><kbd>'+caps.key[i][n]+'</kbd><em>'+name+'</em></span>').join('')+'</div>';
 function manual(icons){
   const cell=(item,i)=>'<td'+(i===1||i===2?' class="key"':'')+'>'+item+'</td>';
   return '<div class="manual"><h2>Controls</h2><div class="columns"><div><table><thead><tr><th>Action</th><th>P1</th><th>P2</th><th>Pad</th></tr></thead><tbody>'+
-    [...keys,['Pause','Esc','Esc','Start'],['Skip replay','Enter','Enter','Start']].map(row=>'<tr>'+row.map(cell).join('')+'</tr>').join('')+
-    '</tbody></table><p>In Solo Duel both sets of keys are yours.<br>Tap Strike for a combo. Hold it for a charged blow.<br>Grab picks the close move. It beats Guard.</p></div>'+
-    '<div class="guide"><h3>Weapons</h3><p>They rise from the mud on their own.<br>Touch one and Strike uses it.</p><div>'+
+    [...keys,...shortcuts,['Pause','Esc','Esc','Start'],['Skip replay','Enter','Enter','Start']].map(row=>'<tr>'+row.map(cell).join('')+'</tr>').join('')+
+    '</tbody></table><p>In Solo Duel both sets of keys are yours.</p></div>'+
+    '<div class="guide"><h3>Moves</h3><p>Moves shows every move as a picture. Pick one and he does it, whatever he is holding.</p>'+
+    '<p>Grab picks a close move for you.<br>Tap Strike for a combo, hold it to charge.<br>Crouch and Strike is a low punch, Crouch and Grab a sweep.<br>Hold Guard and tap a side to dodge.</p>'+
+    '<h3>Weapons</h3><p>They rise from the mud on their own.<br>Touch one and Strike uses it.</p><div>'+
     weaponOrder.map(k=>'<span><img alt="" src="'+icons[k]+'"><b>'+weapons[k].title+'</b><small>'+weapons[k].tip+'</small></span>').join('')+'</div></div></div>'+btn('back','Back')+'</div>';
 }
 function meter(f,solo){
@@ -85,7 +89,7 @@ export class UI {
         '<div class="style">'+roster[g.player].rank+' · '+roster[g.player].style+' · '+roster[g.player].skill+'</div>'+
         (g.solo?'<div class="setting">Difficulty</div>'+btn('level',this.setting(levels[g.level].name),'selector'):
           '<div class="setting">Player 2</div><div class="opponent">'+roster[1-g.player].full+'</div>')+
-        '<div class="setting tip">Weapons rise on their own. Touch one, then Strike.</div>'+btn('start','Start Duel')+btn('back','Back','plain')+'</div>';
+        '<div class="setting tip">Weapons rise on their own. Moves shows every special move.</div>'+btn('start','Start Duel')+btn('back','Back','plain')+'</div>';
       defaultId='start';
     }else if(screen==='intro'){
       html='<div id="caption"></div>'+btn('skip','Skip '+icon('skip'),'plain skip');
@@ -120,6 +124,7 @@ export class UI {
       this.hints=[...this.root.querySelectorAll('.hint')];this.capsFor=[];
       this.clock=this.root.querySelector('.clock');this.banner=this.root.querySelector('.banner');this.skill=this.root.querySelector('.skill');
       this.skillUntil=0;this.root.querySelector('.pause').ariaLabel='Pause';
+      g.panels.fill();
       if(g.replay)this.reel(g.replay);
     }
   }
@@ -233,7 +238,7 @@ export class UI {
       m.marks.forEach((mark,i)=>mark.classList.toggle('won',d.score[f.side]>i));
       this.hold(f,m);
       if(t>m.until){
-        const status=f.dazed?'Stunned':f.numb?'Light disabled':f.limp?'Slowed':'';
+        const status=f.choice?choices[f.choice.key].label:f.dazed?'Stunned':f.numb?'Light disabled':f.limp?'Slowed':'';
         write(m.call,status||(f.combo>=2?f.combo+' hits':''));
       }
     }

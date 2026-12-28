@@ -1,4 +1,5 @@
-// The nine close moves. The Grab button picks one of them, see `closeOrder`. The AI picks freely.
+// The nine close moves. The Moves panel performs any of them by name, in this order, three to a row.
+// The Grab button picks one by itself, see `closeOrder`. The AI picks freely.
 // A successful technique owns both actors until release. A miss has normal recovery.
 export const techniques={
   hair:   {label:'Hair pull',      effect:'Pull down',     start:.16, reach:186, damage:12,force:205,stun:.43, duration:.70, contact:.41,grab:true},
@@ -12,6 +13,16 @@ export const techniques={
   belly:  {label:'Pink belly',     effect:'Push back',     start:.12, reach:215, damage:9, force:851,stun:.37, duration:.44, contact:.22}
 };
 export const grid=Object.keys(techniques);
+// The other six moves in the panel. `move` is the name in combat.js.
+export const extras={
+  light:  {label:'Punch', move:'jab'},
+  heavy:  {label:'Kick',  move:'kick'},
+  sweep:  {label:'Sweep', move:'sweep'},
+  grab:   {label:'Throw', move:'grab'},
+  dodge:  {label:'Dodge', move:'dodge'},
+  special:{label:'Charge',move:'skill'}
+};
+export const choices={...techniques,...extras};
 // Grab works through this list, so every close move turns up without anyone choosing from a menu.
 export const closeOrder=['wedgie','wet','noogie','belly','hair','dead','burn','horse','flick'];
 

@@ -1364,6 +1364,29 @@
       "tint": "#1b1638",
       "accent": "#ffd34d",
       "hidden": true
+    },
+    {
+      "slug": "spring-underfoot",
+      "title": "Spring Underfoot",
+      "shelf": "adventure",
+      "kind": "3D carpet flight",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player",
+      "controls": [
+        "keyboard",
+        "gamepad",
+        "touch"
+      ],
+      "tagline": "Fly a hoopoe over a Persian carpet and loop around its flowers to wake the first garden from winter to spring.",
+      "updated": "2026-12-29",
+      "status": "concept",
+      "poster": "posters/spring-underfoot.webp",
+      "backdrop": "posters/spring-underfoot-wide.webp",
+      "tint": "#5a2418",
+      "accent": "#e8b779"
     }
   ]
 }

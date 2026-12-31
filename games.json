@@ -1366,6 +1366,21 @@
       "hidden": true
     },
     {
+      "slug": "high-five-vogeldogel",
+      "title": "High Five, Vogeldogel!",
+      "shelf": "kids",
+      "kind": "2D robot high-five game",
+      "players": [1, 1],
+      "play": "1 player",
+      "controls": ["touch", "mouse", "keyboard", "gamepad"],
+      "tagline": "Stretch Vogeldogel's springy arms and high-five the robots before they pick their noses.",
+      "updated": "2026-12-31",
+      "poster": "posters/high-five-vogeldogel.webp",
+      "backdrop": "posters/high-five-vogeldogel-wide.webp",
+      "tint": "#1c1b4b",
+      "accent": "#ffd23f"
+    },
+    {
       "slug": "spring-underfoot",
       "title": "Spring Underfoot",
       "shelf": "adventure",

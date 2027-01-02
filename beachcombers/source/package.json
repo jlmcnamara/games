@@ -1,0 +1,1 @@
+{"name":"beachcombers","version":"1.0.0","private":true,"type":"module","scripts":{"build":"node build.mjs","test":"node --test tests/sim.test.mjs"},"dependencies":{"@fontsource/barlow-condensed":"^6.0.2","@fontsource/bowlby-one":"^6.0.0","esbuild":"^0.24.2","planck":"^1.4.2","three":"^0.170.0"}}

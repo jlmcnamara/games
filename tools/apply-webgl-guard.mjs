@@ -5,7 +5,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
-const REQUIRED = ['corked-screw', 'cozy-hut', 'crash-cymbal-kid', 'crayon-surf-slide', 'el-pescador-beach-dig', 'enforcer-26',
+const REQUIRED = ['beachcombers', 'corked-screw', 'cozy-hut', 'crash-cymbal-kid', 'crayon-surf-slide', 'el-pescador-beach-dig', 'enforcer-26',
   'fall-up', 'fat-chance', 'huell-and-the-rock', 'little-tokyo-noir', 'map-room', 'piaffe-or-perish', 'roof-club', 'roof-club-36',
   'roof-run-classic', 'shaughnessy-glow', 'skyguard-vanguard', 'skyguard-vanguard-godot', 'space-hoops', 'tagesgaehn',
   'trading-places', 'tunnel-to-china', 'whistler', 'yvr-arrivals'];

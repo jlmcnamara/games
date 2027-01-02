@@ -26,6 +26,28 @@
   ],
   "games": [
     {
+      "slug": "beachcombers",
+      "title": "Beachcombers",
+      "shelf": "party",
+      "kind": "3D boat brawler",
+      "players": [
+        1,
+        1
+      ],
+      "play": "1 player vs computer",
+      "controls": [
+        "touch",
+        "gamepad",
+        "keyboard"
+      ],
+      "tagline": "Hook a floating log, swing it like a wrecking ball and sink five tides of rival salvage boats before they sink you.",
+      "updated": "2027-01-01",
+      "poster": "posters/beachcombers.webp",
+      "backdrop": "posters/beachcombers-wide.webp",
+      "tint": "#0b2a2c",
+      "accent": "#ff6a1a"
+    },
+    {
       "slug": "stair-zoom",
       "title": "Stair Zoom",
       "shelf": "kids",
